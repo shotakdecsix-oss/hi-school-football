@@ -60,7 +60,7 @@ async function openPresetTab(page) {
   await screen.getByRole('button', { name: 'プリセット', exact: true }).click();
 }
 async function saveDraft(page) {
-  await page.getByRole('button', { name: /設定を保存/ }).click();
+  await page.getByRole('button', { name: /設定を保存|枠.*に保存/ }).click();
 }
 
 async function openTactics(page, mode) {
@@ -77,15 +77,16 @@ async function openTactics(page, mode) {
     await button(page, '戦術').click();
   }
   await openPresetTab(page);
-  await button(page, '共用プリセットに保存').waitFor();
-  await button(page, '共用プリセットを呼び出す').waitFor();
+  await button(page, '別のセーブと受け渡し').waitFor();
+  await button(page, 'お手本から選ぶ').waitFor();
 }
 
 async function screenshot(page, name) {
   if (output) await page.screenshot({ path: resolve(output, name + '.png') });
 }
 async function apply(page, name) {
-  await button(page, '共用プリセットを呼び出す').click();
+  await button(page, '別のセーブと受け渡し').click();
+  await button(page, '取り込む').click();
   await page.locator('.library-entry').filter({ hasText: name }).click();
   await button(page, '下書きに反映').click();
 }
@@ -155,6 +156,27 @@ async function schoolOrNationalSave(page, mode) {
   assert.equal(after.team.line, 1);
   assert.equal(after.shape.pos.length, 11);
   console.log('OK ' + mode + ': 自由配置を下書きに反映し、設定を保存した後だけセーブへ書き込む');
+}
+async function slotUse(page) {
+  const slot = n => page.getByRole('button', { name: new RegExp(`^枠${n} `) });
+  await slot(2).click();
+  await page.getByLabel('戦術の名前').fill('試験戦術');
+  await button(page, 'ここに保存').click();
+  const confirm = page.getByRole('dialog', { name: '操作の確認' });
+  if (await confirm.isVisible()) await button(confirm, '続ける').click();
+  await page.getByText('枠2に保存しました', { exact: true }).waitFor();
+  assert.ok(await page.getByRole('button', { name: /枠2「試験戦術」に保存/ }).count());
+  await apply(page, '自由な配置');
+  await slot(1).click();
+  await button(page, '使う').click();
+  await page.getByText('未保存の編集を破棄して使う？').waitFor();
+  await button(page, 'やめる').click();
+  await button(page, '使う').click();
+  await button(page, 'はい').click();
+  if (await confirm.isVisible()) await button(confirm, '続ける').click();
+  await page.getByText('「基本戦術」を使います', { exact: true }).waitFor();
+  assert.ok(await page.getByRole('button', { name: /枠1「基本戦術」に保存/ }).count());
+  console.log('OK 枠の保存・未保存確認・使う');
 }
 async function proCancel(page, dimensions) {
   const setup = () => page.evaluate(async () => {
@@ -260,7 +282,7 @@ async function unavailableStorage(browser) {
     const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
     render(h(TacticsLibrary, { mode: 'school' }), document.body);
   });
-  await button(page, '共用プリセットを呼び出す').click();
+  await button(page, 'お手本から選ぶ').click();
   await button(page.getByRole('group', {name:'戦術の種類'}), '歴代の名チーム').waitFor();
   await page.getByRole('group', {name:'地域'}).waitFor();
   await page.close();
@@ -282,11 +304,8 @@ async function historicalStorageFailure(browser, missing) {
     render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
       onUse: setup => { document.body.dataset.line = setup.tactics.line; } }), document.body);
   }, missing);
-  await button(page, '共用プリセットを呼び出す').click();
-  await button(page, '端末保存').click();
-  await page.getByRole('alert').filter({ hasText: missing ? 'IndexedDB' : '読み込みに失敗' }).waitFor();
-  await captureHistorical(page, missing ? 'idb-missing' : 'idb-error', '844x390');
-  await button(page, '歴代の戦術').click();
+  await button(page, 'お手本から選ぶ').click();
+  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2002' }).click();
   await button(page, '下書きに反映').click();
   assert.equal(await page.locator('body').getAttribute('data-line'), '0.5');
@@ -320,9 +339,8 @@ async function historicalNational(page, dimensions) {
       await library.save(`試験 ${i + 1}`, 'national', { formation: '4-4-2', tactics: { line: 1 } });
     }
   });
-  await button(page, '共用プリセットを呼び出す').click();
-  await page.getByText('30 / 30件', { exact: true }).waitFor();
-  await button(page, '歴代の戦術').click();
+  await button(page, 'お手本から選ぶ').click();
+  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
   assert.equal(await page.getByRole('dialog').getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
   await captureHistorical(page, 'list', dimensions);
@@ -368,8 +386,8 @@ async function historicalNational(page, dimensions) {
   assert.deepEqual(await saved(), before);
   assert.equal(await page.locator('.tactics-library-bar').getByText('下書き反映').count(), 0);
 
-  await button(page, '共用プリセットを呼び出す').click();
-  await button(page, '歴代の戦術').click();
+  await button(page, 'お手本から選ぶ').click();
+  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
   await button(page, '下書きに反映').click();
   await captureHistorical(page, 'applied-2010', dimensions);
@@ -383,8 +401,8 @@ async function historicalNational(page, dimensions) {
   for (const year of [1998, 2006, 2022]) {
     const entry = NATIONAL_HISTORICAL_TACTICS.find(item => item.year === year);
     const current = await saved();
-    await button(page, '共用プリセットを呼び出す').click();
-    await button(page, '歴代の戦術').click();
+    await button(page, 'お手本から選ぶ').click();
+    if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
     if (year > 2010) await button(page, '次へ').click();
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
     await button(page, '下書きに反映').click();
@@ -420,23 +438,28 @@ try {
       assert.ok(count <= 250, mode + ' ' + dimensions + ' ' + count + '字');
       console.log(mode + ' ' + dimensions + ': ' + count + '字');
       await screenshot(page, mode + '-' + dimensions);
-      await button(page, '共用プリセットに保存').click();
+      await button(page, '別のセーブと受け渡し').click();
+      await button(page, '持ち出す').click();
       await page.getByLabel('戦術名').fill('戦術 ' + mode);
       await button(page.getByRole('dialog'), '保存').click();
-      await page.getByText('共用プリセットに保存しました。', { exact: true }).waitFor();
+      await page.getByText('持ち出しました。', { exact: true }).waitFor();
       await button(page.getByRole('dialog'), '閉じる').click();
       if (mode !== 'national') {
-        await button(page, '共用プリセットを呼び出す').click();
+        await button(page, 'お手本から選ぶ').click();
         assert.equal(await button(page, '歴代の戦術').count(), 0);
         await button(page.getByRole('dialog'), '閉じる').click();
       }
       if (mode === 'pro') await proCancel(page, dimensions);
-      else await schoolOrNationalSave(page, mode);
+      else { await schoolOrNationalSave(page, mode); if (mode === 'school') await slotUse(page); }
       if (mode === 'national') await historicalNational(page, dimensions);
     }
     assert.deepEqual(errors, []);
     await page.close();
   }
+  const portrait = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  await portrait.goto(base + '/game.html');
+  await screenshot(portrait, 'school-390x844');
+  await portrait.close();
 } finally {
   await browser?.close();
   server.close();

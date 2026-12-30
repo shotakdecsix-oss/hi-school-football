@@ -1,3 +1,4 @@
+import {GuideMessage} from './guide.js';
 import {html} from './vendor/preact-htm.js';
 import {PlayerLabel} from './playerLabel.js';
 import {rankName} from '../sim/playerPresentation.js';
@@ -48,13 +49,14 @@ function Career({state,year}) {
 function Review({state,year,onPage}) {
   if(yearClosed(state,year))return html`<div><p>${year}年度は終了しました。振り返りは「部 → 年度」で見られます。</p><button onClick=${()=>onPage('部')}>部を開く</button></div>`;
   const goal=state.club.coach?.goal;
-  return html`<div><p>3月31日に年度の振り返りと年度更新ができます。${goal?'今年度の目標の最終判定もその日に出ます。':''}</p>
-    <p>来年度の目標は、新年度の4月から決められます（部 → 目標）。</p><button onClick=${()=>onPage('部')}>部を開く</button></div>`;
+  return html`<div><${GuideMessage}><p>3月31日に年度の振り返りと年度更新ができますよ。${goal?'今年度の目標の最終判定もその日に出ます。':''}</p>
+    <p>来年度の目標は、新年度の4月から決められます（部 → 目標）。</p><//><button onClick=${()=>onPage('部')}>部を開く</button></div>`;
 }
 export function YearEventReport({state,report,onAcknowledge,onPage}) {
   const e=report.params.event,Body={result:Result,captain:Captain,career:Career,review:Review}[e];
   return html`<section class="period-report coach-report year-event soft-ui" aria-label=${YEAR_EVENT_TITLE[e]}>
     <header><h2><${LineIcon} name="week"/> ${YEAR_EVENT_TITLE[e]}</h2><small>${dateLabel(report.day)}</small></header>
+    ${e==='review'?null:html`<${GuideMessage}><p>${{result:'来年度の入部予定を確認してくださいね。',captain:'主将と背番号について確認してくださいね。',career:'3年生の進路を確認してくださいね。'}[e]}</p><//>`}
     <${Body} state=${state} year=${report.params.year} onPage=${onPage}/>
     <footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;
 }

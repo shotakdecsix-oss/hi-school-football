@@ -304,6 +304,14 @@ async function historicalStorageFailure(browser, missing) {
     render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
       onUse: setup => { document.body.dataset.line = setup.tactics.line; } }), document.body);
   }, missing);
+  await button(page, '別のセーブと受け渡し').click();
+  if (missing) {
+    assert.equal(await button(page, '取り込む').isDisabled(), true);
+  } else {
+    await button(page, '取り込む').click();
+    await page.getByRole('alert').filter({ hasText: '読み込みに失敗' }).waitFor();
+  }
+  await button(page.getByRole('dialog'), '閉じる').click();
   await button(page, 'お手本から選ぶ').click();
   if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2002' }).click();

@@ -1,3 +1,4 @@
+import { GuideMessage } from './guide.js';
 // 卒業生の来訪の画面。一大イベントと同じ見た目（bigEvent.css）を使う。判定は sim/alumniVisit.js。
 import { html, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import { Portrait } from './portrait.js';
@@ -29,7 +30,7 @@ export function AlumniVisitDialog({ state, notice, result, busy, error, onChoose
       <div class="big-body">
         <header><span class="big-kicker">卒業生の来訪</span><h2>${result ? '弟子入りの成果' : '誰に教えてもらう？'}</h2>
           ${view ? html`<small class="visit-days">あと${view.days}日</small><button class="big-later" disabled=${busy} onClick=${onLater}>あとで</button>` : null}</header>
-        ${view ? html`<p class="big-omen">「${view.keys.map(abilityName).join('と')}なら教えられるぞ」</p>
+        ${view ? html`<${GuideMessage}><p>卒業生が教えに来てくれました。期限までに、教わる部員を選んでくださいね。</p><//><p class="big-omen">「${view.keys.map(abilityName).join('と')}なら教えられるぞ」</p>
           <div class="big-choices">${view.pupils.map((x, i) => html`<button key=${x.player.id} style=${{ '--i': Math.min(i, 6) }} disabled=${busy} onClick=${() => onChoose(x.player.id)}>
             <span class="visit-line"><b>${full(x.player)}</b><small>${x.player.grade}年・${x.pos}</small>
               <span class="visit-abs" title=${`高校レベル評価 ${x.rank}（${rankName(x.rank)}）`}><small>総合</small> <b class=${abilityValueClass(x.score / 10)}>${num(x.score)}</b> <em>${x.rank}</em></span></span>

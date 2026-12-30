@@ -1,3 +1,4 @@
+import {GuideMessage} from './guide.js';
 import {html} from './vendor/preact-htm.js';
 import {SPONSOR,SPONSOR_TIERS,sponsorOf,sponsorName,answerSponsor,validSponsorNotice} from '../sim/sponsor.js';
 import {dateLabel} from '../sim/clock.js';
@@ -21,7 +22,7 @@ export function SponsorReport({state,report,onAcknowledge,onPage}) {
   return html`<section class="period-report coach-report" aria-label="スポンサーの打診">
     <header><h2>${sponsorName(p)}から打診</h2><small>${dateLabel(report.day)}</small></header>
     <p>スポンサー（${SPONSOR_TIERS[p.tier]}）· 年額 <b>${SPONSOR.amount[p.tier]}万円</b> · 1年契約</p>
-    <p>${open?'受けるか断るかは、運営画面で決められます。':'この打診は、返事が済んだか、年度が替わっています。'}</p>
+    <${GuideMessage}><p>${open?'受けるか断るかは、運営画面で決めてくださいね。':'この打診は、返事が済んだか、年度が替わっています。'}</p><//>
     <footer>${open?html`<button class="primary" onClick=${()=>{clubTab.next='運営';onPage('部');}}>運営画面で返事をする</button>`:null}
       <button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;
 }

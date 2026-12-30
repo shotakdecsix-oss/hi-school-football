@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         ref: [main, ai/claude-ownthird-pass]
-        job: ['transition: 切り替え（', 'tactics: 攻撃の指示（', 'tactics: 後ろからつなぐ陣形', 'cross: 試合全体', kicks, goals]
+        job: ['transition: 切り替え（', 'tactics: 攻撃の指示（', 'tactics: 後ろからつなぐ陣形', 'cross: 試合全体', kicks, goals, own]
     steps:
       - uses: actions/checkout@v4
         with: { path: m }
@@ -22,7 +22,8 @@ jobs:
         working-directory: t
         env: { JOB: '${{ matrix.job }}' }
         run: |
-          if [ "$JOB" = kicks ]; then node ../m/measure/match.mjs
+          if [ "$JOB" = own ]; then node ../m/measure/own.mjs
+          elif [ "$JOB" = kicks ]; then node ../m/measure/match.mjs
           elif [ "$JOB" = goals ]; then node tools/batch.js --n 96
           else
             python3 ../m/measure/patch.py .

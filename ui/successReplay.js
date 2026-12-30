@@ -31,12 +31,21 @@ export function BeatCard({ beat }) {
   return html`<div class=${`sx-beat ${good ? 'good' : 'bad'}${beat.note ? ' linked' : ''}`} role="status"><span class="sx-beat-main"><${SceneIcon} kind=${beat.kind}/><b>${k.label}</b></span>
     ${beat.note ? html`<span class="sx-beat-note"><${SceneIcon} kind="fruit" size=${16}/>${beat.note}${beat.sub ? html`<small>${beat.sub}</small>` : null}</span>` : null}</div>`;
 }
-// 試合中の選択（決定的場面で止まる・「指示」ボタン）の設定。既定はオフ（SHO 2026-12-09）。試合の見方の選択に出す
+// 試合前の選択: 見方（結果だけ／見る／プレーする）と流し方（フル／ハイライト）。「プレーする」は止まる場面で線を引く（success.choice がそのオン・オフ）
 export const useChoiceSetting = () => usePreference('success.choice', false, { valid: (v) => typeof v === 'boolean' });
-export function ChoiceSetting({ short = false }) {
-  const [on, set] = useChoiceSetting();
-  return html`<label class="sx-opt"><input type="checkbox" checked=${on} onChange=${(e) => set(e.currentTarget.checked)}/><span>${short ? html`<${LineIcon} name="instr" className="sx-icon"/>試合中の選択` : '試合中の選択を使う'}</span>
-    <details class="sx-q-help"><summary aria-label="説明"><span class="sx-q" aria-hidden="true">？</span></summary><p>オンにすると、観戦中に決定的な場面で止まってプレーを選べます。ふだんはオフです。</p></details></label>`;
+const VIEWS = [['result', '結果だけ'], ['watch', '見る'], ['play', 'プレーする']], LENGTHS = [['full', 'フル'], ['highlight', 'ハイライト']];
+export function MatchChoice({ onPlay, children }) {
+  const [, setPlay] = useChoiceSetting();
+  const [view, setView] = usePreference('success.view', 'watch', { valid: (v) => VIEWS.some(([k]) => k === v) });
+  const [len, setLen] = usePreference('success.length', 'highlight', { valid: (v) => LENGTHS.some(([k]) => k === v) });
+  const start = () => {
+    if (view === 'result') return onPlay('skip');
+    setPlay(view === 'play');
+    onPlay(len === 'full' ? 'watch' : 'highlight');
+  };
+  const row = (label, items, value, set, off) => html`<div role="group" aria-label=${label} style="display:flex;gap:6px;margin:4px 0">${items.map(([k, name]) => html`<button style="flex:1" class=${value === k && !off ? 'primary' : ''} aria-pressed=${value === k} disabled=${off} onClick=${() => set(k)}>${name}</button>`)}</div>`;
+  return html`${row('見方', VIEWS, view, setView)}${row('試合の流し方', LENGTHS, len, setLen, view === 'result')}
+    <div class="sx-next">${children}<button class="primary" onClick=${start}><${LineIcon} name="ball" className="sx-icon"/>試合開始</button></div>`;
 }
 // 2D: 主人公を追うカメラ。zoom=true で寄る。ピッチの外へ出ない
 export function followBox(x, y, zoom) {

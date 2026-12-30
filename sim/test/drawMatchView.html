@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../ui/tokens.css"><link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/matchFx.css"><link rel="stylesheet" href="../../ui/vsIntro.css"><link rel="stylesheet" href="../../ui/success.css"><link rel="stylesheet" href="../../ui/successFeel.css">
+<div id="app"></div><script type="module">
+// 「プレーする」の確認用: 実際の MatchView を、試験用の試合で開く（?seed=&mode=highlight|watch&play=0|1）
+import { html, render } from '../../ui/vendor/preact-htm.js';
+import { MatchView } from '../../ui/successMatch.js';
+import { newSuccess } from '../success/state.js';
+import { joinClub, skipCamp } from './successJoin.js';
+import { prepareMatch } from '../success/match.js';
+const q = new URLSearchParams(location.search);
+localStorage.setItem('hsf:ui:success.choice', q.get('play') === '0' ? 'false' : 'true'); localStorage.setItem('hsf:ui:success.3d', 'true');
+const s = newSuccess(+(q.get('seed') ?? 9)), prepared = prepareMatch(joinClub(s, s.offers[0].id));
+window.info = prepared.status;
+render(html`<${MatchView} prepared=${prepared} mode=${q.get('mode') ?? 'highlight'} onFinish=${() => { document.title = 'finished'; }} onBack=${() => {}}/>`, document.getElementById('app'));
+</script>

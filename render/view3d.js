@@ -1162,6 +1162,7 @@ export function createView3D(canvas, opt = {}) {
     if (cc && cc.id !== st.celId) st.snap = true; // カットの切り替えは一気に
     if (!cc && st.celId) st.snap = true;
     st.celId = cc ? cc.id : 0;
+    if (st.dc) ({ px, py, pz, lx, ly, lz, fov } = st.dc);
     const kp = st.snap ? 1 : 1 - Math.exp(-sdt / (cfg.fp ? 0.07 : 0.2));
     st.P.x += (px - st.P.x) * kp; st.P.y += (py - st.P.y) * kp; st.P.z += (pz - st.P.z) * kp;
     st.Lk.x += (lx - st.Lk.x) * kp; st.Lk.y += (ly - st.Lk.y) * kp; st.Lk.z += (lz - st.Lk.z) * kp;
@@ -1172,7 +1173,7 @@ export function createView3D(canvas, opt = {}) {
     cam.lookAt(st.Lk);
     // ゴール直後の見せ場は得点者に寄る（選手視点は変えない）
     // ボールを画面から外さない: 外れそうなら、カメラの位置は変えずに、向きだけをボールの側へ必要な分だけ振る（選手視点・追従は選手を見るので対象外）
-    if (cfg.id !== 'player' && cfg.id !== 'chase' && !cc) {
+    if (cfg.id !== 'player' && cfg.id !== 'chase' && !cc && !st.dc) {
       const out = (L) => { cam.lookAt(L); cam.updateMatrixWorld(); gB.set(bx, bh, bz).project(cam); return Math.max(Math.abs(gB.x) / GUARD_X, Math.abs(gB.y) / GUARD_Y); };
       if (out(st.Lk) > 1 && gB.z < 1) {
         let lo = 0, hi = 1;
@@ -1279,6 +1280,16 @@ export function createView3D(canvas, opt = {}) {
     getSelected: () => st.sel,
     getFocus: () => st.focus,
     getCam: () => ({ p: st.P.toArray().map((v) => +v.toFixed(1)), l: st.Lk.toArray().map((v) => +v.toFixed(1)), fov: +st.fov.toFixed(1), Ts: st.Ts }),
+    // 線で操作する試作（?draw=1）: 画面の点 ↔ ピッチの座標、操作中の固定カメラ
+    pickPlane(cx, cy, goalX) { // goalX を渡すとゴールの面（x=goalX）の {y,h}、省略は地面の {x,y}。当たらなければ null
+      const r = canvas.getBoundingClientRect(); cam.updateMatrixWorld();
+      v3.set((cx - r.left) / r.width * 2 - 1, 1 - (cy - r.top) / r.height * 2, 0.5).unproject(cam);
+      const o = cam.position, dx = v3.x - o.x, dy = v3.y - o.y, dz = v3.z - o.z, t = goalX === undefined ? -o.y / dy : (goalX - o.x) / dx;
+      if (!(t > 0)) return null;
+      return goalX === undefined ? { x: o.x + dx * t, y: o.z + dz * t } : { y: o.z + dz * t, h: o.y + dy * t };
+    },
+    screenAt(x, y, h = 0) { const r = canvas.getBoundingClientRect(); cam.updateMatrixWorld(); v3.set(x, h, y).project(cam); return v3.z > 1 ? null : [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; },
+    setDrawCam(c) { st.dc = c; st.snap = true; }, // c = {px,py,pz,lx,ly,lz,fov}（py・ly が高さ、pz・lz がエンジンの y）。null で元に戻す
     screenOf(i) { const r = canvas.getBoundingClientRect(); v3.set(pl[i].x, 1.0, pl[i].z).project(cam); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; }, // 確認用
     getUser: () => ({ yaw: st.uYaw, pitch: st.uPitch, zoom: st.uZoom }),
     resetUser,

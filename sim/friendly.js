@@ -1,3 +1,4 @@
+import { orderCheck } from '../engine/order.js';
 import {copyState} from './cold.js';
 import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
@@ -514,6 +515,7 @@ function validChoiceChange(c) {
 }
 function validChange(c, input, engine) {
   if (c.type === 'tac') return true;
+  if (c.type === 'order') { try { orderCheck(c); return true; } catch { return false; } } // サクセスの守備の場面の指示（E4-b。検査はエンジンと同じ式。古い記録には無い）
   if (c.type === 'choice') return validChoiceChange(c); // 決定的場面の選択（B29。engine/match.js の setChoice。E4-a の aim・kind・push を含む）
   if (c.type === 'zones') { // 試合中の配置の変更。zones は省ける（役割だけの変更。E2）。roles・abs はエンジンの入力の形（{スロット: 役割}・{スロット: 能力}）
     const f = input.teams[c.k].formation, sh = input.teams[c.k].shape; // 自由な配置のチームも役割を変えられる（番号は配置の順番。B2′）

@@ -6,6 +6,7 @@ import { profileOfState } from './seasonProfile.js';
 import { STANDING_ANCHOR, ENTRY_DROP } from './startConditions.js';
 export { ENTRY_DROP };
 import { poolBonus } from './legacy.js';
+import {invitationResultPrize} from './invitationCup.js';
 import { randomInt, PURPOSE } from './rng.js';
 export { STANDING_ANCHOR };
 const TIERS = { 0: [28, 86, 98, 99.8], 50: [12, 65, 95, 99.5], 100: [12, 42, 76, 88] }; // 経験者の層の境目（youthAbility.js の弱小・標準・強豪と同じ）
@@ -97,6 +98,7 @@ export function nextStanding(state, year, before = Infinity) {
   const s = seasonScore(state, year, before), cur = standingOf(state);
   let v = s === null ? cur : +Math.min(100, Math.max(0, cur + (s - cur) * (s > cur ? UP : DOWN))).toFixed(1);
   if (wentNational(state, year)) v = +Math.min(100, Math.max(v + NATIONAL_BOOST.add, NATIONAL_BOOST.floor)).toFixed(1);
+  if (before === Infinity) v = +Math.min(100, v + invitationResultPrize(state,year)).toFixed(1);
   return v;
 }
 // 年度末に格を更新する（state を直接書く。呼ぶ側が複製している）。

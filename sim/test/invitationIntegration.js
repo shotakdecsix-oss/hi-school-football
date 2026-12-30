@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {newGame} from '../state.js';
 import {createSeason,settleCompetitions,simpleResult,eligibleFor,prepareOfficial} from '../competitions.js';
 import {baseSetup,validMatchInput} from '../friendly.js';
-import {KANAGAWA_REAL} from '../seasonProfile.js';
+import {KANAGAWA_REAL,FUKUOKA_REAL,TOKYO_REAL} from '../seasonProfile.js';
+import {loadPref} from '../prefs.js';
 import {checkState} from '../check.js';
 import {calendar} from '../clock.js';
 import {campReason} from '../clubActivities.js';
@@ -10,6 +11,9 @@ import {serialize,deserialize} from '../save.js';
 import {invitationDays} from '../invitationCup.js';
 import {dayFromDate} from '../clock.js';
 import {startNextSeason} from '../seasonTransition.js';
+import {nextStanding} from '../standing.js';
+import {legacyOf} from '../legacy.js';
+import {admissionChance} from '../recruiting.js';
 
 const s=createSeason(newGame(123),KANAGAWA_REAL), cups=Object.values(s.comps).filter(c=>c.code==='invitation');
 assert.equal(cups.length,23);assert.equal(new Set(cups.flatMap(c=>c.teams)).size,184);
@@ -48,6 +52,21 @@ for(let d=0;d<4;d++){
 }
 assert.ok(cups.every(c=>c.status==='complete'&&c.champion));
 assert.ok(cups.every(c=>c.champion===s.matches[c.rounds[3][0]].home));
+const noPrize=structuredClone(s);noPrize.comps[own.id].status='active';
+const original=nextStanding(noPrize,2026),candidate=Object.values(s.persons).find(p=>p.school===s.ownSchool&&p.play).id;
+for(const t of [s,noPrize])Object.assign(t.persons[candidate].pers,{local:45,coop:40,amb:50});
+const baseChance=admissionChance(noPrize,candidate,2027);assert.ok(baseChance>0&&baseChance<100);
+for(const [rank,prize] of [[1,1],[2,.5],[3,.2],[4,.2],[5,0],[8,0]]){
+  const t=structuredClone(s),comp=t.comps[own.id],row=comp.table.find(r=>r[0]===t.ownSchool);
+  comp.table=comp.table.filter(r=>r[0]!==t.ownSchool);comp.table.splice(rank-1,0,row);
+  assert.equal(nextStanding(t,2026),Math.min(100,+(original+prize).toFixed(1)));
+  assert.equal(legacyOf(t,2028).invitationPts,prize);
+  assert.equal(legacyOf(t,2028).bonus,legacyOf(noPrize,2028).bonus+prize);
+  assert.equal(legacyOf(t,2027).invitationPts,0);
+  assert.equal(admissionChance(t,candidate,2027),baseChance);
+  assert.equal(admissionChance(t,candidate,2028),admissionChance(noPrize,candidate,2028)+prize);
+  assert.equal(nextStanding(t,2026,dayFromDate(2027,2,5)),nextStanding(noPrize,2026,dayFromDate(2027,2,5)));
+}
 assert.deepEqual(checkState(s),[]);
 assert.equal(deserialize(serialize(s)).comps[own.id].champion,own.champion);
 const day=calendar(days[0]);assert.deepEqual([day.month,day.date],[3,25]);
@@ -64,4 +83,13 @@ const promoted=cups.find(c=>c.invitation.level===2).champion;
 const next=startNextSeason(s),nextCups=Object.values(next.comps).filter(c=>c.code==='invitation'&&c.season===2027);
 assert.equal(nextCups.length,23);assert.equal(nextCups.find(c=>c.teams.includes(promoted)).invitation.level,1);
 assert.deepEqual(checkState(next),[]);
-console.log('OK 招待杯: 23組の全368試合・4日間・決勝進出・保存・春合宿の重複防止');
+for(const [pref,profile,total,fill] of [['fukuoka',FUKUOKA_REAL,120,5],['tokyo',TOKYO_REAL,296,2]]){
+  await loadPref(pref);
+  const state=createSeason(newGame(7,{pref,schoolKind:'public',level:'standard'}),profile);
+  const comps=Object.values(state.comps).filter(c=>c.code==='invitation');
+  assert.equal(new Set(comps.flatMap(c=>c.teams)).size,total);
+  const guest=Object.values(state.schools).filter(x=>x.invitationGuest);
+  assert.equal(guest.length,fill);assert.ok(guest.every(x=>x.pref!==pref));
+  assert.deepEqual(checkState(state),[]);
+}
+console.log('OK 招待杯: 23組368試合・順位報酬・入部発表の維持・他県・年度更新・保存・合宿の重複防止');

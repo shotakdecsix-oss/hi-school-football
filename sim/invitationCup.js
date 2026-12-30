@@ -56,15 +56,16 @@ export function invitationFinalPairs(teams,matches) {
   return a.map((row,i)=>[row.id,b[i].id]);
 }
 
-const GUEST_NAMES=['東京・朝凪高校','千葉・青葉丘高校','埼玉・星川高校','静岡・潮見丘高校','山梨・白峰高校','茨城・緑野高校'];
-const GUEST_PREFS=['tokyo','chiba','saitama','shizuoka','yamanashi','ibaraki'];
+const GUEST_NAMES=['東京・朝凪高校','千葉・青葉丘高校','埼玉・星川高校','静岡・潮見丘高校','山梨・白峰高校','茨城・緑野高校','長野・若峰高校','岐阜・青空高校'];
+const GUEST_PREFS=['tokyo','chiba','saitama','shizuoka','yamanashi','ibaraki','nagano','gifu'];
 const alloc=(state,kind)=>`${kind}${(state.meta.nextId[kind]++).toString(36)}`;
 function guests(state,count) {
-  const ids=[];
+  const ids=[],ownPref=state.meta.start?.pref||'kanagawa';
+  const candidates=GUEST_PREFS.map((pref,i)=>({pref,name:GUEST_NAMES[i]})).filter(x=>x.pref!==ownPref);
   for(let i=0;i<count;i++){
     let school=Object.values(state.schools).find(s=>s.invitationGuest===i+1);
-    if(!school){const id=alloc(state,'s');school=state.schools[id]={id,name:GUEST_NAMES[i%GUEST_NAMES.length],area:GUEST_NAMES[i%GUEST_NAMES.length].split('・')[0],
-      pref:GUEST_PREFS[i%GUEST_PREFS.length],kind:'private',detail:'lazy',roster:[],nationalGuest:true,invitationGuest:i+1,power:8.3-i*.1};}
+    if(!school){const id=alloc(state,'s');school=state.schools[id]={id,name:candidates[i].name,area:candidates[i].name.split('・')[0],
+      pref:candidates[i].pref,kind:'private',detail:'lazy',roster:[],nationalGuest:true,invitationGuest:i+1,power:8.3-i*.1};}
     ids.push(school.id);
   }
   return ids;
@@ -72,7 +73,7 @@ function guests(state,count) {
 
 // 初日より前にのみ組む。4日目は仮の対戦を予約し、予選後に対戦相手を確定する。
 export function ensureInvitationCompetitions(state,profile,year,teams,powerOf) {
-  if(!profile||profile.id!=='kanagawa-real178-v1')return [];
+  if(!profile||profile.id==='kanagawa-test32-v1'||!Number.isInteger(profile.schoolCount)||profile.schoolCount<8)return [];
   const existing=Object.values(state.comps).filter(c=>c.code==='invitation'&&c.season===year&&c.profile===profile.id);
   if(existing.length)return existing;
   let days=invitationDays(year);
@@ -83,8 +84,11 @@ export function ensureInvitationCompetitions(state,profile,year,teams,powerOf) {
     days=choices.find(ds=>ds[0]>=state.clock.day&&!overlaps(ds));
     if(!days)return [];
   }
-  if(state.clock.day>days[0]||!Array.isArray(teams)||teams.length!==178)return [];
-  const all=[...teams,...guests(state,6)],previous={};
+  const ownPref=state.meta.start?.pref||'kanagawa';
+  const local=Object.values(state.schools).filter(s=>!s.nationalGuest&&(s.pref||ownPref)===ownPref);
+  if(state.clock.day>days[0]||local.length<profile.schoolCount)return [];
+  const ids=[state.ownSchool,...local.map(s=>s.id).filter(id=>id!==state.ownSchool)].slice(0,profile.schoolCount);
+  const extra=(8-ids.length%8)%8,all=[...ids,...guests(state,extra)],previous={};
   for(const c of Object.values(state.comps))if(c.code==='invitation'&&c.season===year-1&&c.status==='complete'&&c.champion)
     previous[c.champion]=c.invitation.level;
   const groups=invitationGroups(all.map(id=>({id,power:powerOf(state,id)})),previous),created=[];
@@ -105,6 +109,13 @@ export function ensureInvitationCompetitions(state,profile,year,teams,powerOf) {
 }
 
 const rowArray=r=>[r.id,r.played,r.win,r.draw,r.loss,r.gf,r.ga,r.points];
+export const invitationPrize=rank=>rank===1?1:rank===2?.5:rank===3||rank===4?.2:0;
+export function invitationResultPrize(state,year) {
+  const c=Object.values(state.comps||{}).find(c=>c.code==='invitation'&&c.season===year&&c.status==='complete'&&c.teams.includes(state.ownSchool));
+  if(!c)return 0;
+  return invitationPrize(c.table.findIndex(row=>row[0]===state.ownSchool)+1);
+}
+
 export function settleInvitation(state,comp) {
   if(comp.status==='complete')return;
   const groupMatches=comp.rounds.slice(0,3).flat().map(id=>state.matches[id]);

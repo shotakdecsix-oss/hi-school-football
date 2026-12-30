@@ -95,7 +95,7 @@ export function DrawLayer({ from, camera, view, marks, onEnd }) {
     if (!onEnd(end, lineSpeed(d), surf.current)) { setLine([]); setMsg('そこは選べません。もう一度引いてください'); }
   };
   return html`<svg ref=${el} class="sx-drawlayer" style="position:absolute;inset:0;width:100%;height:100%;z-index:15;touch-action:none;user-select:none" onClick=${(e) => e.stopPropagation()}
-    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${(e) => { fingers.current.delete(e.pointerId); drawing.current = null; setLine([]); }}>
     ${box && s && marks ? marks(screen, line.length ? line[line.length - 1] : null, line.length ? lineSpeed(line) : null, s) : null}
     ${start && !view ? html`<circle cx=${start[0]} cy=${start[1]} r="20" fill="#ffd23f" fill-opacity="0.25" stroke="#ffd23f" stroke-width="3"/>` : null}
     ${line.length > 1 && box ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>` : null}

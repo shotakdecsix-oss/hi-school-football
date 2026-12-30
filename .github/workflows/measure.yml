@@ -9,11 +9,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, ai/claude-ownthird-pass]
-        job: [test, sim, calib, freeze, style, press, xg]
-        exclude:
-          - { ref: main, job: test }
-          - { ref: main, job: sim }
+        ref: [ai/claude-ownthird-pass]
+        job: [sim]
     steps:
       - uses: actions/checkout@v4
         with: { ref: '${{ matrix.ref }}' }

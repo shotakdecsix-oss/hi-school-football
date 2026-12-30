@@ -12,6 +12,7 @@ if(!order){
  globalThis.addEventListener=(...a)=>win.addEventListener(...a);
  globalThis.localStorage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
  let now=1e6;Date.now=()=>now;
+ const session={type:'auto'};globalThis.navigator.audioSession=session;
  const audio=installAudio(),{setMusicScene,primeEffects}=await import('../../ui/sound.js');
  const fire=async type=>{doc.dispatchEvent(new Event(type));await audio.tick();await audio.tick();};
  const ctx=()=>audio.contexts.at(-1),sounding=()=>ctx()?.state==='running'&&audio.playing().length===1;
@@ -30,5 +31,6 @@ if(!order){
  if(order==='scene-late'){setMusicScene('home');await audio.tick();await audio.tick();}
  if(order==='load-hang'){assert.equal(audio.playing().length,0);now+=21000;await fire('click');}
  assert.ok(sounding(),order);
+ assert.equal(session.type,'playback','マナーモードでも鳴る指定');
  if(order==='clock-frozen'){const old=ctx();win.dispatchEvent(new Event('pageshow'));await new Promise(r=>setTimeout(r,800));await fire('click');assert.notEqual(ctx(),old,'時計が止まった context は作り直す');assert.ok(sounding());}
 }

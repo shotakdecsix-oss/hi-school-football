@@ -122,7 +122,13 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     const selected = end && surface ? onLine(end, speed, surface, true) : null;
     if (step === 'shot') {
       const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q, active) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity=${active ? "0.6" : "0.06"} stroke=${active ? "#ffd23f" : "#fff"} stroke-opacity="0.8" stroke-width=${active ? "4" : "1.5"}/>` : null);
-      return SHOT_CELLS.map(([aim]) => { const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2; return poly([pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)], selected?.aim === aim); });
+      return SHOT_CELLS.map(([aim]) => {
+        const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2;
+        // 真上から見る 2D では高さを奥行きに置き換える。終点判定の境界（ゴール線の外へ1m）とそろえる。
+        const q = surface.is3d ? [pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)] :
+          [screen(gx + gs * (r ? 1 : -3), u * gs), screen(gx + gs * (r ? 1 : -3), (u + third) * gs), screen(gx + gs * (r ? 4 : 1), (u + third) * gs), screen(gx + gs * (r ? 4 : 1), u * gs)];
+        return poly(q, selected?.aim === aim);
+      });
     }
     if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p, 12, selected?.aim === t.to)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
     if (step === 'press') return ring(screen(ball.x, ball.y), 18, !!selected);

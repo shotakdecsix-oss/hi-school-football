@@ -131,7 +131,30 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     const tx = gx - hero.x, ty = -hero.y, l = Math.sqrt(tx * tx + ty * ty) || 1, ux = tx / l, uy = ty / l;
     return step === 'shot' ? behindCam(hero, ux, uy, 7.5, 3.2, 10, 36) : behindCam(hero, ux, uy, 17, 18, 8, 54);
   };
+  const acts = choiceOptions(hold, half, players).map((o) => o.choice);
+  // 止まってすぐ引いた線でプレーを決める: 味方の近く=パス／ゴールの枠=シュート／空いた所=パスの受け手があればパス、なければドリブル
+  const freeLine = (end, speed, s) => {
+    const near = acts.includes('pass') && targets.map((t) => { const q = mate(t), p = s.screen(q.x, q.y, 1); return p ? { t, d: Math.sqrt((p[0] - end.x) ** 2 + (p[1] - end.y) ** 2) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
+    if (near && near.d <= 50) {
+      const kinds = near.t.kinds, want = speed === 'fast' ? 'lob' : 'foot';
+      setSel({ aim: near.t.to, kind: kinds.some((k) => k.kind === want) ? want : kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind }); setStep('pass'); return true;
+    }
+    if (acts.includes('shot')) {
+      const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
+      const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 4 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
+      if (Math.abs(y) < GOAL_HW + 0.8 && h > -0.6 && h < GOAL_H + 0.6) {
+        setSel({ aim: aimOfPoint(Math.max(-GOAL_HW, Math.min(GOAL_HW, y * gs)), -Math.max(0, Math.min(GOAL_H, h))), kind: speed === 'fast' ? 'power' : speed === 'slow' ? 'place' : 'normal' }); setStep('shot'); return true;
+      }
+    }
+    const p = s.ground(end.x, end.y); if (!p) return false;
+    const pass = acts.includes('pass') && passFromLine({ x: p.x * gs, y: -p.y * gs }, targets.map((t) => { const q = mate(t); return { ...t, ...miniPoint(gs, q.x, q.y) }; }), speed === 'fast');
+    if (pass) { setSel(pass); setStep('pass'); return true; }
+    const run = acts.includes('dribble') && dribbleFromLine(miniPoint(gs, hero.x, hero.y), miniPoint(gs, p.x, p.y), dirs.map((d) => ({ aim: d.aim, ...miniPoint(gs, d.x, d.y) })));
+    if (run) { setSel(run); setStep('dribble'); }
+    return !!run;
+  };
   const onLine = (end, speed, s) => {
+    if (!step) return freeLine(end, speed, s);
     if (step === 'shot') {
       let y, h;
       if (s.goal) { const p = s.goal(end.x, end.y, gx); if (!p) return false; y = p.y; h = p.h; }
@@ -147,6 +170,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     return !!pick;
   };
   const marks = (screen) => {
+    if (!step) return acts.includes('pass') ? targets.map((t) => { const q = mate(t), p = screen(q.x, q.y); return p ? html`<circle cx=${p[0]} cy=${p[1]} r="12" fill="none" stroke="#fff" stroke-width="2"/>` : null; }) : null;
     if (step === 'shot') {
       const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q, fill, op) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill=${fill} fill-opacity=${op} stroke="#fff" stroke-opacity="0.8" stroke-width="1.5"/>` : null);
       return SHOT_CELLS.map(([aim]) => { const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2; return poly([pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)], '#ffd23f', sel.aim === aim ? 0.55 : 0.04); });
@@ -154,10 +178,15 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     if (step === 'pass') return targets.map((t) => { const q = mate(t), p = screen(q.x, q.y); return p ? html`<g><circle cx=${p[0]} cy=${p[1]} r=${sel.aim === t.to ? 18 : 12} fill="none" stroke=${sel.aim === t.to ? '#ffd23f' : '#fff'} stroke-width=${sel.aim === t.to ? 5 : 2}/><text x=${p[0]} y=${p[1] + 30} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="13">${players[t.to]?.name ?? `${t.to}番`}</text></g>` : null; });
     return dirs.map((d) => { const p = screen(d.x, d.y); return p ? html`<circle cx=${p[0]} cy=${p[1]} r=${sel.aim === d.aim ? 14 : 7} fill=${sel.aim === d.aim ? '#ffd23f' : '#ffffff99'}/>` : null; });
   };
-  const layer = DRAW_SHOT && step && frame ? html`<${DrawLayer} key=${step} from=${hero} camera=${camera()} marks=${marks} onEnd=${onLine}/>` : null;
+  const layer = DRAW_SHOT && frame ? html`<${DrawLayer} key=${step ?? 'free'} from=${hero} camera=${camera()} marks=${marks} onEnd=${onLine}/>` : null;
   const [help, setHelp] = useState(false);
   const title = hold.push ? html`指示 <small>ゴールまで ${Math.round(hold.dist)}m</small>` : html`決定的場面 <small>${hold.n}/${hold.max}回目・ゴールまで ${Math.round(hold.dist)}m</small>`;
   const note = html`${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}${evErr ? html`<p class="sx-error" role="alert">${evErr}</p>` : null}`;
+  if (!step && DRAW_SHOT && frame) {
+    return html`${layer}<div class="sx-choice sx-choice2" role="dialog" aria-label=${hold.push ? '指示' : '決定的場面'} style=${DRAW_PANEL}>
+      <p class="sx-who">光る丸から線を引く<br/><small>味方へ＝パス／ゴールへ＝シュート／空いた所へ＝ドリブル</small></p>${note}
+      <div class="sx-aim-actions"><button disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div></div>`;
+  }
   if (!step) {
     return html`<div class="sx-choice" role="dialog" aria-label=${hold.push ? '指示' : '決定的場面'}>
       <h2>${title}<button class="sx-help" aria-label="説明" aria-pressed=${help} onClick=${() => setHelp(!help)}>?</button></h2>

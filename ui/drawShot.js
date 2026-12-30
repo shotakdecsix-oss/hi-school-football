@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { GOAL_HW, GOAL_H } from '../engine/consts.js';
 
-export const DRAW_SHOT = typeof location !== 'undefined' && new URLSearchParams(location.search).get('draw') === '1';
+export const DRAW_SHOT = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('draw') === '1' || location.hostname.includes('git-preview-draw-shot')); // 試作のプレビューは ?draw=1 なしでもオン
 const FAST = 14, SLOW = 6; // m/s（画面上のゴールの大きさに換算した指の速さ）
 export function aimOfPoint(x, y) { // ゴールの面の終点（x=撃つ側から見た右が正、y=上が負）→ aim（枠の外は null）
   if (Math.abs(x) > GOAL_HW || y > 0 || y < -GOAL_H) return null;

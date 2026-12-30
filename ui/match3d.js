@@ -81,7 +81,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onCelebrate, onBlankTap, onUnavailable, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls }) {
+export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onCelebrate, onBlankTap, onUnavailable, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls, hideHint = false }) {
   const box = useRef(null), api = useRef(null);
   const unavailable = useRef(onUnavailable); unavailable.current = onUnavailable;
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
@@ -245,6 +245,6 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
     ${rp ? html`<button class="replay-skip" onClick=${e => { e.stopPropagation(); api.current?.stopReplay(); }}>リプレイ中 ▶| スキップ</button>` : null}
     ${extreme !== undefined && !err ? html`<${ExtremeAura} on=${extremeOn} quality=${q}/>` : null}
     <${MatchControls} controls=${controls} camera=${camera} settings=${settings}/>
-    ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}
+    ${hint && !err && !hideHint ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}
     ${err ? html`<div class="pitch3d-error" role="alert">${err}</div>` : null}`;
 }

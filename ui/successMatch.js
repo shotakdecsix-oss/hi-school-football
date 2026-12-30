@@ -12,6 +12,8 @@ import { abilityValueClass } from './abilityLabels.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { heroSpell } from '../sim/success/match.js';
+import { DRAW_SHOT } from './drawShot.js';
+import { DrawMove } from './successChoice.js';
 import { slotPositions } from '../sim/friendly.js';
 import { overall, HERO_ID } from '../sim/success/player.js';
 import { standings } from '../sim/success/league.js';
@@ -282,6 +284,15 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     } catch (e) { if (alive.current) setHoldError(e.message); }
     finally { if (alive.current) setBusy(false); }
   };
+  // ?draw=1: ボールを持っていないときの動きを、縮図に線を引いて指示する（開くと止まり、決めると再開）
+  const [moving, setMoving] = useState(false);
+  const openMove = () => { setRunning(false); setHoldError(''); if (mode === 'highlight') { setMode('watch'); setSpeed(10); setLabel(''); scene.current = 0; } setMoving(true); };
+  const move = async (act, opts) => {
+    setBusy(true); setHoldError('');
+    try { await client.current.send('order', { act, opts }); if (alive.current) { setMoving(false); setRunning(true); } }
+    catch (e) { if (alive.current) setHoldError(e.message); }
+    finally { if (alive.current) setBusy(false); }
+  };
   const evaluate = (cand) => client.current.send('eval', { cand });
   // 途中でスキップ: 以後はおまかせ（止めない）で最後まで進めて結果へ
   const toRest = async () => {
@@ -365,6 +376,8 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
       ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} evaluate=${evaluate}/>` : null}
       ${live && !hold && !done && hero.state === 'on' ? html`<button class=${`sx-order${pushed ? ' wait' : ''}`} disabled=${busy || pushed} onClick=${order} aria-label=${pushed ? '指示待ち（ボールを持つと試合が止まります）' : '指示（次にボールを持ったとき、試合を止めてプレーを選ぶ）'} title=${pushed ? 'ボールを持つと止まります' : ''}>${pushed ? html`<b>指示待ち</b>` : html`<b>指示</b>`}</button>` : null}
+      ${DRAW_SHOT && live && !hold && !done && hero.state === 'on' && !moving ? html`<button style="position:absolute;left:8px;bottom:8px;z-index:20;min-height:44px" onClick=${openMove}>動き</button>` : null}
+      ${moving && !done ? html`<${DrawMove} half=${f.half} frame=${f} slot=${heroSpell(shown.input, view.events)?.slot} busy=${busy} error=${holdError} onMove=${move} onClose=${() => { setMoving(false); setRunning(true); }}/>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${plan.current ? html`<p class="sx-final-rate"><${SceneIcon} kind="total" size=${18}/> 採点 <b>${result?.judge.rating?.toFixed(1)}</b>${Math.abs(plan.current.rest) > 0.04 ? html` <small>（総合 ${plan.current.rest > 0 ? '▲+' : '▼'}${plan.current.rest.toFixed(1)}）</small>` : null}</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].filter((p) => mode !== 'replay' || p !== '指示').map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>

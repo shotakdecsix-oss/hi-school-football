@@ -717,6 +717,7 @@ function applyOrders(m, k, dir, att, own, line) {
       case 'run': if (!att) break; act[i] = ACT.RUN; tx[i] = o.x; ty[i] = o.y; break;
       case 'behind': if (!att) break; act[i] = ACT.RUN; tx[i] = Math.min(line + BEHIND_D, HL - 3) * dir; ty[i] = (1 - o.j) * BEHIND_W * HW * dir; break;
       case 'request': if (!att || own < 0 || m.team[own] !== k) break; act[i] = ACT.SUPPORT; supportSpot(m, k, i, dir, px[own], py[own], line, 1e9, -1e9); break;
+      case 'move': if (att) break; act[i] = ACT.RUN; tx[i] = o.x; ty[i] = o.y; tgt[i] = -1; break; // 守備で指定の場所へ（相手が持つときだけ）
       case 'press': if (att) break; act[i] = ACT.PRESS; tgt[i] = -1; break;
       case 'mark': {
         const q = (1 - k) * 11 + o.j;

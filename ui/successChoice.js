@@ -163,3 +163,31 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     <div class="sx-aim-actions"><button disabled=${busy} onClick=${() => { setStep(null); setSel({}); setEv(null); }}>戻る</button>
       <button class="primary" disabled=${busy || !ready} onClick=${confirm}>これで決める</button></div></div>`;
 }
+
+// ?draw=1: ボールを持っていないときの動き。自分から線を引く（相手のボール保持者へ=寄せる・ほかの相手へ=マーク・空いた所へ=移動／味方ボールなら走り込む）。
+export function DrawMove({ half, frame, slot, busy, error, onMove, onClose }) {
+  const scene = miniScene({ x: frame.xy[2 * slot], y: frame.xy[2 * slot + 1] }, frame, half);
+  const theirs = frame.own >= 0 ? frame.own >= 11 : (() => { const near = (a) => Math.min(...scene.players.filter((p) => p.team === a).map((p) => (p.x - frame.ball[0] * scene.dir) ** 2 + (p.y + frame.ball[1] * scene.dir) ** 2)); return near(1) < near(0); })();
+  const ball = miniPoint(scene.dir, frame.ball[0], frame.ball[1]);
+  const [plan, setPlan] = useState(null);
+  const box = { x: -HL - 3, y: -HW - 2, w: 2 * HL + 6, h: 2 * HW + 4 };
+  const draw = useDraw(scene.hero, box.w, (end) => {
+    const d = (p) => Math.sqrt((end.x - p.x) ** 2 + (end.y - p.y) ** 2);
+    const at = { x: Math.max(-HL, Math.min(HL, end.x * scene.dir)), y: Math.max(-HW, Math.min(HW, -end.y * scene.dir)) };
+    const foe = scene.players.filter((p) => p.team === 1).sort((a, b) => d(a) - d(b))[0];
+    if (!theirs) setPlan({ act: 'run', opts: { ...at, dur: 120 }, text: 'ここへ走り込む' });
+    else if (d(ball) <= 5) setPlan({ act: 'press', opts: { dur: 120 }, text: 'ボールに寄せる' });
+    else if (foe && d(foe) <= 4) setPlan({ act: 'mark', opts: { j: foe.slot, dur: 200 }, text: 'この相手をマークする' });
+    else setPlan({ act: 'move', opts: { ...at, dur: 160 }, text: 'ここへ動いて守る' });
+    return true;
+  });
+  return html`<div class="sx-choice sx-choice2" role="dialog" aria-label="動きの指示" style="position:fixed;inset:0;z-index:60;width:auto;max-width:none;max-height:none;overflow:auto;padding:6px 12px;background:#24322b;color:#f2f7f4">
+    <h2>動き <small>${theirs ? '守備：相手ボール' : '攻撃：味方ボール'}・自分（黄）から線を引く</small></h2>
+    <${Mini} box=${box} scene=${scene} draw=${draw}>
+      <circle cx=${ball.x} cy=${ball.y} r="0.9" fill="#fff" pointer-events="none"/>
+      <circle cx=${scene.hero.x} cy=${scene.hero.y} r="2" fill="#ffd23f" stroke="#06100c" stroke-width="0.4" pointer-events="none"/></${Mini}>
+    <p class="sx-eval" aria-live="polite">${plan ? plan.text : theirs ? 'ボールへ=寄せる／相手へ=マーク／空いた所へ=移動' : '走り込みたい所まで引く'}</p>
+    ${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}
+    <div class="sx-aim-actions"><button disabled=${busy} onClick=${onClose}>やめる</button>
+      <button class="primary" disabled=${busy || !plan} onClick=${() => onMove(plan.act, plan.opts)}>これで決める</button></div></div>`;
+}

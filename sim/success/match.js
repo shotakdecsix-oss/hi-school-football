@@ -1,7 +1,7 @@
 // 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
 // どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
 import { MatchSession, HZ, EVENT } from '../matchSession.js';
-import { snapshot, restore, digestMatch, setChoiceStops, setChoice, choiceEval } from '../../engine/match.js';
+import { snapshot, restore, digestMatch, setChoiceStops, setOrder, setChoice, choiceEval } from '../../engine/match.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
 import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS, CHOICE } from './consts.js';
@@ -178,9 +178,19 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     pushOn = true; arm();
     return true;
   }
+  // 動きの指示（engine の order）を主人公に入れる。観戦の試合だけ。主人公が出ていないときは例外
+  function order(act, o) {
+    if (!choiceOn) throw new Error('この試合では指示できません');
+    const spell = heroSpell(session.input, session.match.log), m = session.match;
+    if (!spell || !(spell.slot > 0) || m.t < spell.from || spell.to !== Infinity) throw new Error('いまは指示できません');
+    setOrder(m, 0, spell.slot, act, o);
+    const change = structuredClone(m.input.changes.at(-1));
+    session.input.changes.push(change);
+    return change;
+  }
   // 止まっている間の候補の見込み（engine の choiceEval。状態を変えない）。候補が無ければ null
   const evalChoice = (cand) => choiceEval(session.match, cand);
-  return { advance, result, choose, push, evalChoice, get pushing() { return pushOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) pushOn = false; if (!on) setChoiceStops(session.match, null); },
+  return { advance, result, choose, push, order, evalChoice, get pushing() { return pushOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) pushOn = false; if (!on) setChoiceStops(session.match, null); },
     get held() { return session.match.hold ?? null; }, get session() { return session; } };
 }
 // 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。

@@ -12,6 +12,7 @@ import { abilityValueClass } from './abilityLabels.js';
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { commentary } from '../sim/matchSession.js';
 import { heroSpell } from '../sim/success/match.js';
+import { EVENT } from '../sim/matchSession.js';
 import { slotPositions } from '../sim/friendly.js';
 import { overall, HERO_ID } from '../sim/success/player.js';
 import { standings } from '../sim/success/league.js';
@@ -258,13 +259,24 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (!live || !view?.finished || result) return;
     client.current.send('result').then((r) => { if (alive.current) setResult(r); }).catch((e) => { if (alive.current) setError(e.message); });
   }, [live, view?.finished, result]);
+  const defWatch = useRef(null), [outcome, setOutcome] = useState(''); // 守備で選んだあと、奪えたかを出す
+  useEffect(() => { if (!outcome) return; const id = setTimeout(() => setOutcome(''), 3500); return () => clearTimeout(id); }, [outcome]);
+  useEffect(() => {
+    const w = defWatch.current; if (!w || !view) return;
+    const own = view.frame.own, t = view.frame.t;
+    if (t <= w.t) return;
+    const conceded = view.events.some((e) => e[1] === EVENT.GOAL && e[2] === 1 && e[0] > w.t);
+    if (conceded) setOutcome('失点…'); else if (own >= 0 && own < 11) setOutcome('ボールを奪った！'); else if (t >= w.t + 100) setOutcome('奪えなかった'); else return;
+    defWatch.current = null;
+  }, [view]);
   const pick = async (choice) => {
     setBusy(true); setHoldError('');
     try {
       const t = hold.t;
       if (hold.defense) { if (choice !== 'auto') await client.current.send('order', { act: choice.order, opts: choice.opts }); }
       else await client.current.send('choose', { choice });
-      if (mode === 'highlight') await loadSegment(t, hold.defense ? null : t); // 選んだ場面から、次の区間の見せ場
+      if (mode === 'highlight') await loadSegment(t, t); // 選んだ場面から結果を見せて、次の区間の見せ場へ
+      if (hold.defense && choice !== 'auto') defWatch.current = { t };
       if (alive.current) { setHold(null); setRunning(true); }
     }
     catch (e) { if (alive.current) setHoldError(e.message); }
@@ -352,6 +364,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
         html`<svg onClick=${blankTap} viewBox=${box} role="img" aria-label="試合の2Dピッチ" preserveAspectRatio="xMidYMid meet"><g dangerouslySetInnerHTML=${{ __html: two }}/></svg><${MatchControls} controls=${controls}/>`}
       <${MatchStoryBand} story=${story}/>
       ${max&&!bare&&view?html`<${MatchHud} view=${view} names=${names} colors=${colors} clock=${done?'終了':matchClockLabel(rules,view.events,f.t,f)} load=${()=>client.current.send('stats')} onStats=${()=>{setPanel('スタッツ');setSide(true);}}/>`:null}
+      ${outcome ? html`<div role="status" style="position:absolute;z-index:18;left:50%;top:12%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(20,24,28,.88);color:#fff;font-weight:700;white-space:nowrap">${outcome}</div>` : null}
       ${max && !hold ? html`<div class="pitch-max-bar bar-foot"><${NamedScore} names=${names} score=${f.score} colors=${colors}/><small>${done ? '終了' : matchClockLabel(rules, view.events, f.t, f)}</small>${badge}${done ? reportButton : html`${playButton}<button class="bar-more" aria-label="操作メニュー" aria-expanded=${menu} onClick=${() => setMenu((m) => !m)}>☰</button>
         <div class=${`bar-menu${menu ? ' open' : ''}`} role="menu" onClick=${() => setMenu(false)}><div class="bar-menu-slot"></div>${mode === 'replay' ? null : html`<label>速度 ${speedSelect}</label>`}${modeButton}${playToggle}<button onClick=${openLog}>実況</button><${StatsMenuButton} panel=${panel} setPanel=${setPanel} setSide=${setSide}/>${mode==='replay'?null:html`<button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>`}${skipButton}</div>`}</div>` : null}
       ${mode === 'highlight' && label && !done ? html`<p class="sx-scene">${label}</p>` : null}

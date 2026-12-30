@@ -61,7 +61,7 @@ export function DrawLayer({ from, camera, view, marks, onEnd }) {
   const [line, setLine] = useState([]), [, setBeat] = useState(0), [msg, setMsg] = useState('');
   useEffect(() => {
     const tick = () => { if (!el.current) return; surf.current = surface(el.current); if (surf.current && cam.current) surf.current.cam(cam.current); setBeat((n) => n + 1); };
-    tick(); const t = setInterval(() => setBeat((n) => n + 1), 150), t2 = setTimeout(tick, 120);
+    tick(); const t = setInterval(tick, 150), t2 = setTimeout(tick, 120);
     return () => { clearInterval(t); clearTimeout(t2); surf.current?.cam(null); };
   }, []);
   if (surf.current && camera) surf.current.cam(camera);

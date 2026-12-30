@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW } from '../engine/consts.js';
 import { attackSign } from '../render/attackdir.js';
-import { DrawLayer, orbitCam, aimOfPoint, passFromLine, dribbleFromLine } from './drawShot.js';
+import { DrawLayer, orbitCam, aimOfLine, passFromLine, dribbleFromLine } from './drawShot.js';
 
 const KIND = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', other: 'クリアなど' };
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -100,7 +100,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
       const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
       const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 6 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
       if (!(Math.abs(y) < GOAL_HW + 0.8 && h > -0.6 && h < GOAL_H + 0.6)) return false; // 枠の少し外は端の升
-      return done({ act: 'shot', aim: aimOfPoint(Math.max(-GOAL_HW, Math.min(GOAL_HW, y * gs)), -Math.max(0, Math.min(GOAL_H, h))), kind: speed === 'fast' ? 'power' : speed === 'slow' ? 'place' : 'normal' });
+      return done({ act: 'shot', aim: aimOfLine(y, h, gs), kind: speed === 'fast' ? 'power' : speed === 'slow' ? 'place' : 'normal' });
     }
     const p = s.ground(end.x, end.y); if (!p) return false;
     if (step === 'pass') {

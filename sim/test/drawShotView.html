@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../../ui/tokens.css"><link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/matches.css">
+<body><div id="r"></div><script type="module">
+import { html, render } from '../../ui/vendor/preact-htm.js';
+import { ChoicePanel } from '../../ui/successChoice.js';
+const hold = { x: 30, y: 0, dist: 22, n: 1, max: 3, auto: 'shot', cands: { shot: { xg: 0.12 } }, all: {} };
+render(html`<div class="sx"><${ChoicePanel} hold=${hold} half=${1} onPick=${(c) => { document.title = JSON.stringify(c); }} evaluate=${async (cs) => cs.map(() => ({ act: 'shot', pFrame: 0.6, pCell: 0.2 }))}/></div>`, document.getElementById('r'));
+</script>

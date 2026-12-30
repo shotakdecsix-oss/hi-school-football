@@ -5,6 +5,7 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW } from '../engine/consts.js';
 import { attackSign } from '../render/attackdir.js';
+import { DRAW_SHOT, DrawShot } from './drawShot.js';
 
 const KIND = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', other: 'クリアなど' };
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -135,14 +136,14 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   return html`<div class="sx-choice sx-choice2" role="dialog" aria-label=${`${KIND[step]}の狙い`}>
     <h2>${KIND[step]} <small>${step === 'shot' ? '撃つ側から見た6分割' : step === 'pass' ? '受け手をタップ' : '向きをタップ'}</small></h2>
     <div class="sx-aim">
-      ${step === 'shot' ? html`<div class="sx-goal" role="group" aria-label="ゴールの6分割">${SHOT_CELLS.map(([aim, name], idx) => html`<button class=${sel.aim === aim ? 'primary' : ''} aria-pressed=${sel.aim === aim} disabled=${busy} onClick=${() => setSel({ ...sel, aim })}>
+      ${step === 'shot' && DRAW_SHOT ? html`<${DrawShot} disabled=${busy} sel=${sel} onShot=${(x) => setSel((c) => (x ? { ...c, ...x } : { kind: c.kind }))}/>` : step === 'shot' ? html`<div class="sx-goal" role="group" aria-label="ゴールの6分割">${SHOT_CELLS.map(([aim, name], idx) => html`<button class=${sel.aim === aim ? 'primary' : ''} aria-pressed=${sel.aim === aim} disabled=${busy} onClick=${() => setSel({ ...sel, aim })}>
           <b>${name}</b><small>${ev?.[idx] ? pct(ev[idx].pCell) : '…'}</small></button>`)}</div>` :
         scene ? html`<${Mini} box=${miniBox(scene, step === 'pass' ? scene.players.filter((p) => p.team === 0 && targets.some((t) => t.to === p.slot)) : dirs.map((d) => miniPoint(scene.dir, d.x, d.y)))} scene=${scene}>
           ${step === 'pass' ? targets.map((t) => { const p = scene.players.find((q) => q.team === 0 && q.slot === t.to); return p ? html`<${Spot} x=${p.x} y=${p.y} label=${`${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}`} on=${sel.aim === t.to} best=${t.to === best} onTap=${() => setSel({ aim: t.to, kind: t.kinds.some((k) => k.kind === sel.kind) ? sel.kind : t.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind })}/>` : null; }) :
             dirs.map((d) => { const q = miniPoint(scene.dir, d.x, d.y); return html`<${Spot} x=${q.x} y=${q.y} label=${`${d.name} ${pct(d.keep)}`} on=${sel.aim === d.aim} onTap=${() => setSel({ aim: d.aim })}/>`; })}
           <circle cx=${scene.hero.x} cy=${scene.hero.y} r="2.2" fill="#ffd23f" stroke="#06100c" stroke-width="0.4" pointer-events="none"/></${Mini}>` : null}
       <div class="sx-aim-side">
-        ${step === 'shot' ? html`<div class="sx-kinds" role="group" aria-label="シュートの種類">${SHOT_KINDS.map(([k, name]) => html`<button aria-pressed=${sel.kind === k} onClick=${() => setSel({ ...sel, kind: k })}>${name}</button>`)}</div>` : null}
+        ${step === 'shot' && DRAW_SHOT ? html`<p class="sx-who">${sel.aim === undefined ? '狙いは線で決めます' : `${SHOT_CELLS.find(([a]) => a === sel.aim)[1]}へ ${SHOT_KINDS.find(([k]) => k === sel.kind)[1]}`}</p>` : step === 'shot' ? html`<div class="sx-kinds" role="group" aria-label="シュートの種類">${SHOT_KINDS.map(([k, name]) => html`<button aria-pressed=${sel.kind === k} onClick=${() => setSel({ ...sel, kind: k })}>${name}</button>`)}</div>` : null}
         ${step === 'pass' ? html`<p class="sx-who">${sel.aim === undefined ? '受け手を選んでください' : `${players[sel.aim]?.name ?? `${sel.aim}番の持ち場`}（★ はおまかせの受け手）`}</p>
           <div class="sx-kinds" role="group" aria-label="パスの種類">${(targets.find((t) => t.to === sel.aim)?.kinds ?? []).map((k) => html`<button aria-pressed=${sel.kind === k.kind} onClick=${() => setSel({ ...sel, kind: k.kind })}>${k.name} ${pct(k.p)}</button>`)}</div>` : null}
         ${step === 'dribble' ? html`<p class="sx-who">${sel.aim === undefined ? '運ぶ向きを選んでください' : `${DRIBBLE_DIRS[sel.aim]}へ ${Math.round(dirs.find((d) => d.aim === sel.aim)?.dist ?? 0)}m`}</p>` : null}

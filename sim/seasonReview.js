@@ -11,11 +11,11 @@ export function seasonEnded(state) { return seasonCompetitions(state).length>0 &
 export function pendingReports(state) {
   // 合宿の報告は「要対応」にしない。届いた日だけ自動で開き、過去の日の分はニュースから読む（B105）。
   return state.inbox.filter(e=>!e.done&&(e.kind==='camp'?e.day===state.clock.day:
-    e.need&&['growth','monthly','retirement','generation','recruiting'].includes(e.kind)));
+    e.need&&['growth','monthly','retirement','generation','recruiting','trainingSeason'].includes(e.kind)));
 }
 export function acknowledgeReport(state,id) {
   const next=copyState(state), item=next.inbox.find(e=>e.id===id);
-  if (!item || !['growth','monthly','retirement','generation','recruiting','birthday','camp','campOpen','compEnd','cupSeed','alumni'].includes(item.kind)) throw new Error('報告がありません');
+  if (!item || !['growth','monthly','retirement','generation','recruiting','birthday','camp','campOpen','compEnd','cupSeed','alumni','trainingSeason'].includes(item.kind)) throw new Error('報告がありません');
   item.done=true; return next;
 }
 // 期間は開始日を含み終了日を含まない。試合は実際に確定した結果のみ集計。

@@ -7,6 +7,7 @@ import {opponentId,previewLineups} from '../sim/competitions.js';
 import {lineupStrength,matchOutlook} from '../sim/matchOutlook.js';
 import {equipSubOf} from '../sim/equipPlans.js';
 import {menuForDay,planForDay,sessions,sessionLabel} from '../sim/training.js';
+import {seasonWindow,canChooseSeasonFocus} from '../sim/trainingSeason.js';
 import {nextOfficial,ownFixtures,shortComp,firstTeamCondition,teamFatigueImpact,schoolDisplayName} from '../sim/coach.js';
 import {actionUsed} from '../sim/recruiting.js';
 import {effectArrow} from './playerMood.js';
@@ -32,7 +33,7 @@ import {TrainingScene} from './trainingScene.js';
 import {FatigueTop,RecentResults,LeagueStanding} from './homePanels.js';
 import { HeadRow } from './bars.js';
 import {HomeGuide} from './guide.js';
-const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',cupSeed:'次の大会のシード',arc:'続きもの 結末'};
+const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',trainingSeason:'鍛錬期の成長報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',cupSeed:'次の大会のシード',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
 const FATIGUE_WORDS=[[70,'疲労大'],[50,'疲れ気味'],[25,'やや疲れ'],[0,'余裕']];
@@ -145,6 +146,8 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
   const todayPlan=menuForDay(state,day),scenePlayers=baseSetup(state).selection.slice(0,6).map(id=>state.persons[id]).filter(Boolean);
   const goalPrompt=goalPromptNeeded(state), achieved=!goalPrompt&&newlyAchieved(state).length>0;
   const todo=[setupPrompt?{to:'戦術',icon:'team',word:'戦術を保存',kind:'setup',key:`setup:${calendar(day).season}`}:null,goalPrompt?{to:'部',icon:'target',word:'目標を決める',kind:'goal',key:`goal:${calendar(day).season}`}:achieved?{to:'部',icon:'target',word:'目標を確認',kind:'achieved',key:`achieved:${newlyAchieved(state).map(x=>x.id).join()}`}:null].filter(Boolean);
+  const season=seasonWindow(day),seasonRecord=season&&state.club.training.seasonFocus?.[`${calendar(day).season}:${season}`];
+  if(season&&!seasonRecord&&canChooseSeasonFocus(state))todo.unshift({to:'練習',icon:'target',word:'鍛錬の重点',kind:'trainingSeason',key:`trainingSeason:${calendar(day).season}:${season}`});
   // B115: 大事でない会話と誕生日はポップアップにせず、ここ（と「今日の一人」）に未読の数で出す。
   const home=talk?homeInterrupts(state,openTalks):null;
   if(talk?.succession)todo.unshift({icon:'band',word:'引き継ぎ',act:talk.onSuccession,kind:'succession',key:`succession:${calendar(day).season}`}); // B100 段3: 次期主将・先輩の特別な番号が未決定

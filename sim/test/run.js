@@ -150,6 +150,7 @@ await import('./formTransition.js');
 await import('./abilityOver20.js');
 await import('./formRange.js');
 await import('./trainingBulk.js');
+await import('./trainingSeason.js');
 await import('./balance.js');
 await import('./personality.js');
 await import('./talkLines.js');

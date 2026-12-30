@@ -63,7 +63,7 @@ function fakeIdb() {
   };
   return { open, stores, writes: () => writes, snapshot: () => structuredClone(stores) };
 }
-for (const version of [SCHEMA_VERSION, 22, 21]) {
+for (const version of [SCHEMA_VERSION, 32, 22, 21]) {
   const idb = fakeIdb(), store = createStore(idb), { s, id } = graduate();
   await store.save(s, 'manual1');
   if (version < SCHEMA_VERSION) { // 保存先の中身を古い版の形にする

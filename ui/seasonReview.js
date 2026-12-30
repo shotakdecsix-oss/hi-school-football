@@ -42,6 +42,7 @@ import {schoolKit} from '../data/kits.js';
 import {WeekSteps} from './feel.js';
 import {ReportReveal} from './hsReveal.js';
 import { TabRow } from './bars.js';
+import {SEASON_FOCUS} from '../sim/trainingSeason.js';
 export const playTimeLabel=seconds=>`${Math.floor(seconds/3600)}時間${Math.floor(seconds%3600/60)}分`;
 function Summary({summary,officialOnly=false}) {
   const t=summary.tally;
@@ -91,6 +92,10 @@ export function successTargets(state,report) {
 export function ReportScreen({state,report,busy,onChange,onAcknowledge,onAct,onPage,onSuccess,readOnly=false}) {
   const [tab,setTab]=useState('概要'),[group,setGroup]=useState('入部'),[member,setMember]=useState(null);
   if(!report)return null;
+  if(report.kind==='trainingSeason'){
+    const labels=Object.values(ABILITY_LABELS), focus=SEASON_FOCUS[report.params.focus];
+    return html`<section class="period-report coach-report soft-ui" aria-label="鍛錬期の成長報告"><header><h2>${report.params.window==='winter'?'冬':'夏'}の鍛錬 · ${focus.name}</h2></header><div class="report-body"><p>能力の増加合計（押すと内訳）</p><div class="report-member-grid">${report.params.rows.map(({id,gains})=>html`<details key=${id}><summary><${PlayerLabel} player=${state.persons[id]} grade=${true}/> +${(gains.reduce((a,b)=>a+b,0)/10).toFixed(1)}</summary><span>${gains.map((n,k)=>n?`${labels[k]} +${(n/10).toFixed(1)}`:'').filter(Boolean).join(' · ')||'変化なし'}</span></details>`)}</div></div><footer><button disabled=${busy} onClick=${()=>onAcknowledge(report.id)}>確認</button></footer></section>`;
+  }
   if(report.kind==='yearEvent')return html`<${YearEventReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='vendor')return html`<${VendorVisitReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;
   if(report.kind==='sponsor')return html`<${SponsorReport} state=${state} report=${report} onAcknowledge=${onAcknowledge} onPage=${onPage||(()=>onAcknowledge(report.id))}/>`;

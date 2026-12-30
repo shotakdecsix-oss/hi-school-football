@@ -257,7 +257,7 @@ export function setOffsideMask(m, i, k) {
 // RISK_*: 自陣深く（ゴールラインから RISK_X0 m 以内で効き始め、RISK_W m 手前で最大）では、味方へのパスは失う見込み（1−p）に減点、クリアにも小さい減点。
 // パスの減点は判断力（DEC）が高いほど強い。RISK_K=0・RISK_C=0 で v70 と同じ。
 // LANE_RD: 自陣深くから出すパスのコースの見込みに、実行（looseTouch）と同じ相手の届く範囲（守備の読み rdK・足を伸ばす K_LUNGE）を入れる。0 で v70 と同じ。
-const RISK_K = 0.06, RISK_A = 0.8, RISK_MIN = 0.5, RISK_C = 0.015, RISK_X0 = 40, RISK_W = 15, LANE_RD = 1;
+const RISK_K = 0.06, RISK_A = 0.8, RISK_MIN = 0.5, RISK_C = 0.015, RISK_X0 = 40, RISK_W = 15, LANE_RD = 0;
 const riskW = (fx) => clamp((RISK_X0 - HL - fx) / RISK_W, 0, 1);
 
 export function laneSafe(m, k, x0, y0, x1, y1, v0, aw) { // aw: 認知（見えていない相手は、パスコースの危険に入らない）。省略は全員が見えている

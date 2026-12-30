@@ -206,6 +206,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     const timer = setTimeout(async () => {
       try {
         const t = view.frame.t;
+        if (choicePause.current || (choicePending.current[0] != null && t >= choicePending.current[0] + CHOICE.window * HZ)) return;
         let until = t + speed, jump = false, rsc = null;
         if (mode === 'replay' && plan.current) {
           // 場面の再生: 場面の頭へ飛び、触る1秒前から寄ってスローで見せる（速さは場面の台本 at(経過秒)。止めている間は進まない）
@@ -215,9 +216,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
           else if (R.state === 'enter') { until = rsc.from; jump = true; R.state = 'play'; R.e = 0; setSceneNo({ n: R.idx + 1, of: plan.current.scenes.length }); setRate(rsc.rateBefore); setDelta(0); setBeat(null); }
           else { R.e += dt; until = Math.max(t + 1, rsc.at(R.e)); if (R.e >= rsc.dur) { R.idx++; R.state = 'enter'; } }
         } else if (mode === 'highlight') {
-          if (choicePause.current) return;
           if (chosenPending.current && t >= chosenPending.current.end) return;
-          if (choicePending.current[0] != null && t >= choicePending.current[0] + CHOICE.window * HZ) return;
           while (scene.current < scenes.current.length && scenes.current[scene.current].to <= t) scene.current++;
           const s = scenes.current[scene.current];
           if (!s) { until = Number.MAX_SAFE_INTEGER; jump = true; setLabel(''); }
@@ -280,7 +279,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (!next || !view || choiceLoading.current || (!view.finished && view.frame.t < next + CHOICE.window * HZ)) return;
     choiceLoading.current = true;
     previewClient.current.send('choiceOutcome', { t: next, input: view.input, day: prepared.day }).then((r) => {
-      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　選択の採点 ${sign}${r.delta.toFixed(2)}`); if (mode === 'highlight') { choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); } }
+      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　選択の採点 ${sign}${r.delta.toFixed(2)}`); choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); }
     }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { choicePending.current.shift(); choiceLoading.current = false; if (alive.current) refreshSegment((n) => n + 1); });
   }, [view]);
   const pick = async (choice, selectedLabel) => {

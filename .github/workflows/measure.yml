@@ -23,7 +23,7 @@ jobs:
         env: { JOB: '${{ matrix.job }}' }
         run: |
           if [ "$JOB" = kicks ]; then node ../m/measure/match.mjs
-          elif [ "$JOB" = goals ]; then node tools/batch.js 96
+          elif [ "$JOB" = goals ]; then node tools/batch.js --n 96
           else
             python3 ../m/measure/patch.py .
             if [ "$JOB" = 'cross: 試合全体' ]; then sed -i 's/for (let seed = 1; seed <= 8; seed++) { const m = mk(seed, OPT); run(m);/for (let seed = 1; seed <= 96; seed++) { const m = mk(seed, OPT); run(m);/; s/assert.ok(go \/ n >= 2.2/console.log(`測定 クロス ${(cr\/n\/2).toFixed(1)} CK ${(ck\/n).toFixed(1)} 得点 ${(go\/n).toFixed(2)}`); assert.ok(go \/ n >= 2.2/' tools/test.js; fi

@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { HL, HW, GOAL_HW, PA_D, PA_HW, GA_D, GA_HW } from '../engine/consts.js';
 import { attackSign } from '../render/attackdir.js';
-import { DRAW_SHOT, DrawShot } from './drawShot.js';
+import { DRAW_SHOT, DrawShot, useDraw, passFromLine, dribbleFromLine } from './drawShot.js';
 
 const KIND = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', other: 'クリアなど' };
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -79,16 +79,17 @@ export function miniBox(scene, extra = []) {
   const xs = [scene.hero.x, ...extra.map((p) => p.x)], left = Math.max(-HL - 2, Math.min(...xs) - 10, 5 - HL), width = HL + 4 - left;
   return { x: left, y: -HW - 2, w: width, h: 2 * HW + 4 };
 }
-function Mini({ box, scene, children }) {
+function Mini({ box, scene, children, draw }) {
   const line = { fill: 'none', stroke: '#ffffffaa', 'stroke-width': 0.35 };
-  return html`<svg class="sx-mini" viewBox=${`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label="ピッチの縮図（右が攻める向き）" preserveAspectRatio="xMidYMid meet">
+  return html`<svg class="sx-mini" viewBox=${`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label="ピッチの縮図（右が攻める向き）" preserveAspectRatio="xMidYMid meet" style=${draw?.handlers ? 'touch-action:none;user-select:none;max-height:52vh' : null} ...${draw?.handlers ?? {}}>
     <rect x=${-HL} y=${-HW} width=${2 * HL} height=${2 * HW} fill="#1b6b36" ...${line}/>
     <line x1="0" y1=${-HW} x2="0" y2=${HW} ...${line}/>
     <rect x=${HL - PA_D} y=${-PA_HW} width=${PA_D} height=${2 * PA_HW} ...${line}/><rect x=${HL - GA_D} y=${-GA_HW} width=${GA_D} height=${2 * GA_HW} ...${line}/>
     <rect x=${HL} y=${-GOAL_HW} width="2.4" height=${2 * GOAL_HW} fill="#fff" fill-opacity="0.85"/>
     ${scene.players.filter((p) => p.team === 0 && p.slot !== 0).map((p) => html`<circle cx=${p.x} cy=${p.y} r="1.4" fill="#cfd8dc" fill-opacity="0.7"/>`)}
     ${scene.players.filter((p) => p.team === 1).map((p) => html`<circle cx=${p.x} cy=${p.y} r="1.5" fill="#d9534f" stroke="#fff" stroke-width="0.25"/>`)}
-    ${children}</svg>`;
+    ${children}
+    ${draw?.line.length > 1 ? html`<polyline points=${draw.line.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>` : null}</svg>`;
 }
 // 縮図の上の目印（味方の持ち場の番号・向きの矢印）。タップ領域は見た目より大きい（r=4.5m）
 function Spot({ x, y, label, on, best, disabled, onTap }) {
@@ -122,6 +123,15 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const cur = step === 'shot' ? (sel.aim === undefined ? null : ev?.[SHOT_CELLS.findIndex(([a]) => a === sel.aim)]) : ev?.[0];
   const ready = step === 'shot' ? sel.aim !== undefined : step === 'pass' ? sel.aim !== undefined && !!sel.kind : step === 'dribble' && sel.aim !== undefined;
   const confirm = () => onPick(step === 'shot' ? { act: 'shot', aim: sel.aim, kind: sel.kind } : step === 'pass' ? { act: 'pass', aim: sel.aim, kind: sel.kind } : { act: 'dribble', aim: sel.aim });
+  // ?draw=1: 縮図の上で線を引いて、パス（受け手と種類）・ドリブル（向き）を選ぶ。タップでの選択も残す
+  const field = scene && (step === 'pass' || step === 'dribble') ? miniBox(scene, step === 'pass' ? scene.players.filter((p) => p.team === 0 && targets.some((t) => t.to === p.slot)) : dirs.map((d) => miniPoint(scene.dir, d.x, d.y))) : null;
+  const draw = useDraw(scene?.hero, field?.w ?? 60, (end, fast) => {
+    const pick = step === 'pass' ? passFromLine(end, targets.flatMap((t) => { const p = scene.players.find((q) => q.team === 0 && q.slot === t.to); return p ? [{ ...t, x: p.x, y: p.y }] : []; }), fast)
+      : dribbleFromLine(scene.hero, end, dirs.map((d) => ({ aim: d.aim, ...miniPoint(scene.dir, d.x, d.y) })));
+    if (pick) setSel(pick);
+    return !!pick;
+  });
+  useEffect(() => { draw.line.length = 0; }, [step]);
   const [help, setHelp] = useState(false);
   const title = hold.push ? html`指示 <small>ゴールまで ${Math.round(hold.dist)}m</small>` : html`決定的場面 <small>${hold.n}/${hold.max}回目・ゴールまで ${Math.round(hold.dist)}m</small>`;
   const note = html`${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}${evErr ? html`<p class="sx-error" role="alert">${evErr}</p>` : null}`;
@@ -133,12 +143,12 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
       ${note}${help ? html`<p class="muted">能力・調子で結果は変わります。選んでもうまくいくとは限りません。結果は採点と監督の評価に響きます。おまかせは評価に数えません。</p>` : null}</div>`;
   }
   const evLine = cur ? evalText(cur) : '見込みを計算しています…';
-  return html`<div class="sx-choice sx-choice2" role="dialog" aria-label=${`${KIND[step]}の狙い`}>
-    <h2>${KIND[step]} <small>${step === 'shot' ? '撃つ側から見た6分割' : step === 'pass' ? '受け手をタップ' : '向きをタップ'}</small></h2>
+  return html`<div class="sx-choice sx-choice2" role="dialog" aria-label=${`${KIND[step]}の狙い`} style=${DRAW_SHOT ? 'position:fixed;inset:0;z-index:60;width:auto;max-width:none;max-height:none;overflow:auto;padding:6px 12px;background:#24322b;color:#f2f7f4' : null}>
+    <h2>${KIND[step]} <small>${step === 'shot' ? '撃つ側から見た6分割' : step === 'pass' ? (DRAW_SHOT ? '自分から線を引く（速く引くと浮き球）' : '受け手をタップ') : (DRAW_SHOT ? '自分から運ぶ向きへ線を引く' : '向きをタップ')}</small></h2>
     <div class="sx-aim">
       ${step === 'shot' && DRAW_SHOT ? html`<${DrawShot} disabled=${busy} sel=${sel} onShot=${(x) => setSel((c) => (x ? { ...c, ...x } : { kind: c.kind }))}/>` : step === 'shot' ? html`<div class="sx-goal" role="group" aria-label="ゴールの6分割">${SHOT_CELLS.map(([aim, name], idx) => html`<button class=${sel.aim === aim ? 'primary' : ''} aria-pressed=${sel.aim === aim} disabled=${busy} onClick=${() => setSel({ ...sel, aim })}>
           <b>${name}</b><small>${ev?.[idx] ? pct(ev[idx].pCell) : '…'}</small></button>`)}</div>` :
-        scene ? html`<${Mini} box=${miniBox(scene, step === 'pass' ? scene.players.filter((p) => p.team === 0 && targets.some((t) => t.to === p.slot)) : dirs.map((d) => miniPoint(scene.dir, d.x, d.y)))} scene=${scene}>
+        scene ? html`<${Mini} box=${field} scene=${scene} draw=${draw}>
           ${step === 'pass' ? targets.map((t) => { const p = scene.players.find((q) => q.team === 0 && q.slot === t.to); return p ? html`<${Spot} x=${p.x} y=${p.y} label=${`${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}`} on=${sel.aim === t.to} best=${t.to === best} onTap=${() => setSel({ aim: t.to, kind: t.kinds.some((k) => k.kind === sel.kind) ? sel.kind : t.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind })}/>` : null; }) :
             dirs.map((d) => { const q = miniPoint(scene.dir, d.x, d.y); return html`<${Spot} x=${q.x} y=${q.y} label=${`${d.name} ${pct(d.keep)}`} on=${sel.aim === d.aim} onTap=${() => setSel({ aim: d.aim })}/>`; })}
           <circle cx=${scene.hero.x} cy=${scene.hero.y} r="2.2" fill="#ffd23f" stroke="#06100c" stroke-width="0.4" pointer-events="none"/></${Mini}>` : null}

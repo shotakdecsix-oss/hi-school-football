@@ -23,7 +23,7 @@ function yearScore(state,year){
   const rec=state.archive.records?.[`season:${year}`],own=state.ownSchool,tiers=profileOfState(state)?.tiers?.length||0,lg=[],cups=[];
   for(const row of rec?.competitions||[]){
     const c=state.comps?.[row.id];
-    if(!c||!c.teams?.includes(own))continue;
+    if(!c||c.code==='invitation'||!c.teams?.includes(own))continue;
     if(c.kind==='league'){const v=Array.isArray(c.table)?leagueScore(c,own,tiers):null;if(v!==null)lg.push(v);continue;}
     if(row.champion){cups.push(100);continue;}
     cups.push(cupScore(Math.max(0,(row.played||0)-1),Math.max(1,Math.ceil(Math.log2(Math.max(2,c.teams.length))))));

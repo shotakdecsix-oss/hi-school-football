@@ -7,7 +7,7 @@ import { calendar, dayFromDate } from './clock.js';
 import { hash4, hashStr } from '../engine/core/rng.js';
 import { PURPOSE, randomInt } from './rng.js';
 import { ownPlayers, roleScore, isActivePlayer, roleAbilityAverage } from './players.js';
-import { TEST_PROFILE,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays,leagueDays } from './seasonProfile.js';
+import { TEST_PROFILE,PROFILES,WINTER_CUPS,isKnownProfile,winterCupDays,regionalCupDef,regionalCupDays,qualifierDays,leagueDays } from './seasonProfile.js';
 import { planStaged,arrangeRound,checkStages } from './stagedCup.js';
 import { seedQualified,seedDirect,seedStatus,applySeed,APPLY_BEFORE } from './cupSeeding.js';
 import { hasTiers,assignInitialTiers,blockTeams,tierName } from './leagueTiers.js';
@@ -26,11 +26,14 @@ import {banOf,recordDiscipline} from './suspensions.js';
 import { venueOf } from './venue.js';
 import {NAME_MATERIALS} from './materials.js';
 import {AB} from '../engine/abil.js';
+import {ensureInvitationCompetitions,settleInvitation} from './invitationCup.js';
 
 const alloc = (s, type) => `${type}${(s.meta.nextId[type]++).toString(36)}`;
 export const isOwnMatch = (s, m) => m.home === s.ownSchool || m.away === s.ownSchool;
 export const opponentId = (s, m) => m.home === s.ownSchool ? m.away : m.home;
-export const seasonCompetitions = (s,year=calendar(s.clock.day).season) => Object.values(s.comps).filter(c => c.profile&&c.season===year);
+const allSeasonCompetitions = (s,year=calendar(s.clock.day).season) => Object.values(s.comps).filter(c => c.profile&&c.season===year);
+// 他校の招待杯も処理するが、監督に見せる年度一覧には自校の組だけを載せる。
+export const seasonCompetitions = (s,year=calendar(s.clock.day).season) => allSeasonCompetitions(s,year).filter(c=>c.code!=='invitation'||c.teams.includes(s.ownSchool));
 export function dueMatch(state) {
   return Object.values(state.matches).filter(m => isOwnMatch(state, m) && m.res === null && m.day <= state.clock.day)
     .sort((a, b) => a.day - b.day || a.id.localeCompare(b.id))[0] || null;
@@ -153,9 +156,12 @@ export function settleCompetitions(state) {
     const ih = seasonCompetitions(state).find(c => c.code === 'interhigh');
     if (ih) announceSeed(state, ih);
   }
-  for (const comp of seasonCompetitions(state)) {
+  if(cup)ensureInvitationCompetitions(state,PROFILES.find(p=>p.id===cup.profile),cup.season,cup.teams,powerOf);
+  for (const comp of allSeasonCompetitions(state)) {
     const wasComplete = comp.status === 'complete';
-    if (comp.kind === 'league') {
+    if (comp.code === 'invitation') {
+      settleInvitation(state,comp);
+    } else if (comp.kind === 'league') {
       const rows = Object.fromEntries(comp.teams.map(id => [id, [id,0,0,0,0,0,0,0]]));
       for (const id of comp.rounds.flat()) {
         const m = state.matches[id]; if (!m.res) continue;

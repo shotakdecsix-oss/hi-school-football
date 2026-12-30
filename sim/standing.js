@@ -81,6 +81,7 @@ export const cupScore = (won, total) => Math.min(99, 100 * Math.sqrt(Math.max(0,
 export function seasonScore(state, year, before = Infinity) {
   const own = state.ownSchool, lg = [], cups = [], tiers = profileOfState(state)?.tiers?.length || 0;
   for (const c of seasonCompetitions(state, year)) {
+    if (c.code==='invitation') continue;
     if (!c.teams.includes(own) || (before !== Infinity && c.plan?.days?.at(-1) >= before)) continue;
     if (c.kind === 'league') { const v = leagueScore(c, own, tiers); if (v !== null) lg.push(v); continue; }
     if (c.champion === own) { cups.push(100); continue; }

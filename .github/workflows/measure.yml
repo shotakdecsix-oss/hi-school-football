@@ -1,95 +1,31 @@
-# 長い測定（docs/測定_GitHub_Actions.md）。ブランチ measure/** に push すると .measure/request.json のとおりに回し、
-# 要約を measure-results/<name> ブランチに commit する。
-name: measure
+name: measure-v71
 on:
   push:
-    branches: ['measure/**']
-# 実行ごとに別の組にする＝新しい push で実行中・待ちの測定が打ち消されない
-concurrency:
-  group: measure-${{ github.run_id }}
-  cancel-in-progress: false
-permissions:
-  contents: read
+    branches: ['tmp/measure-v71b']
 jobs:
-  plan:
+  m:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      matrix: ${{ steps.plan.outputs.matrix }}
-      count: ${{ steps.plan.outputs.count }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - id: plan
-        run: node tools/measure/ci.mjs plan
-      - uses: actions/upload-artifact@v4
-        with:
-          name: plan
-          path: plan.json
-          overwrite: true
-  run:
-    needs: plan
-    if: needs.plan.outputs.count != '0'
-    name: ${{ matrix.id }} ${{ matrix.shard }}
-    runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.timeout }} # 1回の上限×2（やり直し）＋準備
+    timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 12 # 無料枠の同時 20 を使い切らず、PR の試験を待たせない
-      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+      matrix:
+        ref: [main, ai/claude-ownthird-pass]
+        job: ['transition: 切り替え（', 'tactics: 攻撃の指示（', 'tactics: 後ろからつなぐ陣形', 'cross: 試合全体', kicks, goals]
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+        with: { path: m }
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ matrix.sha }}
-          path: target
-          persist-credentials: false
+        with: { ref: '${{ matrix.ref }}', path: t }
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: plan
-      - name: 測定（失敗したら1回やり直す）
-        env:
-          RUN_ID: ${{ matrix.id }}
-          SHARD_NO: ${{ matrix.shard }}
-        run: node tools/measure/ci.mjs shard
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shard-${{ matrix.id }}-${{ matrix.shard }}
-          path: out/
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 14
-  collect:
-    needs: [plan, run]
-    if: always() && needs.plan.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: plan
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          pattern: shard-*
-          path: in
-      - name: 合算して結果ブランチへ
-        run: node tools/measure/ci.mjs collect
+        with: { node-version: 22 }
+      - name: run
+        working-directory: t
+        env: { JOB: '${{ matrix.job }}' }
+        run: |
+          if [ "$JOB" = kicks ]; then node ../m/measure/match.mjs
+          elif [ "$JOB" = goals ]; then node tools/batch.js 96
+          else
+            python3 ../m/measure/patch.py .
+            if [ "$JOB" = 'cross: 試合全体' ]; then sed -i 's/for (let seed = 1; seed <= 8; seed++) { const m = mk(seed, OPT); run(m);/for (let seed = 1; seed <= 96; seed++) { const m = mk(seed, OPT); run(m);/; s/assert.ok(go \/ n >= 2.2/console.log(`測定 クロス ${(cr\/n\/2).toFixed(1)} CK ${(ck\/n).toFixed(1)} 得点 ${(go\/n).toFixed(2)}`); assert.ok(go \/ n >= 2.2/' tools/test.js; fi
+            ONLY="$JOB" node tools/test.js
+          fi

@@ -5,28 +5,29 @@ on:
 jobs:
   m:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        ref: [ai/claude-ownthird-pass, tmp/v71c-nolane]
-        job: ['transition: 切り替え（', 'tactics: 攻撃の指示（', 'tactics: 後ろからつなぐ陣形', 'cross: 試合全体', kicks, goals, own]
+        ref: [main, ai/claude-ownthird-pass]
+        job: [test, sim, calib, freeze, style, press, xg]
+        exclude:
+          - { ref: main, job: test }
+          - { ref: main, job: sim }
     steps:
       - uses: actions/checkout@v4
-        with: { path: m }
-      - uses: actions/checkout@v4
-        with: { ref: '${{ matrix.ref }}', path: t }
+        with: { ref: '${{ matrix.ref }}' }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: run
-        working-directory: t
         env: { JOB: '${{ matrix.job }}' }
         run: |
-          if [ "$JOB" = own ]; then node ../m/measure/own.mjs
-          elif [ "$JOB" = kicks ]; then node ../m/measure/match.mjs
-          elif [ "$JOB" = goals ]; then node tools/batch.js --n 96
-          else
-            python3 ../m/measure/patch.py .
-            if [ "$JOB" = 'cross: 試合全体' ]; then sed -i 's/for (let seed = 1; seed <= 8; seed++) { const m = mk(seed, OPT); run(m);/for (let seed = 1; seed <= 96; seed++) { const m = mk(seed, OPT); run(m);/; s/assert.ok(go \/ n >= 2.2/console.log(`測定 クロス ${(cr\/n\/2).toFixed(1)} CK ${(ck\/n).toFixed(1)} 得点 ${(go\/n).toFixed(2)}`); assert.ok(go \/ n >= 2.2/' tools/test.js; fi
-            ONLY="$JOB" node tools/test.js
-          fi
+          case "$JOB" in
+            test) npm test ;;
+            sim) node sim/test/run.js ;;
+            calib) node tools/calib.js 100 3; echo SEED100000; node tools/calib.js 100 3 1 100000 ;;
+            freeze) node tools/freeze.js 40 ;;
+            style) node tools/style.js --n 96 ;;
+            press) node tools/batch.js --n 96 --tacH line=1,pressZone=1,pressPower=1,onLose=1 ;;
+            xg) node tools/xgcal.js 200 100000 xg.json; node -e 'const a=require("./xg.json");const s=Array.isArray(a)?a:a.shots;let x=0,g=0;for(const r of s){x+=r[0];g+=r[1]}console.log("shots",s.length,"xG",x.toFixed(1),"goals",g)' ;;
+          esac

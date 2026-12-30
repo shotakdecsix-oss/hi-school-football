@@ -68,6 +68,8 @@ async function openTactics(page, mode) {
     await page.goto(base + '/game.html');
     await button(page, 'モード選択へ').click();
     await button(page.getByRole('group', { name: '高校監督の開始' }), '続きから').click();
+    const guideClose = page.locator('.guide-pop').getByRole('button', { name: '閉じる', exact: true });
+    if (await guideClose.isVisible()) await guideClose.click();
     await button(page, '戦術').click();
   } else if (mode === 'pro') {
     await page.goto(base + '/pro.html?go=continue');
@@ -465,7 +467,8 @@ try {
     await page.close();
   }
   const portrait = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
-  await portrait.goto(base + '/game.html');
+  await seed(portrait);
+  await openTactics(portrait, 'school');
   await screenshot(portrait, 'school-390x844');
   await portrait.close();
 } finally {

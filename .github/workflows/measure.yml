@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [main, ai/claude-ownthird-pass]
+        ref: [ai/claude-ownthird-pass, tmp/v71c-nolane]
         job: ['transition: 切り替え（', 'tactics: 攻撃の指示（', 'tactics: 後ろからつなぐ陣形', 'cross: 試合全体', kicks, goals, own]
     steps:
       - uses: actions/checkout@v4

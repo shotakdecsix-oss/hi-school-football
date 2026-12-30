@@ -1,3 +1,4 @@
+import {GuideMessage} from './guide.js';
 // B79-A4 続きもの（高校）の画面。表示データは sim/arcView.js。会話のポップアップ（ui/talk.js）と同じ形にそろえる。
 import { html, useEffect, useMemo, useRef } from './vendor/preact-htm.js';
 import {Portrait} from './portrait.js';
@@ -21,10 +22,10 @@ const who = v => v.b ? `${v.a.name[0]}と${v.b.name[0]}先輩` : `${v.a.name.joi
 
 export function ArcHelp() {
   return html`<details class="home-q arc-q"><summary aria-label="続きものの説明"><span aria-hidden="true">？</span></summary><div class="home-q-body">
-    <p>同じ2人の話が3回続きます。次の話は2〜4週間後に届きます。</p>
+    <${GuideMessage}><p>同じ2人の話が3回続きます。次の話は2〜4週間後に届きますよ。</p>
     <p>3話目を良い形で終えると、スキルを得ることがあります（先輩と後輩＝先輩のスキル、壁を越える＝練習してきたスキル）。</p>
     <p>選び方で2話目・3話目の流れが変わります。相手の性格との相性で、うまくいきやすさが変わります。</p>
-    <p>3日以内に応じないと、その続きものは終わります。</p></div></details>`;
+    <p>3日以内に応じないと、その続きものは終わります。</p><//></div></details>`;
 }
 
 // 届いた話（場面）。結果を出したら「閉じる」だけにする。

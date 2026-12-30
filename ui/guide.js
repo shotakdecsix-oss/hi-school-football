@@ -1,4 +1,4 @@
-// 案内役の女子マネージャーの吹き出し（画面の右下。画面は塞がず、後ろはそのまま押せる）。条件とセリフは ui/guideRules.js。
+// 案内役の女子マネージャーの吹き出し（ホームの本文内。操作ボタンには重ねない）。条件とセリフは ui/guideRules.js。
 import {html,useState,useEffect} from './vendor/preact-htm.js';
 import {usePreference} from './preferences.js';
 import {GUIDE_NAME,LEVEL_KEY,LEVELS,validLevel,gameKey,readRecord,writeRecord,startTour,nextStep,skipTour,visitPage,guideView,closeTip} from './guideRules.js';
@@ -23,6 +23,11 @@ export function GuidePopup({face:name='normal',text,onGo,onClose,onSkip}) {
         <button type="button" onClick=${onClose}>閉じる</button>
         ${onGo?html`<button type="button" class="guide-go" onClick=${onGo}>そこへ行く →</button>`:null}</div></div>
   </aside>`;
+}
+
+// 報告画面に埋め込む案内。進行ボタンには重ねない。
+export function GuideMessage({children}) {
+  return html`<aside class="guide-message" aria-label=${`マネージャー ${GUIDE_NAME}の案内`}><img src=${face('normal')} alt="" width="60" height="66"/><div><b>${GUIDE_NAME}</b><div>${children}</div></div></aside>`;
 }
 
 // ホームに置く。todo は「今日やること」の並び（{key,kind,to|act}）

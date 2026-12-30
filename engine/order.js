@@ -2,7 +2,7 @@
 // changes の { t, k, type:'order', slot, act, x?, y?, j?, dur }。t（tick）から dur tick の間、チームkの持ち場 slot（1〜10）の行き先・寄せる相手を置き換える。
 // 有効かどうかは changes と m.t だけで毎回決まる（状態を持たない。snapshot/restore・再生で同じ）。order が無い試合は何も変わらない（m.ochg が空）。
 import { HL, HW } from './consts.js';
-export const ORDER_ACTS = ['run', 'behind', 'request', 'press', 'mark', 'back'];
+export const ORDER_ACTS = ['run', 'behind', 'request', 'press', 'mark', 'back', 'move'];
 export const ORDER_DUR = 80, ORDER_DUR_MAX = 400; // 既定は約4秒（20 tick = 1秒）。上限は20秒
 export const REQ_B = 0.02; // 「要求」: 持っている味方のパスの価値に足す加点（decide.js のパスの価値 V と同じ尺度。実行と見込みで同じ値を使う）
 export const BEHIND_D = 4, BEHIND_W = 0.55; // 「裏へ抜ける」: 相手の最終ラインより BEHIND_D m 先（ゴールライン手前 3m まで）・左右は ±BEHIND_W×ピッチ半幅
@@ -15,9 +15,9 @@ export function orderCheck(c) {
   if (!ORDER_ACTS.includes(c.act)) bad('act は ' + ORDER_ACTS.join('|'));
   if (!Number.isInteger(c.dur) || c.dur < 1 || c.dur > ORDER_DUR_MAX) bad('dur は 1〜' + ORDER_DUR_MAX + ' の整数（tick）');
   const has = (n) => c[n] !== undefined;
-  if (c.act === 'run') {
-    if (typeof c.x !== 'number' || typeof c.y !== 'number' || !(Math.abs(c.x) <= HL) || !(Math.abs(c.y) <= HW)) bad('run は x（±' + HL + '）・y（±' + HW + '）が要る（ピッチの座標 m）');
-    if (has('j')) bad('run に j は付けられない');
+  if (c.act === 'run' || c.act === 'move') {
+    if (typeof c.x !== 'number' || typeof c.y !== 'number' || !(Math.abs(c.x) <= HL) || !(Math.abs(c.y) <= HW)) bad(c.act + ' は x（±' + HL + '）・y（±' + HW + '）が要る（ピッチの座標 m）');
+    if (has('j')) bad(c.act + ' に j は付けられない');
   } else if (c.act === 'behind') {
     if (!Number.isInteger(c.j) || c.j < 0 || c.j > 2) bad('behind は j が要る（0=左・1=中・2=右。攻める向きから見た左右）');
     if (has('x') || has('y')) bad('behind に x・y は付けられない');

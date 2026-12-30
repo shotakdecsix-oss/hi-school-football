@@ -1,7 +1,8 @@
 // 自クラブの試合。試合前（prepareMatch: 起用の発表）と試合の実行（createMatchRunner・runMatch）は別々に呼べる。
 // どちらも状態を変えない。結果は state.js の advanceWeek に渡して記録する。
 import { MatchSession, HZ, EVENT } from '../matchSession.js';
-import { snapshot, restore, digestMatch, setChoiceStops, setChoice, choiceEval } from '../../engine/match.js';
+import { snapshot, restore, digestMatch, setChoiceStops, setOrder, setChoice, choiceEval, frame } from '../../engine/match.js';
+import { attackSign } from '../../render/attackdir.js';
 import { getStats, snapshotStats, restoreStats, STAT_KEYS } from '../../engine/stats.js';
 import { snapshotExtreme, restoreExtreme } from '../../engine/extreme.js';
 import { SUB_WINDOWS, SUB_RETRY, OUT_STREAK, LATE_MIN, SUB_MATCH_MIN, SUB_OPP_GAP, CUPS, CHOICE } from './consts.js';
@@ -125,10 +126,29 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
     session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
   }
+  // 守備の決定的場面（「プレーする」だけ）: 相手が自陣でボールを持ち、主人公が近くにいるとき。試合を止めるだけで、結果は選んだ指示（order）でだけ変わる
+  const DEF = { max: 3, gap: 8 * MIN, ball: 17, near: 12, min: 2 };
+  let defN = 0, defAt = -DEF.gap, defHit = null;
+  function defenseStop(spell) {
+    if (!choiceOn || !spell || !(spell.slot > 0) || spell.to !== Infinity || defN >= DEF.max) return null;
+    const from = spell.from, i = spell.slot;
+    return (m) => {
+      if (m.t < from || m.t - defAt < DEF.gap || m.t % 5 || m.hold) return false;
+      const f = frame(m);
+      if (!(f.own > 11)) return false;
+      const bx = f.ball[0], by = f.ball[1], gs = attackSign(f.half) || 1;
+      if (bx * gs > -DEF.ball) return false; // 自陣の深い側だけ
+      const x = f.xy[2 * i], y = f.xy[2 * i + 1], d = Math.sqrt((bx - x) ** 2 + (by - y) ** 2);
+      if (!(d >= DEF.min && d <= DEF.near)) return false;
+      defN++; defAt = m.t; defHit = { defense: true, t: m.t, x, y };
+      return true;
+    };
+  }
   // 止める設定を、いまの主人公の持ち場と残り時間に合わせる（交代で作り直した試合・途中出場・退いたあと）。止まっている間は呼ばない
   function arm() {
     const spell = choiceOn ? heroSpell(session.input, session.match.log) : null, m = session.match;
     const on = !!spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from, max = on ? choiceMax(spell.from) : 0;
+    session.pauseIf = defenseStop(spell);
     // 押した「次の判断で止める」は上限 0 でも止まる（B64: 押した発動は無制限。自動の最大 3 回・間には数えない）
     setChoiceStops(m, on && (max > 0 || pushOn) ? { k: 0, slot: spell.slot, max, ...(pushOn ? { next: true } : {}) } : null);
   }
@@ -156,6 +176,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);
       if (view.posts) posts.push(...view.posts);
+      if (defHit) { const defense = defHit; defHit = null; return { ...view, defense, cues: cues.slice(fresh), posts, ...(trail > 0 ? { trail: frames } : {}) }; }
       if (!view.finished && view.frame.t >= point) {
         if (shift === null) { shift = view.frame.pend - 90 * MIN; schedule(); }
         else if (queue[next].k === 2) { early = defense(heroRow(session)); next++; }
@@ -178,9 +199,19 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     pushOn = true; arm();
     return true;
   }
+  // 動きの指示（engine の order）を主人公に入れる。観戦の試合だけ。主人公が出ていないときは例外
+  function order(act, o) {
+    if (!choiceOn) throw new Error('この試合では指示できません');
+    const spell = heroSpell(session.input, session.match.log), m = session.match;
+    if (!spell || !(spell.slot > 0) || m.t < spell.from || spell.to !== Infinity) throw new Error('いまは指示できません');
+    setOrder(m, 0, spell.slot, act, o);
+    const change = structuredClone(m.input.changes.at(-1));
+    session.input.changes.push(change);
+    return change;
+  }
   // 止まっている間の候補の見込み（engine の choiceEval。状態を変えない）。候補が無ければ null
   const evalChoice = (cand) => choiceEval(session.match, cand);
-  return { advance, result, choose, push, evalChoice, get pushing() { return pushOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) pushOn = false; if (!on) setChoiceStops(session.match, null); },
+  return { advance, result, choose, push, order, evalChoice, get pushing() { return pushOn; }, get choiceOn() { return choiceOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) { pushOn = false; session.pauseIf = null; setChoiceStops(session.match, null); } },
     get held() { return session.match.hold ?? null; }, get session() { return session; } };
 }
 // 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。

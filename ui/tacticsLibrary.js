@@ -54,10 +54,10 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     setPage(0);
     setError('');
   }
-  function open(next) {
-    switchSource(library.available ? 'device' : 'classic'); setChosen(null); setIncludeInstr(false); setName(''); step(next);
+  function open(next, source = 'device') {
+    switchSource(source); setChosen(null); setIncludeInstr(false); setName(''); step(next);
     dialog.current.showModal();
-    if (next === 'list' && library.available) { setRows([]); loadRows(); }
+    if (next === 'list' && source === 'device' && library.available) { setRows([]); loadRows(); }
   }
   function confirmUse() {
     try {
@@ -70,7 +70,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
   if (view === 'use' && chosen) {
     try { summary = classic || history ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
   }
-  const title = { save: '共用プリセットに保存', list: '共用プリセット', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: 'プリセットから削除？' }[view];
+  const title = { transfer: '別のセーブと受け渡し', save: '持ち出す', list: history || classic ? 'お手本から選ぶ' : '取り込む', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: '受け渡しから削除？' }[view];
   const editName = view === 'save' || view === 'rename';
   const classicEntries = CLASSIC_TEAM_TACTICS.map(entry => ({ ...entry, ...CLASSIC_TEAM_NAMES[entry.id] })).filter(entry => entry.group === group);
   const entries = classic ? classicEntries : history ? NATIONAL_HISTORICAL_TACTICS : rows;
@@ -83,19 +83,20 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     });
   }
   return html`<div class="tactics-library">
-    <button disabled=${busy || !library.available} aria-haspopup="dialog" onClick=${() => open('save')}><${LineIcon} name="save"/> 共用プリセットに保存</button>
-    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list')}><${LineIcon} name="load"/> 共用プリセットを呼び出す</button>
-    <dialog ref=${dialog} class=${`tactics-library-dialog${(history || classic) && view === 'list' ? ' library-history-list' : ''}${classic ? ' library-classic' : ''}${view === 'use' ? ' library-use' : ''}`} aria-label="共用プリセット" onCancel=${(event) => { if (lock.current) event.preventDefault(); }} onClose=${() => step('list')}>
+    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('transfer')}>別のセーブと受け渡し</button>
+    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list', hasHistory ? 'history' : 'classic')}>お手本から選ぶ</button>
+    <dialog ref=${dialog} class=${`tactics-library-dialog${(history || classic) && view === 'list' ? ' library-history-list' : ''}${classic ? ' library-classic' : ''}${view === 'use' ? ' library-use' : ''}`} aria-label="戦術の選択" onCancel=${(event) => { if (lock.current) event.preventDefault(); }} onClose=${() => step('list')}>
       <div class="dialog-heading"><h2>${title ?? '戦術ライブラリ'}</h2><button disabled=${working} onClick=${() => dialog.current.close()}>閉じる</button></div>
+      ${view === 'transfer' ? html`<p>この端末の別のセーブと戦術を受け渡します。</p><div class="library-actions"><button disabled=${working || !library.available} onClick=${() => step('save')}>持ち出す</button><button disabled=${working || !library.available} onClick=${() => { step('list'); setRows([]); loadRows(); }}>取り込む</button></div>` : null}
       ${editName ? html`<form onSubmit=${submitName}><label>戦術名 <input key=${view} required maxLength=${LIBRARY_NAME_MAX} value=${name} onInput=${e => setName(e.currentTarget.value)}/></label>
         <button class="primary" disabled=${working || !name.trim()} type="submit">保存</button>
         ${view === 'rename' ? html`<button type="button" disabled=${working} onClick=${() => step('list')}>一覧へ</button>` : null}</form>` : null}
-      ${view === 'saved' ? html`<p role="status">共用プリセットに保存しました。</p>` : null}
-      ${view === 'list' ? html`${html`<div class="library-actions library-sources" role="group" aria-label="戦術の種類">
-          <button aria-pressed=${!history && !classic} onClick=${() => switchSource('device')}>端末保存</button>
+      ${view === 'saved' ? html`<p role="status">持ち出しました。</p>` : null}
+      ${view === 'list' ? html`${history || classic ? html`<div class="library-actions library-sources" role="group" aria-label="戦術の種類">
+          
           ${hasHistory ? html`<button aria-pressed=${history} onClick=${() => switchSource('history')}>歴代の戦術</button>` : null}
           <button aria-pressed=${classic} onClick=${() => switchSource('classic')}>歴代の名チーム</button>
-        </div>`}
+        </div>` : null}
         ${classic ? html`<div class="library-actions" role="group" aria-label="地域">${['世界','日本','高校'].map(g => html`<button aria-pressed=${group === g} onClick=${() => { setGroup(g); setPage(0); }}>${g}</button>`)}</div>` : null}
         ${history || classic ? null : !library.available || readError ? html`<p role="alert">${readError || '端末保存には IndexedDB が必要です'}</p>` : html`<p role="status">${loading ? '読み込み中…' : rows.length ? `${rows.length} / ${LIBRARY_LIMIT}件` : '保存された戦術がありません'}</p>`}
         <ul>${entries.slice(page * pageSize, (page + 1) * pageSize).map(entry => html`<li key=${entry.id}>

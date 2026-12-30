@@ -9,7 +9,7 @@ export const FACES=['normal','smile','surprise','worry','cheer'];
 // 初回の3歩。page を開くと次の歩へ進む
 export const TOUR=[
   {face:'smile',page:'選手',text:`はじめまして、マネージャーの${GUIDE_NAME}です。まずは部員の顔ぶれを見ましょう！`},
-  {face:'normal',page:'戦術',text:'次は先発の確認です。戦術の画面で「設定を保存」を押してください。'},
+  {face:'normal',page:'戦術',text:'次は先発の確認です。戦術の画面で保存先を確認して保存してください。'},
   {face:'cheer',page:null,text:'準備OKです！右上の「1日進める」で練習を始めましょう。'},
 ];
 // ホームの「今日やること」1件分の一言

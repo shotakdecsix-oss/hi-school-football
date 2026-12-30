@@ -1,9 +1,0 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="../../ui/tokens.css"><link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/matches.css"><link rel="stylesheet" href="../../ui/matchFx.css"><link rel="stylesheet" href="../../ui/vsIntro.css"><link rel="stylesheet" href="../../ui/success.css"><link rel="stylesheet" href="../../ui/successFeel.css"><link rel="stylesheet" href="../../ui/gameSkin.css">
-<body><div id="r"></div><script type="module">
-import { html, render } from '../../ui/vendor/preact-htm.js';
-import { ChoicePanel } from '../../ui/successChoice.js';
-const hold = { x: 30, y: 0, dist: 22, n: 1, max: 3, auto: 'shot', cands: { shot: { xg: 0.12 }, pass: { to: 9, p: 0.7 }, dribble: { dist: 8, x: 38, y: 0 } }, all: { passes: [{ to: 9, kind: 'foot', p: 0.7 }, { to: 9, kind: 'space', p: 0.5 }, { to: 9, kind: 'lob', p: 0.3 }], dribbles: [{ aim: 0, x: 38, y: 0, keep: 0.6 }, { aim: 3, x: 30, y: 8, keep: 0.5 }] } };
-const xy = new Array(44).fill(999); xy[18] = 40; xy[19] = -12; xy[20] = 30; xy[21] = 0;
-render(html`<div class="sx"><${ChoicePanel} hold=${hold} half=${1} frame=${{ xy }} onPick=${(c) => { document.title = JSON.stringify(c); }} evaluate=${async (cs) => cs.map((c) => ({ act: c.act, p: 0.5, keep: 0.6, pFrame: 0.6, pCell: 0.2 }))}/></div>`, document.getElementById('r'));
-</script>

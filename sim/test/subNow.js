@@ -33,7 +33,9 @@ const until = (s, phase) => { while (s.match.N[I.PHASE] !== phase) run(s.match, 
   const s = new MatchSession(input);
   run(s.match, 60 * 1200, { [EV.HALF]: true }); // v65 は追加時間が延び前半が48分を超えることがある
   assert.equal(s.match.log.at(-1)[1], EV.HALF);
-  s.lineup('sub', { slot: 5, bench: 1 });
+  // 前半のうちに監督の自動交代や怪我で控えが使われる種がある（v71 で展開が変わった）ので、空いている控えを選ぶ
+  const bench = substitutionReadout(s.input, frame(s.match), s.match.log).bench.findIndex(b => !b.used);
+  s.lineup('sub', { slot: 5, bench });
   assert.equal(status(s), 'done', 'ハーフタイムで入る');
 }
 console.log('OK 中断の最中の交代予約はその中断で入る');

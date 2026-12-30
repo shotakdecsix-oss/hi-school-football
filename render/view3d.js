@@ -479,32 +479,41 @@ export function createView3D(canvas, opt = {}) {
     const clearanceSq = (BR + 0.20) ** 2; // 腕の厚みと球との隙間
     return armDistanceSq(shotBall, shoulder, elbow) < clearanceSq || armDistanceSq(shotBall, elbow, finger) < clearanceSq;
   }
-  function drawDive(p, v, miss, sg) { // sg: 球の側（+1 = 体の +z 側＝右腕）
+  function drawDive(p, v, miss, sg, amount = 1) { // sg: 球の側（+1 = 体の +z 側＝右腕）。amount: 失点のときの大きさ（飛びつきの間は変えない）
     const {x, y, z} = p.root.position, {x: tilt, z: lean} = p.body.rotation, yaw = p.chest.rotation.y;
     const arms = [p.armL, p.armR], joints = [p.elbL, p.elbR], armX = arms.map(arm => arm.rotation.x);
     const armZ = arms.map(arm => arm.rotation.z), elbowZ = joints.map(joint => joint.rotation.z);
     const apply = amount => {
-      const a = v.a * amount, ia = 1 - a, shift = miss ? 0 : v.shift * amount;
+      const a = v.a * amount, ia = 1 - a, shift = v.shift * amount;
       p.root.position.set(x - Math.sin(p.h) * shift, y + v.y * amount, z + Math.cos(p.h) * shift);
       p.body.rotation.x = tilt + v.tilt * amount;
       p.body.rotation.z = lean * ia - v.lean * amount;
       p.chest.rotation.y = yaw * ia + v.twist * amount;
+      p.chest.rotation.x = chestX + (v.arch || 0) * amount;
       for (let i = 0; i < 2; i++) {
-        arms[i].rotation.x = v.armX && i === (v.armX > 0 ? 1 : 0) ? -v.armX * amount * (v.arm < Math.PI / 2 ? 1 : -1) : armX[i];
+        const lead = i === (sg > 0 ? 1 : 0);
+        arms[i].rotation.x = v.armX && i === (v.armX > 0 ? 1 : 0) ? -v.armX * amount * (v.arm < Math.PI / 2 ? 1 : -1) : armX[i] * ia + (v.cross || 0) * (lead ? 0.2 : 1) * amount;
         arms[i].rotation.z = armZ[i] * ia + (i === (sg > 0 ? 1 : 0) ? v.arm : v.armB ?? v.arm) * a; // はじくときは球と逆の腕を低く
         joints[i].rotation.z = elbowZ[i] * ia;
       }
     };
-    let amount = 1;
     apply(amount);
-    if (miss && Math.hypot(shotBall.x - p.x, shotBall.z - p.z) < 3.4) {
-      // 外れた球に、体格や向きが違う人形の腕が伸びすぎるときだけ、飛びつきを短くする。
-      while (amount > 0 && (armNearShot(p.armL, p.elbL) || armNearShot(p.armR, p.elbR))) {
-        amount = amount > 0.125 ? amount / 2 : 0;
-        apply(amount);
-      }
-    }
     return v.a * amount;
+  }
+  // 失点の飛びつきの大きさ: 球がGKの面を通る瞬間の姿勢で、腕が球に重なるなら小さくする。1回だけ決め、あとは変えない（体が急に引っ込まない）
+  function missScale(p, plan, sg) {
+    const keep = [p.root.position, p.body.rotation, p.chest.rotation, p.armL.rotation, p.armR.rotation, p.elbL.rotation, p.elbR.rotation].map((o) => [o, o.clone()]);
+    const ball = shotBall.clone(), v = diveVals(plan, plan.tt);
+    shotBall.set(plan.px, Math.max(0, plan.hg - BALL_R) + BR, plan.pz);
+    let scale = 1;
+    for (; scale > 0.4; scale -= 0.1) {
+      drawDive(p, v, true, sg, scale); p.root.updateWorldMatrix(true, true);
+      const hit = armNearShot(p.armL, p.elbL) || armNearShot(p.armR, p.elbR);
+      for (const [o, c] of keep) o.copy(c);
+      if (!hit) break;
+    }
+    shotBall.copy(ball);
+    return scale;
   }
   const rcvV = new T.Vector3(), rcvN = new T.Vector3(), rcvC = new T.Vector3(), hdA = new T.Vector3(), hdB = new T.Vector3(); // 受ける球の当たる所（rcvPoint）・頭の中心（headAt）の作業用
   const headAt = (p, v) => (JT >= 1 ? p.head.localToWorld(v.set(0, DIM.headY, 0)) : p.chest.localToWorld(v.set(0, DIM.neck + DIM.headY * HEAD_K, 0))); // 頭の中心（世界の座標。先に updateWorldMatrix）
@@ -570,7 +579,7 @@ export function createView3D(canvas, opt = {}) {
     const q = p.pose;
     if (q) {
       const k = advancePose(q, sdt * g, realDt);
-      if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
+      if (k >= 1) { p.pose = q.then || null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
       else if (q.type === 'celebrate' && k > 0) {
         const right = p.look.seed & 1, arm = right ? p.armR : p.armL, elbow = right ? p.elbR : p.elbL, kd = q.kind || (q.scorer ? 'fist' : 'hop');
@@ -629,8 +638,13 @@ export function createView3D(canvas, opt = {}) {
         let v = diveVals(q.plan, q.t); if (q.from) { const w = clamp((q.t - q.mixT0) / 0.25, 0, 1), f = q.from; const n = v; v = {}; for (const k in n) v[k] = f[k] + (n[k] - f[k]) * w; }
         q.last = v;
         if (q.plan.outcome?.[1] === EV.SAVE && q.plan.parry === undefined) { const f = fb(q.plan.outcome[0] + 2); if (f) { q.plan.parry = f.own !== (p === pl[0] ? 0 : 11); } } // セーブのあと持ったか（捕る）・持たないか（はじく）
-        const a = drawDive(p, v, q.plan.miss, q.plan.sg), ia = 1 - a; q.amt = a;
-        p.legL.rotation.z = p.legL.rotation.z * ia + v.leg * a; p.legR.rotation.z = p.legR.rotation.z * ia + v.leg * a; p.kneeL.rotation.z = p.kneeL.rotation.z * ia + v.knee * a; p.kneeR.rotation.z = p.kneeR.rotation.z * ia + v.knee * a;
+        if (q.plan.miss) q.plan.scale ??= missScale(p, q.plan, q.plan.sg);
+        const a = drawDive(p, v, q.plan.miss, q.plan.sg, q.plan.miss ? q.plan.scale : 1), ia = 1 - a; q.amt = a;
+        for (const [l, k, z] of [[p.legL, p.kneeL, -1], [p.legR, p.kneeR, 1]]) {
+          const far = v.legFar !== undefined && z !== q.plan.sg; // 横っ飛び: 球と逆の脚（蹴る脚）
+          l.rotation.z = l.rotation.z * ia + (far ? v.legFar : v.leg) * a; k.rotation.z = k.rotation.z * ia + (far ? v.kneeFar : v.knee) * a;
+          l.rotation.x = l.rotation.x * ia + (far ? v.spread : 0) * a;
+        }
         if (!q.plan.lateral) for (const [l, k, f] of [[p.legL, p.kneeL, p.footL], [p.legR, p.kneeR, p.footR]]) f.rotation.z += (-(p.body.rotation.z + l.rotation.z + k.rotation.z) - f.rotation.z) * a; // 正面は足の裏で踏む（つま先立ちにしない）
       }
       else if (q.type === 'dive') { const a = ease(k, 0.25, 0.75); q.amt = a; p.body.rotation.x = a * 1.3 * q.s; p.root.position.y = a * (q.s ? 0.5 : 0.15); p.armL.rotation.z = p.armR.rotation.z = 2.8 * a; p.elbL.rotation.z = p.elbR.rotation.z = 0; p.legL.rotation.z = p.legR.rotation.z = 0.4 * a; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.5 * a; }
@@ -1091,7 +1105,7 @@ export function createView3D(canvas, opt = {}) {
           p.pose.turn = turnTo(p);
           p.pose.kind = ['open', 'both', 'jump'][(seed >>> 3) % 3]; // 得点者を囲んで、抱きに行く・両手を上げる・跳ぶ
         }
-        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -CEL_DELAY - (q.look.seed % 5) * .08; } // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
+        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0, dive = q.pose?.plan ? q.pose : null; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -CEL_DELAY - (q.look.seed % 5) * .08; if (dive) { dive.then = q.pose; dive.then.t = -0.1; q.pose = dive; } } // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
         if (scorer && span < 0.2) cele.start(e[3], mates.filter(([d]) => d < 45).slice(0, 5).map(([, i]) => i).concat(asst && !gone(asst) && !mates.slice(0, 5).some(([, i]) => i === e[4]) ? [e[4]] : []).filter((i) => i % 11 !== 0), opp.map(([, i]) => i), pl.map((p) => [p.x, p.z]));
       }
       else if (e[1] === EV.SAVE && pl[e[3]].pose && pl[e[3]].pose.plan) { /* 飛びつきは SHOT で始まっている */ }

@@ -17,6 +17,9 @@ export const GD = {
   T_UP: 0.9,        // 起き上がる時間
   TILT_MAX: 1.5,
   T_LATE: 0.32,     // 失点で球が速いとき、手足が伸びきるまでの最短の秒（球が抜けたあとも動きが続く＝遅れて届かない）
+  MISS_LAG: 0.1,    // 失点は、球が通ってからこの秒だけ遅れて伸びきる（一歩遅い。途中で体を引っ込めない）
+  // 横っ飛びの脚と腕（2026-12-30）: 球と逆の脚で蹴って伸ばし、球の側の膝は引き上げる。後ろの腕は球の側へ寄せて両手をそろえる
+  NEAR_LEG: 0.75, NEAR_KNEE: -1.15, PUSH_LEG: 0.05, PUSH_KNEE: -0.12, PUSH_SPREAD: 0.35, CROSS: 0.24, ARCH: 0.16,
   STEP_MAX: 0.55,   // 正面扱い（横 1m 未満）の寄り（m）
   STEP_MIN: 0.35, LEAN_MIN: 0.3, // 正面扱いで失点のときの、最小の寄り（m）と体の傾き（rad）
   ARM_MIN: 1.9,     // 正面扱いで高さ 0.8m 以上の球へ腕を出す最小の角（rad。0=下げる・π=頭の上）
@@ -51,7 +54,7 @@ export function predictShot(a, b, ta, tb, gx) {
 export function planDive(lat, hg, tt, miss, seed) {
   hg = clamp(hg, 0.1, 2.6);
   const sg = lat < 0 ? -1 : 1, Lat = Math.abs(lat), gap = miss ? GD.GAP0 + GD.GAP1 * ((((seed | 0) * 7919) >>> 0) % 100) / 100 : 0;
-  const p = { sg, lat, hg, tt, miss, gap, seed: seed | 0, lateral: Lat >= GD.FRONT, ta: miss ? Math.max(tt, GD.T_LATE) : tt }; // ta = 動きが最大になる秒（セーブは球の到着に合わせる）
+  const p = { sg, lat, hg, tt, miss, gap, seed: seed | 0, lateral: Lat >= GD.FRONT, ta: miss ? Math.max(tt + GD.MISS_LAG, GD.T_LATE) : tt }; // ta = 動きが最大になる秒（セーブは球の到着に合わせる）
   if (p.lateral) {
     // 足元の軸（横 s・高さ y0）から、指先を伸ばした先が通り道の点（届かないときは gap 手前）に着くように、踏み出し s と倒れる角 θ を決める
     let Lt = Lat, Ht = hg;
@@ -104,8 +107,13 @@ export function diveVals(p, t) {
   const fly = t > tl && t < p.ta ? Math.sin(Math.PI * clamp((t - tl) / Math.max(0.05, p.ta - tl), 0, 1)) : 0;
   const fall = sm((t - p.ta) / GD.T_FALL), hold = p.ta + GD.T_HOLD, rise = t > hold ? clamp((t - hold) / GD.T_UP, 0, 1) : 0;
   const yAir = p.y0 * (1 - fall) + GD.Y_LIE * fall, tiltAir = p.theta + (Math.max(p.theta, GD.TILT_LAND) - p.theta) * fall;
+  // 脚: near＝球の側・far＝蹴る側。沈みは両膝、空中は near の膝を上げて far を伸ばす。着地すると少しゆるみ、起きるとき曲げる
+  const air = sm((t - tl) / 0.1) * (1 - 0.6 * fall) * (1 - rise), up = Math.sin(Math.PI * rise);
+  const mix = (to) => 0.4 + (to - 0.4) * air, mixK = (to) => -0.5 + (to + 0.5) * air - 0.9 * load - 1.0 * up;
   return { a, shift: p.sg * p.shift * a, tilt: p.sg * Math.min(GD.TILT_MAX, tiltAir) * a, y: (yAir + GD.HOP * fly * Math.min(1, p.tt / 0.3)) * a - GD.LOAD_Y * load,
-    arm: p.phi, armB, leg: 0.4 - 0.25 * load, knee: -0.5 - 0.9 * load - 1.0 * Math.sin(Math.PI * rise), lean: 0, armX: 0, twist: 0 };
+    arm: p.phi, armB, lean: 0, armX: 0, twist: 0,
+    leg: mix(GD.NEAR_LEG) - 0.25 * load, knee: mixK(GD.NEAR_KNEE), legFar: mix(GD.PUSH_LEG) - 0.25 * load, kneeFar: mixK(GD.PUSH_KNEE),
+    spread: p.sg * GD.PUSH_SPREAD * air, cross: p.sg * GD.CROSS * (p.parry ? 0.2 : 1) * a, arch: p.sg * GD.ARCH * air * a };
 }
 
 // 位置からの見積もり: 通り道の点（GKからの横 lat・高さ hg）が、GKの届く範囲（SAVE_R）の外なら届かない

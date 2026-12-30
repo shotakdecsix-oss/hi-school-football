@@ -61,6 +61,7 @@ for (const s of scenes) {
   await page.goto(`http://localhost:${port}/tools/motionlab.html?${qp}${extra ? '&' + extra : ''}`);
   await page.waitForFunction(() => window.__done, null, { timeout: 900000 });
   const done = await page.evaluate(() => window.__done);
+  console.log('amount', JSON.stringify(await page.evaluate(() => (globalThis.__gk||[]).filter((r) => r[2] > 0.05).map((r) => r[1]+'/'+r[2]))));
   await browser.close();
   if (!done.png) { console.log(`${p.name}\t${JSON.stringify(done.info)}`); continue; } // perf: 1コマの計算時間・描画回数
   const file = join(outDir, `${p.name}.png`);

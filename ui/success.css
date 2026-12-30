@@ -67,7 +67,7 @@
 .sx-incoming { margin-top: 6px; padding: 6px 8px; border: 1px solid #e8f2e233; border-radius: 6px; }
 .sx-incoming p { margin: 2px 0; font-size: var(--font-small); }
 .sx-incoming button { margin-right: 8px; }
-.sx-error { margin: 0; padding: 6px 12px; background: #5a1f16; }
+.sx-error { margin: 0; padding: 6px 12px; background: #5a1f16; color: #fff; }
 /* 試合: 枠と部品は高校モードと同じ（matches.css の .match-screen）。ここはサクセスだけの表示 */
 .sx-match { flex: 1; min-height: 0; }
 .sx-hero-state { flex: none; padding: 2px 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
@@ -79,7 +79,7 @@
 .sx-mark2d { fill: #ffcf3355; stroke: #ffcf33; stroke-width: .5; }
 .sx-match.pitch-max .sx-bubble { bottom: 70px; }
 .sx-match.pitch-max.bare .sx-bubble { bottom: 14px; }
-.sx-scene { position: absolute; right: 8px; top: 52px; z-index: 3; margin: 0; padding: 3px 10px; border-radius: 8px; background: #06100cdd; font-size: 12px; pointer-events: none; }
+.sx-scene { position: absolute; right: 8px; top: 52px; z-index: 3; margin: 0; padding: 3px 10px; border-radius: 8px; background: #06100cdd; color: #fff; font-size: 12px; pointer-events: none; }
 .sx-fruit { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 6; display: grid; text-align: center; white-space: nowrap; padding: 8px 28px; border-radius: 16px; font-size: 26px; font-weight: 900; color: #3a2500; background: linear-gradient(120deg, #fff4c2, #ffcf33); box-shadow: 0 0 24px #ffcf33aa; pointer-events: none; animation: sx-pop .35s ease-out; }
 .sx-fruit small { font-size: 12px; }
 .sx-bubble { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; margin: 0; padding: 6px 18px; white-space: nowrap; border-radius: 18px; border: 3px solid #3b4252; background: #fff; color: #222; font-size: 18px; font-weight: 800; pointer-events: none; animation: sx-pop .25s ease-out; }
@@ -87,7 +87,7 @@
 .sx-bubble-mind { border-color: #8a5cd6; background: #efe2ff; }
 .sx-bubble-result { border-color: #e5231b; background: #ffe3e0; }
 .sx-bubble-instr { border-color: #2a8ac4; background: #dff3ff; }
-.sx-fulltime { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; text-align: center; padding: 16px 32px; border-radius: 14px; background: #06100cee; white-space: nowrap; }
+.sx-fulltime { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 7; text-align: center; padding: 16px 32px; border-radius: 14px; background: #06100cee; color: #fff; white-space: nowrap; }
 @keyframes sx-pop { from { scale: .6; opacity: 0; } }
 @media (max-height: 430px) { :root:not(:has(.sx-match)) { font-size: var(--font-small); } :where(.sx:not(.screen-match)) :is(button, select, input) { min-height: 36px; padding-block: 3px; } .card { padding: 8px; } }
 @media (max-width: 720px) { .sx-next button, .sx-seg button, .sx-slot button { padding-inline: 7px; white-space: nowrap; } .sx-seg > span { width: 5.5em; white-space: nowrap; } .sx-scenes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .sx-next { gap: 5px; } }

@@ -211,7 +211,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
   }
   // 止まっている間の候補の見込み（engine の choiceEval。状態を変えない）。候補が無ければ null
   const evalChoice = (cand) => choiceEval(session.match, cand);
-  return { advance, result, choose, push, order, evalChoice, get pushing() { return pushOn; }, get choiceOn() { return choiceOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) pushOn = false; if (!on) setChoiceStops(session.match, null); },
+  return { advance, result, choose, push, order, evalChoice, get pushing() { return pushOn; }, get choiceOn() { return choiceOn; }, setChoiceOn(on) { choiceOn = !!on; if (!on) { pushOn = false; session.pauseIf = null; setChoiceStops(session.match, null); } },
     get held() { return session.match.hold ?? null; }, get session() { return session; } };
 }
 // 簡易モデルの試合の結果。エンジンを回さない。出場は先発11人の90分扱い（疲労・調子は本戦と同じ式）。再生記録は無い。

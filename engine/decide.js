@@ -256,13 +256,14 @@ export function setOffsideMask(m, i, k) {
 // v71 自陣のパスの慎重さ（SHO 2026-12-30）。
 // RISK_*: 自陣深く（ゴールラインから RISK_X0 m 以内で効き始め、RISK_W m 手前で最大）では、味方へのパスは失う見込み（1−p）に減点、クリアにも小さい減点。
 // パスの減点は判断力（DEC）が高いほど強い。RISK_K=0・RISK_C=0 で v70 と同じ。
-// LANE_RD: パスコースの見込みに、実行（looseTouch）と同じ相手の届く範囲（守備の読み rdK・足を伸ばす K_LUNGE）を入れる。0 で v70 と同じ。
+// LANE_RD: 自陣深くから出すパスのコースの見込みに、実行（looseTouch）と同じ相手の届く範囲（守備の読み rdK・足を伸ばす K_LUNGE）を入れる。0 で v70 と同じ。
 const RISK_K = 0.1, RISK_A = 0.8, RISK_MIN = 0.5, RISK_C = 0.015, RISK_X0 = 40, RISK_W = 15, LANE_RD = 1;
 const riskW = (fx) => clamp((RISK_X0 - HL - fx) / RISK_W, 0, 1);
 
 export function laneSafe(m, k, x0, y0, x1, y1, v0, aw) { // aw: 認知（見えていない相手は、パスコースの危険に入らない）。省略は全員が見えている
   const { px, py, vx, vy, vmax, acc, ab } = m;
   const ex = x1 - x0, ey = y1 - y0, D2 = ex * ex + ey * ey, D = Math.sqrt(D2), o0 = (1 - k) * 11;
+  const lw = LANE_RD ? riskW(x0 * dirOf(m.N, k)) : 0; // v71: 自陣深くから出すパスだけ、相手の届く範囲を実行と同じにする（それ以外は v70 と同じ）
   let p = 1;
   for (let j = o0; j < o0 + 11; j++) {
     let r = 0;
@@ -284,7 +285,7 @@ export function laneSafe(m, k, x0, y0, x1, y1, v0, aw) { // aw: 認知（見え�
       else {
         const v = v0 - m.kr * D * s;
         const tb = v > 0.5 ? log(v0 / v) / m.kr : 9; // ボールがそこへ着く時間
-        const tq = rc + timeToCover(dq - (LANE_RD ? R_CTRL * m.rdK[j] + K_LUNGE : R_CTRL), vmax[j], acc[j]); // 相手が着く時間（反応の遅れつき）。届く範囲は実行と同じ（v71）
+        const tq = rc + timeToCover(dq - R_CTRL - lw * (R_CTRL * (m.rdK[j] - 1) + K_LUNGE), vmax[j], acc[j]); // 相手が着く時間（反応の遅れつき）
         const q = 0.5 + (tb - tq) / 0.5;
         r = q < 0 ? 0 : q > 1 ? 1 : q;
       }

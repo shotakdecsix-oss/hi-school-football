@@ -126,6 +126,10 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     restoreStats(session.match, stats); restoreExtreme(session.match, extreme);
     session.match.cueG.set(old.cueG); session.match.cueP.set(old.cueP);
   }
+  // 後ろのポジション（CB・SB・DM）は相手ゴール近くでボールを持つことがまれなので、攻撃の場面を広く取る（敵陣に入った攻撃参加と、遠めのシュートも止める）。止めるだけで、試合の結果は変えない
+  const heroPos = prepared.rosters[0].find((p) => p.id === HERO_ID)?.play?.mainPosition;
+  const BACK = ['CB', 'LB', 'RB', 'DM'].includes(heroPos);
+  const backStops = { dist: 50, xg: 0.02, passP: 0.5, fwd: 6, gap: 3 * MIN };
   // 守備の決定的場面（「プレーする」だけ）: 相手が自陣でボールを持ち、主人公が近くにいるとき。試合を止めるだけで、結果は選んだ指示（order）でだけ変わる
   const DEF = { max: 3, gap: 8 * MIN, ball: 17, near: 12, min: 2 };
   let defN = 0, defAt = -DEF.gap, defHit = null;
@@ -150,7 +154,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     const on = !!spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from, max = on ? choiceMax(spell.from) : 0;
     session.pauseIf = defenseStop(spell);
     // 押した「次の判断で止める」は上限 0 でも止まる（B64: 押した発動は無制限。自動の最大 3 回・間には数えない）
-    setChoiceStops(m, on && (max > 0 || pushOn) ? { k: 0, slot: spell.slot, max, ...(pushOn ? { next: true } : {}) } : null);
+    setChoiceStops(m, on && (max > 0 || pushOn) ? { k: 0, slot: spell.slot, max, ...(BACK ? { ...backStops, ...(max > 0 ? { max: max + 1 } : {}) } : {}), ...(pushOn ? { next: true } : {}) } : null);
   }
   function choose(pick) {
     const m = session.match;

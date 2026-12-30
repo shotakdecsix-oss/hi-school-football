@@ -142,6 +142,7 @@ export class MatchSession {
     const runKicks = (target, stop) => {
       const m = this.match;
       while (m.t < target && m.N[I.PHASE] !== PHASE.END) {
+        if (this.pauseIf?.(m)) { this.paused = true; return null; } // 画面の都合で区切る（サクセスの守備の場面）。試合の中身は変えない
         const last = m.N[I.KICKT], at = m.t, hits = m.bh[0] + m.bh[1], event = run(m, Math.min(target, m.t + 1), stop);
         if (m.bh[0] + m.bh[1] > hits) posts.push(at);
         if (m.N[I.KICKT] !== last) {
@@ -175,12 +176,12 @@ export class MatchSession {
         if (requested) return requested;
       }
     };
-    let stop = null;
+    let stop = null; this.paused = false;
     if (trail > 0 && Number.isFinite(until) && n >= 2) {
       const k = Math.ceil(n / trail);
-      for (let t = this.match.t + k; t < until; t += k) { stop = advanceTo(t); frames.push(frameLite(this.match)); if (stop) break; }
+      for (let t = this.match.t + k; t < until; t += k) { stop = advanceTo(t); frames.push(frameLite(this.match)); if (stop || this.paused) break; }
     }
-    if (!stop) stop = advanceTo(until);
+    if (!stop && !this.paused) stop = advanceTo(until);
     this.computeMs += performance.now() - before;
     const choice = stop && !Array.isArray(stop) ? stop : null;
     return { ...this.view(), kicks, posts, stopped: choice ? null : stop?.[1] || null, ...(choice ? { choice } : {}),

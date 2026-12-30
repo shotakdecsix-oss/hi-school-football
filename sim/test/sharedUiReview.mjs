@@ -180,7 +180,7 @@ try{
           if(week<2){await wait('document.body.innerText.includes("次の週へ")');await clickText('次の週へ');}
         }
         await wait('!!document.querySelector(".sx-pre-teams")');await shots(n+'-tactics');
-        await clickText('全体観戦');await matchShot(n);
+        await clickText('フル');await clickText('試合開始');await matchShot(n);
       }else if(mode==='league'){
         await navigateTo(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
         await wait('!!document.querySelector(".sx.pro .bar-nav")');await shots(n+'-home');

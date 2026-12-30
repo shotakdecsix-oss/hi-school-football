@@ -1,9 +1,8 @@
-// 試作（?draw=1）: サクセスモードのシュートを、線を引いて狙う。線の終点がゴールの6分割（aim=行×3+列。撃つ側から見る）、引く速さが種類（速い=強く・ゆっくり=丁寧に）。
+// サクセスモードの「プレーする」: シュートを、線を引いて狙う。線の終点がゴールの6分割（aim=行×3+列。撃つ側から見る）、引く速さが種類（速い=強く・ゆっくり=丁寧に）。
 // 曲がりは反映しない（エンジンに指定の口がない）。結果の計算は従来の選択と同じ。
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { GOAL_HW, GOAL_H } from '../engine/consts.js';
 
-export const DRAW_SHOT = typeof location !== 'undefined' && (new URLSearchParams(location.search).get('draw') === '1' || location.hostname.includes('git-preview-draw-shot')); // 試作のプレビューは ?draw=1 なしでもオン
 const FAST = 14, SLOW = 6; // m/s（画面上のゴールの大きさに換算した指の速さ）
 export function aimOfPoint(x, y) { // ゴールの面の終点（x=撃つ側から見た右が正、y=上が負）→ aim（枠の外は null）
   if (Math.abs(x) > GOAL_HW || y > 0 || y < -GOAL_H) return null;
@@ -45,40 +44,59 @@ export function surface(el) {
   const m = svg.getScreenCTM(), inv = m.inverse();
   return { is3d: false, ground: (x, y) => ({ x: x * inv.a + y * inv.c + inv.e, y: x * inv.b + y * inv.d + inv.f }), goal: null, screen: (x, y) => [x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f], cam: () => {} };
 }
+// 主人公のまわりを回るカメラ。yaw: 見る向き（ピッチの座標の角度）、pitch: 見下ろす角度、dist: 離れる距離
+export function orbitCam(hero, { yaw, pitch, dist }) {
+  const ux = Math.cos(yaw), uy = Math.sin(yaw), tx = hero.x + ux * 4, ty = hero.y + uy * 4, flat = Math.cos(pitch) * dist;
+  return { px: tx - ux * flat, py: Math.sin(pitch) * dist + 0.5, pz: ty - uy * flat, lx: tx, ly: 0.5, lz: ty, fov: 52 };
+}
 // 操作中のカメラ: 主人公の後ろ back m・高さ up m から、向き（ux,uy）の ahead m 先を見る
 export function behindCam(hero, ux, uy, back, up, ahead, fov) {
   return { px: hero.x - ux * back, py: up, pz: hero.y - uy * back, lx: hero.x + ux * ahead, ly: 0.5, lz: hero.y + uy * ahead, fov };
 }
 
 // 試合画面の上に重ねる、線を引く層。from: 引き始める所（ピッチの座標）。marks(screen): 目印の SVG。onEnd(終点の client 座標, 速さ, surface) が false なら線を消す
-export function DrawLayer({ from, camera, marks, onEnd }) {
-  const el = useRef(null), surf = useRef(null), drawing = useRef(null);
+export function DrawLayer({ from, camera, view, marks, onEnd }) {
+  const el = useRef(null), surf = useRef(null), drawing = useRef(null), fingers = useRef(new Map()), cam = useRef(camera);
+  cam.current = camera;
   const [line, setLine] = useState([]), [, setBeat] = useState(0), [msg, setMsg] = useState('');
   useEffect(() => {
-    const tick = () => { if (!el.current) return; surf.current = surface(el.current); if (surf.current && camera) surf.current.cam(camera); setBeat((n) => n + 1); };
+    const tick = () => { if (!el.current) return; surf.current = surface(el.current); if (surf.current && cam.current) surf.current.cam(cam.current); setBeat((n) => n + 1); };
     tick(); const t = setInterval(() => setBeat((n) => n + 1), 150), t2 = setTimeout(tick, 120);
     return () => { clearInterval(t); clearTimeout(t2); surf.current?.cam(null); };
   }, []);
+  if (surf.current && camera) surf.current.cam(camera);
   const box = el.current?.getBoundingClientRect(), s = surf.current;
   const screen = (x, y, h = 0) => { const p = s?.screen(x, y, h); return p && box ? [p[0] - box.left, p[1] - box.top] : null; };
   const start = from ? screen(from.x, from.y) : null;
   const at = (e) => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  // view があるときは引く代わりに視点を動かす（1本指=回転、2本指=拡大）
+  const spread = () => { const [a, b] = [...fingers.current.values()]; return b ? Math.max(20, dist(a, b)) : 0; };
   const down = (e) => {
     const p = at(e);
+    if (view) { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, p); setMsg(''); return; }
     if (!start || Math.abs(p.x - box.left - start[0]) > 80 || Math.abs(p.y - box.top - start[1]) > 80) { setMsg('光っている丸から引いてください'); return; }
     e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [p]; setLine([p]); setMsg('');
   };
-  const move = (e) => { if (!drawing.current) return; drawing.current.push(at(e)); setLine([...drawing.current]); };
-  const up = () => {
+  const move = (e) => {
+    const prev = fingers.current.get(e.pointerId);
+    if (view && prev) {
+      const before = spread(), p = at(e); fingers.current.set(e.pointerId, p);
+      if (fingers.current.size === 1) view({ dx: p.x - prev.x, dy: p.y - prev.y, zoom: 1 });
+      else if (before) view({ dx: 0, dy: 0, zoom: spread() / before });
+      return;
+    }
+    if (!drawing.current) return; drawing.current.push(at(e)); setLine([...drawing.current]); };
+  const up = (e) => {
+    fingers.current.delete(e.pointerId);
     const d = drawing.current; if (!d) return; drawing.current = null;
     let len = 0; for (let i = 1; i < d.length; i++) len += dist(d[i], d[i - 1]);
     const end = d[d.length - 1], speed = len / Math.max(0.03, (end.t - d[0].t) / 1000) / (box.width || 1);
     if (!onEnd(end, speed >= FAST_PX ? 'fast' : speed <= SLOW_PX ? 'slow' : 'mid', surf.current)) { setLine([]); setMsg('そこは選べません。もう一度引いてください'); }
   };
   return html`<svg ref=${el} class="sx-drawlayer" style="position:absolute;inset:0;width:100%;height:100%;z-index:15;touch-action:none;user-select:none" onClick=${(e) => e.stopPropagation()}
-    onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
     ${box && s && marks ? marks(screen) : null}
-    ${start ? html`<circle cx=${start[0]} cy=${start[1]} r="20" fill="#ffd23f" fill-opacity="0.25" stroke="#ffd23f" stroke-width="3"/>` : null}
+    ${start && !view ? html`<circle cx=${start[0]} cy=${start[1]} r="20" fill="#ffd23f" fill-opacity="0.25" stroke="#ffd23f" stroke-width="3"/>` : null}
     ${line.length > 1 && box ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>` : null}
     ${msg ? html`<text x="50%" y="24" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${msg}</text>` : null}
   </svg>`;

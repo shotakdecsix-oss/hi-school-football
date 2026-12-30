@@ -36,3 +36,17 @@
   .recruit-candidate {flex-wrap:wrap;gap:2px;}
 }
 .recruit-layout .recruit-mark { font-size: 1.15em; }
+
+/* 縦画面: 画面の共通の行（見出し・中身・ナビ）の中身の行に置き、上が候補の一覧・下が詳細。
+   grid-column:2/-1 のままだと1列の枠の外に列が増え、見出しとナビがつぶれて重なる。 */
+@media (orientation:portrait) {
+  .shell > .recruit-layout {grid-column:1;grid-row:2;min-width:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);}
+  .recruit-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:6px;}
+  .recruit-list > * {min-width:0;}
+  .recruit-list > :not(.recruit-candidate) {grid-column:1/-1;}
+  .recruit-list > p {margin:3px 0;}
+  .recruit-candidate {flex-wrap:wrap;margin:3px 0;}
+  .recruit-detail > h2 {margin-block:0 4px;}
+  .recruit-list .recruit-filters {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);}
+  .recruit-list .recruit-filters > * {width:100%;min-width:0;padding-inline:4px;}
+}

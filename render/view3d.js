@@ -458,7 +458,7 @@ export function createView3D(canvas, opt = {}) {
     let s = 1;
     if (type === 'dive' && o) { const lat = -(o.bx - p.x) * Math.sin(p.h) + (o.bz - p.z) * Math.cos(p.h); s = Math.abs(lat) < 1.2 ? 0 : lat < 0 ? -1 : 1; } // 正面のボールは横っ飛びせず、その場で腕を上げて捕る（s=0）
     else if (type === 'fall') s = p.x * 7 % 2 > 1 ? -1 : 1;
-    p.pose = { type, t: 0, dur, s };
+    p.pose = { type, t: 0, dur, s }; p.next = null;
   }
   const ease = (k, a, b) => (k < a ? k / a : k < b ? 1 : Math.max(0, 1 - (k - b) / (1 - b))); // 立ち上がり a・保持 b・戻り
   // 首振り: 普段はボールのほうを向く（体の向きから ±63° まで）。ボールを持つ選手・周りを確認している選手（scn が高い）は、左右へ首を振って味方を探す。ボールが足元にあるときは少し下を向く
@@ -572,11 +572,16 @@ export function createView3D(canvas, opt = {}) {
         if (JT < 1) { kl.rotation.z += 0.7 * hi * swing; kl.rotation.x += (R ? -1 : 1) * 0.6 * sd * hi * blend; } // 低画質（足の位置合わせなし）: 脚を高く・横へ
       }
     }
+    if (p.next) { // 飛びつきのあとに控えた落胆: 始まる時刻になったら（飛びつきが先に終わったら待ちの状態で）移る
+      p.next.t += Math.max(0, Math.min(realDt, 0.1));
+      if (!p.pose || p.next.t >= 0) { p.pose = p.next; p.next = null; }
+    }
     const q = p.pose;
     if (q) {
       const k = advancePose(q, sdt * g, realDt);
       if (k >= 1) { p.pose = null; if (p.smile) face(p, 0, 0); }
       else if (q.type === 'fall') { const a = ease(k, 0.12, 0.7); p.body.rotation.x = a * 1.45 * q.s; p.root.position.y = a * 0.22; p.legL.rotation.z = p.legR.rotation.z = 0; p.kneeL.rotation.z = p.kneeR.rotation.z = -0.9 * a; p.armL.rotation.z = a * 0.7; p.armR.rotation.z = a * 0.5; }
+      else if (q.type === 'sad' && k <= 0) { /* 落胆の前の待ち（t<0）は走り・立ちのまま。下の ease は負の k をそのまま返すので、通すと膝つきの沈み込みが逆向きになって体が浮く */ }
       else if (q.type === 'celebrate' && k > 0) {
         const right = p.look.seed & 1, arm = right ? p.armR : p.armL, elbow = right ? p.elbR : p.elbL, kd = q.kind || (q.scorer ? 'fist' : 'hop');
         const a = ease(k, q.scorer ? .08 : .18, .65);
@@ -1032,7 +1037,7 @@ export function createView3D(canvas, opt = {}) {
     else cele.step(sdt);
     // 喜び終わるまで試合を進めないよう、画面側へ知らせる（観戦の「短め」が先へ飛ぶと、始まる前に消える。SHO 2026-12-26）
     if (!rp && cele.busy !== celeOn) { celeOn = cele.busy; opt.onCelebrate?.(celeOn); }
-    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; mocap?.reset(p); if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
+    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = p.next = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; mocap?.reset(p); if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
     // 描画する前に先読み動作を用意し、表示tickに接触を合わせる。
     if (wholeTick !== st.lastT) {
       if (span < 0.2 && st.lastT >= 0 && wholeTick - st.lastT <= 3) {
@@ -1081,7 +1086,7 @@ export function createView3D(canvas, opt = {}) {
       p.root.rotation.y = -p.h;
       mocap?.restore(p);
       const down = downAt(prev, cur, u, i);
-      if (down) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); if (p.smile) face(p, 0, 0); }
+      if (down) { p.pose = p.next = null; p.kick = 0; p.touch = 0; feet.reset(p); if (p.smile) face(p, 0, 0); }
       runPose(p, down ? 0 : spd, adt, 1, false, down ? 0 : vx * Math.cos(p.h) + vz * Math.sin(p.h), down ? 0 : -vx * Math.sin(p.h) + vz * Math.cos(p.h), sdt, tick * DT);
       if (rplan && rplan.type === SP.THROW && i === rplan.taker && !down) throwPose(p, rview.throwVals(rplan, tick * DT));
       const canPlant = down || p.downMotion ? updateDownPose(p, i, !!down, tick, skipDown) : true;
@@ -1158,7 +1163,7 @@ export function createView3D(canvas, opt = {}) {
           p.pose.turn = turnTo(p);
           p.pose.kind = ['open', 'both', 'jump'][(seed >>> 3) % 3]; // 得点者を囲んで、抱きに行く・両手を上げる・跳ぶ
         }
-        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -CEL_DELAY - (q.look.seed % 5) * .08; } // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
+        for (const [d, i] of opp) if (!gone(pl[i])) { const q = pl[i], gk = i % 11 === 0, dive = q.pose?.type === 'dive' ? q.pose : null; pose(q, 'sad', CEL_S - (q.look.seed % 3) * .15); q.pose.kind = gk ? 'slap' : ['knees', 'down', 'head', 'hip'][(q.look.seed >>> 6) % 4]; q.pose.t = -CEL_DELAY - (q.look.seed % 5) * .08; if (dive) { q.next = q.pose; q.pose = dive; } } // 飛びつき中の GK は、倒れ込みを最後まで見せてから落胆する // 失点側: 膝に手・膝をつく・頭を抱える・手を腰。GK はピッチを叩く
         if (scorer && span < 0.2) cele.start(e[3], mates.filter(([d]) => d < 45).slice(0, 5).map(([, i]) => i).concat(asst && !gone(asst) && !mates.slice(0, 5).some(([, i]) => i === e[4]) ? [e[4]] : []).filter((i) => i % 11 !== 0), opp.map(([, i]) => i), pl.map((p) => [p.x, p.z]));
       }
       else if (e[1] === EV.SAVE && pl[e[3]].pose && pl[e[3]].pose.plan) { /* 飛びつきは SHOT で始まっている */ }
@@ -1290,7 +1295,7 @@ export function createView3D(canvas, opt = {}) {
 
   // リプレイ: 見たコマを直近 約30秒ぶん持っておき、得点の少しあと（2.8秒）に、直前の8秒〜直後2秒をゆっくり再生する
   const RP_BEFORE = 160, RP_AFTER = 40, RP_RATE = 0.9, RP_SLOW = 0.4;
-  const clearPoses = () => { st.cl = null; cele.stop(); animation.reset(); bview.reset(); for (const p of pl) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); mocap?.reset(p); } };
+  const clearPoses = () => { st.cl = null; cele.stop(); animation.reset(); bview.reset(); for (const p of pl) { p.pose = p.next = null; p.kick = 0; p.touch = 0; feet.reset(p); mocap?.reset(p); } };
   function stopReplay() { if (!st.rp) return; st.rp = null; st.gb = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
   function startReplay(goalT = st.lastGoal) {
     if (goalT < 0 || st.rp) return false;

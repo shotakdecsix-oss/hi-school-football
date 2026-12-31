@@ -16,7 +16,7 @@ import {commentary,HZ,EVENT,manOfTheMatch} from '../sim/matchSession.js';
 import {hashStr} from '../engine/core/rng.js';
 import {Portrait} from './portrait.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
-import {dateLabel} from '../sim/clock.js';
+import {dateLabel,calendar} from '../sim/clock.js';
 import {pitchSvg,VIEWBOX} from '../render/view2d.js';
 import {attackSign,attackSvg} from '../render/attackdir.js';
 import {dueMatch,nextOwnMatch,eligibleFor,prepareOfficial,opponentId,roundLabel} from '../sim/competitions.js';
@@ -143,7 +143,7 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   const susNote=!hs&&tab==='スタメン'&&suspended.length?html`<p class="suspension-notice" role="status">出場停止: ${suspended.map(x=>`${x.name}（${x.why}）`).join('、')}</p>`:null;
   // 高校の見出し: 大会名・回戦・相手・日付と、始めるボタン1つ。当日の試合がない日は日送りを置く
   const comp=fixture&&state.comps[fixture.comp];
-  const title=!fixture?'次の試合は未定です':[practice?'練習試合':competitionTitle(comp.name),practice?null:comp.kind==='league'?`第${fixture.round}節`:roundLabel(comp,fixture.round),`vs ${schoolDisplayName(state,opponentId(state,fixture))}`,dateLabel(fixture.day)].filter(Boolean).join('・');
+  const title=!fixture?'次の試合は未定です':[practice?'練習試合':competitionTitle(comp.name),practice?null:comp.kind==='league'?`第${fixture.round}節`:roundLabel(comp,fixture.round),`vs ${schoolDisplayName(state,opponentId(state,fixture))}`,((d)=>`${d.month}/${d.date}（${'日月火水木金土'[d.weekday]}）`)(calendar(fixture.day))].filter(Boolean).join('・');
   const [choosing,setChoosing]=useState(false);
   function start(viewMode){try{const confirmed={...setup,selection:setup.selection.filter(Boolean)};const session=prepareOfficial(state,confirmed,fixture.id);session.practice=!!practice;session.viewMode=viewMode;session.vs=viewMode==='result'?null:vsInfo(state,fixture,session);session.resultInfo=practice?null:resultInfo(state,fixture,confirmed.selection);onStart(session,confirmed);}catch(e){setNotice(e.message);}}
   // 高校は、始める前に観戦・ハイライト・結果だけを選ぶ（B236）
@@ -152,16 +152,16 @@ export function MatchesHub({state,busy,onStart,onSchedule,fixtureId:chosen,compa
   // 高校のスタメンは、見出しとタブを出した状態で始める（SHO 2026-12-23）。閉じるとピッチが広くなり、開始ボタンは右の列に出る
   const folding=hs&&tab==='スタメン',closed=folding&&!barOpen;
   const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:ready||dueMatch(state)?startButton:null}:null;
-  return html`<main class=${`coach-screen match-preparation soft-ui${compact?' with-top':''}${hs?' hs-prematch':''}`}>${closed?null:hs?html`<${HeadRow} class="hs-head" right=${html`<${ScreenHelp} topic="試合"/>${tools}`} main=${html`${ready||dueMatch(state)?startButton:null}${advance}`}><h1 title=${title}>${title}</h1><${StakeChip} state=${state} fixture=${fixture}/></${HeadRow}><${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}/>`:html`<${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}><${ScreenHelp} topic="試合"/>${startButton}</${TabRow}>`}<div class="screen-body">
+  return html`<main class=${`coach-screen match-preparation soft-ui${compact?' with-top':''}${hs?' hs-prematch':''}`}>${closed?null:hs?html`<${HeadRow} class="hs-head" right=${html`<${ScreenHelp} topic=${['体調','個人指示','セットプレー'].includes(tab)?tab:'試合'}/>${tools}`} main=${html`${ready||dueMatch(state)?startButton:null}${advance}`}><h1 title=${title}>${title}</h1><${StakeChip} state=${state} fixture=${fixture}/></${HeadRow}><${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}/>`:html`<${TabRow} current=${tab} onSelect=${setTab} items=${tabItems}><${ScreenHelp} topic=${['体調','個人指示','セットプレー'].includes(tab)?tab:'試合'}/>${startButton}</${TabRow}>`}<div class="screen-body">
     ${susNote}
-    ${tab==='スタメン'?html`<${LineupEditor} lead=${html`<${MatchPresetPicker} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true} compactPitch=${true} badge=${html`<${FatigueWarning} state=${state} setup=${setup} eligible=${eligible} busy=${busy} onChange=${setSetup}/>`} suspended=${hs?suspended:null} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='当日指示'?html`<${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})} fam=${styleFamFor(state,setup)}/>`:fixture?html`<section class="opponent-preview soft-card"><div><span class="eyebrow"><${LineIcon} name="cups"/> ${practice?'PRACTICE MATCH':'OFFICIAL MATCH'}</span><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><p>${dateLabel(fixture.day)} · ${competitionTitle(state.comps[fixture.comp].name)}</p><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?'延長・PKは大会規定による':'引き分けあり'}</p><${WeatherForecast} weather=${fixtureWeather(state,fixture)}/><small>当日の変更はこの試合だけ。ベース設定は「戦術」で保存します。</small></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/><${OpponentInfo} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><p>大会・日程で予定と練習試合の頻度を確認できます。</p><button onClick=${onSchedule}>大会・日程へ</button></section>`}
+    ${tab==='スタメン'?html`<${LineupEditor} lead=${html`<${MatchPresetPicker} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} eligible=${eligible} matchDay=${true} compactPitch=${true} badge=${html`<${FatigueWarning} state=${state} setup=${setup} eligible=${eligible} busy=${busy} onChange=${setSetup}/>`} suspended=${hs?suspended:null} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='当日指示'?html`<small>この試合だけ</small><${TacticControls} value=${setup.tactics} disabled=${busy} onChange=${tactics=>setSetup({...setup,tactics})} fam=${styleFamFor(state,setup)}/>`:fixture?html`<section class="opponent-preview soft-card"><div><h2>${schoolDisplayName(state,opponentId(state,fixture))}</h2><strong>${ready?'今日の試合':`あと${fixture.day-state.clock.day}日`}</strong><p>${fixture.rules.half}分ハーフ ${fixture.rules.ko?(fixture.rules.et>0?'延長→PK':'同点はPK'):'引き分けあり'}</p><${WeatherForecast} weather=${fixtureWeather(state,fixture)}/></div><${MatchStrength} state=${state} fixture=${fixture} setup=${setup}/><${OpponentInfo} state=${state} fixture=${fixture} setup=${setup}/></section>`:html`<section class="empty-state"><h2>次の試合は未定です</h2><button onClick=${onSchedule}>大会・日程へ</button></section>`}
     <p class="inline-notice" role="status">${complete?notice:'試合を始めるにはスタメン11人を選んでください'}</p></div>${choosing?html`<${ViewModeDialog} important=${!!importantMatchCue(state,fixture)} busy=${busy} onChoose=${mode=>{setChoosing(false);start(mode);}} onClose=${()=>setChoosing(false)}/>`:null}</main>`;
 }
 
 // 試合の見方（B236）。おすすめ（主ボタンの色）は、大事な試合なら観戦、ほかはハイライト。試合の結果はどれを選んでも同じ
 const VIEW_MODES=[['watch','speed','観戦','約10分'],['highlight','highlight','ハイライト','約3分'],['result','finish','結果だけ','すぐ']];
 // 選ぶ画面のボタン [見方, 観戦で動きの少ない時間を飛ばすか（観戦以外は null）, 図, 名前, 時間]
-const VIEW_CHOICES=[['watch',true,'speed','観戦（短め）','約10分'],['watch',false,'speed','観戦（全部）','約20分'],...VIEW_MODES.slice(1).map(([id,...rest])=>[id,null,...rest])];
+const VIEW_CHOICES=[['watch',true,'speed','観戦（短め）','約10分・途中を省略'],['watch',false,'speed','観戦（全部）','約20分'],...VIEW_MODES.slice(1).map(([id,...rest])=>[id,null,...rest])];
 const VIEW_MODE_KEY='match.viewMode',SKIP_DULL_KEY='match.skipDull';
 const viewModeOptions={valid:v=>VIEW_MODES.some(m=>m[0]===v)};
 function ViewModeDialog({important,busy,onChoose,onClose}) {
@@ -171,13 +171,13 @@ function ViewModeDialog({important,busy,onChoose,onClose}) {
   return html`<dialog ref=${dialog} class="view-mode-dialog soft-ui" aria-label="試合の見方" onCancel=${onClose}>
     <div class="dialog-heading"><h2>試合の見方</h2><button onClick=${onClose}>閉じる</button></div>
     <div class="view-mode-choices">${VIEW_CHOICES.map(([id,dull,icon,label,time])=>html`<button key=${label} class=${id===recommended&&(dull===null||dull===skip)?'primary':''} disabled=${busy} onClick=${()=>{if(dull!==null)setSkip(dull);setMode(id);onChoose(id);}}><${LineIcon} name=${icon}/> ${label}<small>${time}</small></button>`)}</div>
-    <p class="view-mode-note">「短め」は、プレーが止まった時間と中盤のパス回しを飛ばします。</p>
+
   </dialog>`;
 }
 
 const LIVE_MS = 180000; // 公式戦の途中保存: 開始時・交代や指示のたび・あとは約3分おき（実時間）
 // 計算中の自動交代の設定（終了まで・指定分の確認ダイアログ内）。説明は「？」へ
-export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>計算の間だけ、体力がこの値を切った自校の選手を、次の中断で替えます。控えは、その位置の適性が10以上の選手を適性の高い順（同じなら能力の高い順）に選びます。当てはまる控えがいなければ替えません。交代で入った選手は替えません。後半から。交代の人数・機会の規定は守ります。観戦中は今までどおり提案だけです。退場・負傷の交代は設定に関係なく自動です。</p></details></div>`;
+export const AutoSubSelect=({value,onChange})=>html`<div class="auto-sub"><label><${LineIcon} name="transfer"/>体力で自動交代 <select value=${String(value)} onChange=${e=>onChange(Number(e.currentTarget.value))}>${AUTO_SUB_LIMITS.map(v=>html`<option value=${String(v)}>${v?`${Math.round(v*100)}%未満`:'オフ'}</option>`)}</select></label><details class="auto-sub-help"><summary aria-label="自動交代の説明">？</summary><p>試合を飛ばす間だけ、体力がこの値を切った選手を後半に替えます。控えは適性10以上から選び、いなければ替えません。退場・負傷の交代は、いつも自動です。</p></details></div>`;
 export function MatchScreen({ session, record, persons, ratings, onFinish, onClose, onLive, spectator = false, grades, crowd }) {
   const ownEmblem=useContext(EmblemContext),emblem=spectator?null:ownEmblem;
   const replay = !!record, readOnly = replay || spectator;

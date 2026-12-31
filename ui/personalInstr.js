@@ -38,7 +38,7 @@ export function PersonalInstructions({state,setup,onChange,disabled,base,roster}
   const [group,setGroup]=useState(groups[0]?.[0]),[picked,setPicked]=useState(null);
   const cur=groups.find(g=>g[0]===group)||groups[0],sel=cur&&(cur[1].find(x=>x[0]===picked)||cur[1][0]);
   const marked=id=>!!setup.instr?.[id];
-  return html`<section class="personal-instr"><small>${base?'選手個人に付く指示です。基本設定に保存され、スタメンから外れても残ります。試合準備ではここから始まります（その試合だけの変更もできます）。':'この試合だけの指示です（基本設定は変わりません）。'}マークは相手の持ち場番号（1〜10）で選びます。指示は出場したときだけ効きます。</small>
+  return html`<section class="personal-instr">${base?null:html`<small>この試合だけ</small>`}
     <div class="personal-groups" role="tablist">${groups.map(g=>html`<button role="tab" aria-pressed=${g[0]===cur[0]} onClick=${()=>{setGroup(g[0]);setPicked(null);}}>${g[0]} ${g[1].length}</button>`)}</div>
     <div class="personal-picker" role="listbox" aria-label="対象の選手">${cur[1].map(([id,label])=>{const p=state.persons[id];return p?html`<button role="option" aria-selected=${sel&&sel[0]===id} class=${marked(id)?'has-instr':''} onClick=${()=>setPicked(id)}><small>${p.play.no}</small> ${p.name[0]}${marked(id)?html`<i aria-label="指示あり"> ●</i>`:null}</button>`:null;})}</div>
     ${sel?card(sel[0],sel[1],sel[2]):null}

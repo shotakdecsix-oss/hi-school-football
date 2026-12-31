@@ -431,13 +431,13 @@ button,select {font-size:var(--font-caption);}
 .fitness-calendar {display:flex;gap:8px;flex-wrap:wrap;margin-block:10px;}
 .fitness-calendar span {padding:8px;background:var(--surface-inset,#eee7d2);border-radius:6px;}
 .fitness-table-scroll {overflow:auto;}
-.fitness-table {width:100%;min-width:600px;border-collapse:collapse;font-size:12px;}
+.fitness-table {width:100%;min-width:0;border-collapse:collapse;font-size:12px;}
 .fitness-table caption {text-align:left;color:var(--ui-muted-ink);padding:8px;}
-.fitness-table th,.fitness-table td {border-bottom:1px solid var(--t7,#49615a);padding:8px;text-align:left;}
-.fitness-table tbody th {display:flex;align-items:center;gap:8px;min-width:165px;}
+.fitness-table th,.fitness-table td {border-bottom:1px solid var(--t7,#49615a);padding:4px;text-align:left;}
+.fitness-table tbody th {display:flex;align-items:center;gap:4px;min-width:0;}
 .fitness-table th svg {width:32px;height:40px;flex:none;}
 .fitness-table small {display:block;color:var(--ui-muted-ink);}
-.fitness-table meter {display:block;width:70px;height:10px;}
+.fitness-table meter {display:block;width:35px;height:10px;}
 @media(max-width:750px){.setpiece-grid{grid-template-columns:1fr;}.tactics-screen .bar-tabs>span[role=status]{display:none;}}
 
 .ten-zones .zone-workspace {height:max(280px,60dvh);margin-top:8px;}
@@ -1111,3 +1111,6 @@ button,select {font-size:var(--font-caption);}
 .trait-outlook li {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--t7,#49615a);}
 .trait-outlook li.ready b::before {content:'● ';color:#1d6b45;}
 .trait-outlook p,.trait-outlook small {font-size:var(--font-caption);}
+
+.outcome-band {display:flex; width:100%; gap:2px; font-size:11px; text-align:center;}
+.outcome-band span {min-width:0; background:var(--ui-surface,#e5ebe6); border:1px solid currentColor; white-space:nowrap;}

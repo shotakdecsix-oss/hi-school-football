@@ -63,9 +63,10 @@ export function DrawLayer({ from, camera, view, marks, onEnd }) {
   const [line, setLine] = useState([]), [, setBeat] = useState(0), [msg, setMsg] = useState('');
   useEffect(() => {
     const tick = () => { if (!el.current) return; surf.current = surface(el.current); if (surf.current && cam.current) surf.current.cam(cam.current); setBeat((n) => n + 1); };
-    tick(); const t = setInterval(() => setBeat((n) => n + 1), 150), t2 = setTimeout(tick, 120);
+    tick(); const t = setInterval(tick, 150), t2 = setTimeout(tick, 120);
     return () => { clearInterval(t); clearTimeout(t2); surf.current?.cam(null); };
   }, []);
+  useEffect(() => { drawing.current = null; setLine([]); setMsg(''); }, [!!view]);
   if (surf.current && camera) surf.current.cam(camera);
   const box = el.current?.getBoundingClientRect(), s = surf.current;
   const screen = (x, y, h = 0) => { const p = s?.screen(x, y, h); return p && box ? [p[0] - box.left, p[1] - box.top] : null; };
@@ -88,16 +89,16 @@ export function DrawLayer({ from, camera, view, marks, onEnd }) {
       return;
     }
     if (!drawing.current) return; drawing.current.push(at(e)); setLine([...drawing.current]); };
+  const lineSpeed = (d) => { let len = 0; for (let i = 1; i < d.length; i++) len += dist(d[i], d[i - 1]); const v = len / Math.max(0.03, (d[d.length - 1].t - d[0].t) / 1000) / (box.width || 1); return v >= FAST_PX ? 'fast' : v <= SLOW_PX ? 'slow' : 'mid'; };
   const up = (e) => {
     fingers.current.delete(e.pointerId);
-    const d = drawing.current; if (!d) return; drawing.current = null;
-    let len = 0; for (let i = 1; i < d.length; i++) len += dist(d[i], d[i - 1]);
-    const end = d[d.length - 1], speed = len / Math.max(0.03, (end.t - d[0].t) / 1000) / (box.width || 1);
-    if (!onEnd(end, speed >= FAST_PX ? 'fast' : speed <= SLOW_PX ? 'slow' : 'mid', surf.current)) { setLine([]); setMsg('そこは選べません。もう一度引いてください'); }
+    const d = drawing.current; if (!d) return; drawing.current = null; d.push(at(e));
+    const end = d[d.length - 1];
+    if (!onEnd(end, lineSpeed(d), surf.current)) { setLine([]); setMsg('そこは選べません。もう一度引いてください'); }
   };
   return html`<svg ref=${el} class="sx-drawlayer" style="position:absolute;inset:0;width:100%;height:100%;z-index:15;touch-action:none;user-select:none" onClick=${(e) => e.stopPropagation()}
-    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
-    ${box && s && marks ? marks(screen) : null}
+    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${(e) => { fingers.current.delete(e.pointerId); drawing.current = null; setLine([]); }}>
+    ${box && s && marks ? marks(screen, line.length ? line[line.length - 1] : null, line.length ? lineSpeed(line) : null, s) : null}
     ${start && !view ? html`<circle cx=${start[0]} cy=${start[1]} r="20" fill="#ffd23f" fill-opacity="0.25" stroke="#ffd23f" stroke-width="3"/>` : null}
     ${line.length > 1 && box ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>` : null}
     ${msg ? html`<text x="50%" y="24" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${msg}</text>` : null}

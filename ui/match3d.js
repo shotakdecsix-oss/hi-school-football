@@ -81,7 +81,7 @@ function lineups(input, players, persons, events) {
 
 // frame = 試合画面が受け取った最新のコマ。trail = その手前までの途中のコマ（早送りでもなめらかに見せる）。
 // 届いたコマを、次の返事が来るまでの時間（実測の平均）をかけて順に再生する。
-export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onCelebrate, onBlankTap, onUnavailable, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls }) {
+export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, matchDay, matchId, players, input, persons, onReplay, onCelebrate, onBlankTap, onUnavailable, attack, attackArrow, hero, transient = false, defaultCam, followTarget = -1, skySeason, extreme, showGoalReplay = true, slowAt = -1, onSlowDone, controls, hideHint = false, closeup = true }) {
   const box = useRef(null), api = useRef(null);
   const unavailable = useRef(onUnavailable); unavailable.current = onUnavailable;
   const feed = useRef({ seq: [frame, frame], at: 0, gap: 0.1, last: frame });
@@ -96,6 +96,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
   useEffect(() => { if (cues && cues.length) api.current?.addCues(cues); }, [cues]); // 選手の吹き出し（エンジンの演出キュー）
   const [nm, setNm] = usePreference('match.names','near',{persist:!transient,legacy:'fb3d:names',valid:v=>['near','all','own','none'].includes(v)}), [bl, setBl] = usePreference('match.bub','all',{persist:!transient,legacy:'fb3d:bub',valid:v=>['all','few','none'].includes(v)}), [sw, setSw] = usePreference('match.sweat','on',{persist:!transient,legacy:'fb3d:sweat',valid:v=>['on','off'].includes(v)});
   // extreme: 発動中の値（'active'|'special'|null）。渡さない画面（サクセス）では演出も設定も出さない
+  const [zoomShot, setZoomShot] = usePreference('match.closeup','on',{persist:!transient,valid:v=>v==='on'||v==='off'}); // 寄りの演出（シュート・ゴールのリプレイ）
   const [xfx, setXfx] = usePreference(EXTREME_PREF,'on',{persist:!transient,valid:v=>v==='on'||v==='off'});
   const extremeOn = Boolean(extreme) && xfx === 'on' && !rp;
   // ワーカーからコマが届くたびには作り直さず、出場選手や交代が替わったときだけ更新する。
@@ -131,6 +132,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
   useEffect(() => { api.current?.setBubbleLevel(bl); }, [bl, opts]); // 吹き出しの量
   useEffect(() => { api.current?.setSweat(sw); }, [sw, opts]); // 汗（体力の消耗）
   useEffect(() => { api.current?.setExtreme(extremeOn); }, [extremeOn, opts]);
+  useEffect(() => { api.current?.setCloseup(closeup ? zoomShot : 'off'); }, [closeup, zoomShot, opts]);
   useEffect(() => { api.current?.setAttack(attack); }, [attack, opts]); // 自校の攻める向き
   // 既定のカメラ（サクセス: 自選手追従）。観客が自分で選んだら以後は触らない。追従先が出場していない間は従来の既定
   useEffect(() => {
@@ -237,6 +239,7 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
       <label>吹き出し<select aria-label="吹き出し" value=${bl} onChange=${e => { const v = e.currentTarget.value; setBl(v); }}><option value="all">すべて</option><option value="few">少なめ（見せ場だけ）</option><option value="none">なし</option></select></label>
       <label>汗（消耗）<select aria-label="汗" value=${sw} onChange=${e => { const v = e.currentTarget.value; setSw(v); }}><option value="on">あり</option><option value="off">なし</option></select></label>
       ${sky?.minute !== undefined ? html`<small>開始 ${Math.floor(sky.minute / 60)}:${String(sky.minute % 60).padStart(2, '0')} · ${sky.season}・${TIME_NAMES[sky.time]}・${WEATHER_NAMES[sky.weather]}</small>` : null}
+      ${closeup ? html`<label>寄りの演出<select aria-label="寄りの演出" value=${zoomShot} onChange=${e => setZoomShot(e.currentTarget.value)}><option value="on">あり</option><option value="off">なし</option></select></label>` : null}
       ${extreme !== undefined ? html`<label>エクストリーム演出<select aria-label="エクストリーム演出" value=${xfx} onChange=${e => setXfx(e.currentTarget.value)}><option value="on">あり</option><option value="off">なし</option></select></label>` : null}
       <label>画質<select aria-label="画質" value=${q} onChange=${e => { const v = +e.currentTarget.value; setQ(v); }}>${opts.quals.map((n, i) => html`<option value=${i}>${n}</option>`)}</select></label>
       <label>描画上限<select aria-label="描画上限" value=${fps} onChange=${e => setFps(+e.currentTarget.value)}><option value="30">30 fps</option><option value="60">60 fps</option></select></label>
@@ -245,6 +248,6 @@ export function Pitch3D({ frame, trail, events, cues, colors, emblem, venue, mat
     ${rp ? html`<button class="replay-skip" onClick=${e => { e.stopPropagation(); api.current?.stopReplay(); }}>リプレイ中 ▶| スキップ</button>` : null}
     ${extreme !== undefined && !err ? html`<${ExtremeAura} on=${extremeOn} quality=${q}/>` : null}
     <${MatchControls} controls=${controls} camera=${camera} settings=${settings}/>
-    ${hint && !err ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}
+    ${hint && !err && !hideHint ? html`<div class="pitch3d-hint">指で回転・2本でズーム・ダブルタップで戻す${cam === 'player' && !rp ? '・選手タップで目線' : ''}</div>` : null}
     ${err ? html`<div class="pitch3d-error" role="alert">${err}</div>` : null}`;
 }

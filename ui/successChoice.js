@@ -15,6 +15,15 @@ export const PASS_KIND_NAME = { foot: '足元', space: 'スペースへ', lob: '
 export const DRIBBLE_DIRS = ['前', '前左', '前右', '左', '右', '後左', '後右'];
 // ゴールの6分割（撃つ側から見る。aim = 行×3+列。行 0=下・1=上、列 0=左・1=中・2=右）。表示は上段（3〜5）が先
 export const SHOT_CELLS = [[3, '左上'], [4, '中上'], [5, '右上'], [0, '左下'], [1, '中下'], [2, '右下']];
+// 升の角をピッチ座標で返す。aimOfLine と同じ左右・2D の上下判定を使う。
+export function shotCellPoints(aim, gs, is3d) {
+  const gx = gs * HL, third = 2 * GOAL_HW / 3, c = aim % 3, r = aim >= 3 ? 1 : 0;
+  const u = -GOAL_HW + third * c, h = r * GOAL_H / 2, y = (v) => -v * gs;
+  if (is3d) return [[gx, y(u), h], [gx, y(u + third), h], [gx, y(u + third), h + GOAL_H / 2], [gx, y(u), h + GOAL_H / 2]];
+  const a = gx + gs * (r ? 1 : -3), b = gx + gs * (r ? 4 : 1);
+  return [[a, y(u), 0], [a, y(u + third), 0], [b, y(u + third), 0], [b, y(u), 0]];
+}
+
 
 // 画面に出す1段目の候補の一覧（DOM に触らない。試験からも使う）。half: いまの区間（攻める向き）。players: 自チームの持ち場ごとの選手（名前）
 export function choiceOptions(hold, half, players = []) {
@@ -93,9 +102,9 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const foes = defense ? Array.from({ length: 10 }, (_, k) => k + 12).filter((i) => i !== frame.own).map(at) : [];
   const bestKind = (t, want) => (t.kinds.some((k) => k.kind === want) ? want : t.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind);
   // 線の終点 → プレー。決められなければ false（引き直し）
-  const onLine = (end, speed, s) => {
+  const onLine = (end, speed, s, preview = false) => {
     if (busy) return false;
-    const done = (c) => { onPick(c); return true; };
+    const done = (c) => { if (preview) return c; const detail = c.act === 'shot' ? SHOT_CELLS.find(([i]) => i === c.aim)?.[1] : c.act === 'pass' ? (players[c.aim]?.name ?? '') : c.act === 'dribble' ? DRIBBLE_DIRS[c.aim] : ''; onPick(c, `${NAME[step]}${detail ? '：' + detail : ''}`); return true; };
     if (step === 'shot') {
       const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
       const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 6 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
@@ -117,15 +126,16 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     if (step === 'mark') { const near = nearest(foes, s, end); return near && near.d <= 60 ? done({ order: 'mark', opts: { j: near.o.i - 11, dur: MOVE_DUR } }) : false; }
     return done({ order: 'move', opts: { x: Math.max(-HL, Math.min(HL, p.x)), y: Math.max(-HW, Math.min(HW, p.y)), dur: MOVE_DUR } });
   };
-  const ring = (p, r = 12) => (p ? html`<circle cx=${p[0]} cy=${p[1]} r=${r} fill="none" stroke="#fff" stroke-width="2.5"/>` : null);
-  const marks = (screen) => {
+  const ring = (p, r = 12, active = false) => (p ? html`<circle cx=${p[0]} cy=${p[1]} r=${r} fill=${active ? "#ffd23f" : "none"} fill-opacity="0.55" stroke=${active ? "#ffd23f" : "#fff"} stroke-width=${active ? "5" : "2.5"}/>` : null);
+  const marks = (screen, end, speed, surface) => {
+    const selected = end && surface ? onLine(end, speed, surface, true) : null;
     if (step === 'shot') {
-      const third = (2 * GOAL_HW) / 3, pt = (u, h) => screen(gx, u * gs, h), poly = (q) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.8" stroke-width="1.5"/>` : null);
-      return SHOT_CELLS.map(([aim]) => { const c = aim % 3, r = aim >= 3 ? 1 : 0, u = -GOAL_HW + third * c, h = r * GOAL_H / 2; return poly([pt(u, h), pt(u + third, h), pt(u + third, h + GOAL_H / 2), pt(u, h + GOAL_H / 2)]); });
+      const poly = (q, active) => (q.every(Boolean) ? html`<polygon points=${q.join(' ')} fill="#ffd23f" fill-opacity=${active ? "0.6" : "0.06"} stroke=${active ? "#ffd23f" : "#fff"} stroke-opacity="0.8" stroke-width=${active ? "4" : "1.5"}/>` : null);
+      return SHOT_CELLS.map(([aim]) => poly(shotCellPoints(aim, gs, surface.is3d).map(([x, y, h]) => screen(x, y, h)), selected?.aim === aim));
     }
-    if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
-    if (step === 'press') return ring(screen(ball.x, ball.y), 18);
-    if (step === 'mark') return foes.map((q) => ring(screen(q.x, q.y)));
+    if (step === 'pass') return targets.map((t) => { const p = screen(t.x, t.y); return p ? html`<g>${ring(p, 12, selected?.aim === t.to)}<text x=${p[0]} y=${p[1] + 28} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="12">${players[t.to]?.name ?? `${t.to}番`} ${pct(t.p)}</text></g>` : null; });
+    if (step === 'press') return ring(screen(ball.x, ball.y), 18, !!selected);
+    if (step === 'mark') return foes.map((q) => ring(screen(q.x, q.y), 12, selected?.opts?.j === q.i - 11));
     return null;
   };
   const layer = html`<${DrawLayer} from=${hero} camera=${orbitCam(hero, cam)} view=${step ? null : (d) => setCam((c) => ({ yaw: c.yaw + d.dx * 0.006, pitch: Math.max(0.15, Math.min(1.3, c.pitch + d.dy * 0.004)), dist: Math.max(9, Math.min(60, c.dist / d.zoom)) }))} marks=${step ? marks : null} onEnd=${onLine}/>`;
@@ -133,6 +143,6 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   return html`${layer}<div class="sx-choice sx-choice2" role="dialog" aria-label=${title} style=${DRAW_PANEL}>
     ${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}
     ${step ? html`<p class="sx-who"><b>${NAME[step]}</b>：${HINT[step]}</p><div class="sx-aim-actions"><button disabled=${busy} onClick=${() => setStep(null)}>選び直す</button></div>` :
-      html`<p class="sx-who"><b>${title}</b><br/><small>指で視点を動かせます</small></p>
+      html`<p class="sx-who"><b>${title}</b><br/><small>指で視点を動かせます${defense ? '・守備は成否のみ（選択の採点は攻撃のみ）' : '・選択の採点あり'}</small></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${acts.map((a) => html`<button class="primary" disabled=${busy} onClick=${() => setStep(a)}>${NAME[a]}</button>`)}<button disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div>`}</div>`;
 }

@@ -37,8 +37,8 @@ export function SoundSettings(){
   return html`<div class="sound-settings">
     <label>BGM<input type="checkbox" checked=${bgm} onChange=${e=>setBgm(e.currentTarget.checked)}/></label>
     <label>効果音<input type="checkbox" checked=${effects} onChange=${e=>setEffects(e.currentTarget.checked)}/></label>
-    <label>ゴール音を出す<input type="checkbox" checked=${goal} onChange=${e=>setGoal(e.currentTarget.checked)}/></label>
-    <label>歓声を出す<input type="checkbox" checked=${crowd} onChange=${e=>setCrowd(e.currentTarget.checked)}/></label>
+    <label>ゴール音<input type="checkbox" checked=${goal} onChange=${e=>setGoal(e.currentTarget.checked)}/></label>
+    <label>歓声<input type="checkbox" checked=${crowd} onChange=${e=>setCrowd(e.currentTarget.checked)}/></label>
     <${AudioDiag}/>
   </div>`;
 }
@@ -59,7 +59,7 @@ export function MatchControls({controls,camera,settings}){
   const close=f=>()=>{f?.();closeMenu?.();};
   const body=html`<div class=${`pitch-controls${slot?' in-menu':''}`} onClick=${slot?e=>e.stopPropagation():null}>
     ${camera}
-    <button aria-expanded=${panel} aria-controls="match-display-panel" onClick=${()=>setPanel(v=>!v)}>⚙ 表示設定</button>
+    <button aria-expanded=${panel} aria-controls="match-display-panel" aria-label="表示設定" onClick=${()=>setPanel(v=>!v)}>⚙</button>
     ${!hideAttack?html`<${AttackBadge} ex=${ex} on=${attack} onToggle=${onAttack} arrowRef=${arrowRef} mode3d=${mode3d} color=${color}/>`:null}
     <${PitchButtons} mode3d=${mode3d} onMode=${slot?close(onMode):onMode} max=${max} onMax=${slot?close(onMax):onMax}/>
     ${panel?html`<div class="pitch3d-panel" id="match-display-panel" role="group" aria-label="表示設定">

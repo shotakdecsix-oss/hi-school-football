@@ -113,7 +113,7 @@ try{
       await trustedClick('.pitch-controls button[aria-controls=match-display-panel]');await shots(name+'-settings');
       await wait('window.__reviewAudio?.state==="running"');
       const labels=await evaluate('Array.from(document.querySelectorAll(".pitch3d-panel label")).map(e=>e.textContent.trim())');
-      if(!labels.includes('実況帯')||!labels.includes('ゴール音を出す')||!labels.includes('歓声を出す'))throw Error('音声・実況設定なし '+labels);
+      if(!labels.includes('実況帯')||!labels.includes('ゴール音')||!labels.includes('歓声'))throw Error('音声・実況設定なし '+labels);
       const selector='.pitch3d-panel label:has(input[type=checkbox]) input';
       if(await evaluate('document.querySelector('+JSON.stringify(selector)+').checked'))throw Error('実況帯の初期値がオン');
       await trustedClick(selector);await wait('localStorage.getItem("hsf:ui:match.story")==="true"');

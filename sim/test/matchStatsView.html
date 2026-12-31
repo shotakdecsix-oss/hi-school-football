@@ -144,7 +144,7 @@ try{
   if(document.documentElement.scrollWidth>innerWidth+1)throw Error('ページが横にはみ出す');
   document.querySelector('#result').textContent=`PASS live ${innerWidth}×${innerHeight} 開いても観戦継続・選手${rows.length}行・パネル幅${Math.round(ms.width)}px`;
  }else{
- if(mode==='flow'){ // 観戦せず「終了まで計算」→ 試合後データのボタン → 開く
+ if(mode==='flow'){ // 観戦せず「最後まで飛ばす」→ 試合後データのボタン → 開く
   render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
   await until(()=>btn(/終了まで/));btn(/終了まで/).click();
   await until(()=>btn(/^試合後データ$/));btn(/^試合後データ$/).click();await wait(300);

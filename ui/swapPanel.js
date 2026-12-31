@@ -64,7 +64,7 @@ export function SwapPanel({ data, view, persons, ratings, canIntervene, onReserv
   const [a, b] = pick, A = data.current[a], B = data.current[b];
   const blocked = row => row.slot === 0 ? 'GK' : row.card === 2 ? '退場' : row.out ? `${INJURY_LABEL[row.injury]}・離脱` : row.pending ? '交代予約中' : row.swapPending ? '入れ替え予約中' : '';
   const choose = slot => setPick(pick.includes(slot) ? pick.filter(s => s !== slot) : pick.length >= 2 ? [pick[0], slot] : [...pick, slot]);
-  const reason = !canIntervene ? '停止中に入れ替えできます（記録再生・PK戦・試合終了後を除く）' : pick.length < 2 ? '入れ替える2人を、出場中の一覧から選んでください' : '';
+  const reason = !canIntervene ? '試合を止めると入れ替えられます' : pick.length < 2 ? '入れ替える2人を、出場中の一覧から選んでください' : '';
   const reserve = async () => { setDeciding(true); try { if (await onReserve(a, b)) { setPick([]); onDone?.(); } } finally { setDeciding(false); } };
   return html`<div class="sub-workbench swap-workbench"><section class="sub-roster" aria-label="入れ替える選手の一覧">
       <div class="sub-list-tabs"><span class="swap-hint">入れ替える2人をタップ <small>${pick.length}/2</small></span></div>
@@ -77,7 +77,7 @@ export function SwapPanel({ data, view, persons, ratings, canIntervene, onReserv
         <${SwapCard} title="A が移る" row=${A} person=${persons?.[A?.player.id]} rating=${ratings?.[A?.player.id]} from=${a} to=${b} roles=${roles} input=${input}/>
         <${SwapCard} title="B が移る" row=${B} person=${persons?.[B?.player.id]} rating=${ratings?.[B?.player.id]} from=${b} to=${a} roles=${roles} input=${input}/></div>
       <${Reservations} data=${data} input=${input} persons=${persons} onCancel=${onCancel} enabled=${canIntervene}/>
-      <p class="sub-help">持ち場（役割・担当範囲）はそのままで、立つ選手だけが入れ替わります。交代の人数・機会は使いません。次の中断で入れ替わり、新しい持ち場へ歩いて向かいます。能力は新しい持ち場での適性で変わります。</p></div>
+      </div>
   </div>
   <footer class="sub-reserve"><div role=${error ? 'alert' : 'status'}>${error ? html`<span class="error">${error}</span><br/>` : null}${reason || html`${A.player.no} ${A.player.name} ⇄ ${B.player.no} ${B.player.name}（次の中断で入れ替え・交代枠は使わない）`}</div>
     <button onClick=${() => { setPick([]); onBack(); }}>キャンセル</button>

@@ -202,7 +202,7 @@ try {
     await clickText('簡易で進める'); await clickText('次の1試合');
     if (version==='after') {
       await wait('!!document.querySelector(".result-overlay.result-world")'); await capture('world-title');
-      await clickText('演出をスキップ'); await wait('!document.querySelector(".result-world")');
+      await clickText('スキップ'); await wait('!document.querySelector(".result-world")');
     }
     await clickText('成績'); await wait('!!document.querySelector(".nat-over .nat-table")'); await capture('history'); await clickText('閉じる');
     await navigate(prefix+'/national.html?go=continue'); await wait('!!document.querySelector(".nat-home")');

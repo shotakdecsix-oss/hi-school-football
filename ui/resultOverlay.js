@@ -98,23 +98,23 @@ function ResultCardOverlay({cue, onDone, className=''}) {
   const [theme] = usePreference('theme', 'pop'), c = cue.card;
   const colors = [cue.color, '#ffffff', 'var(--rk-ink)'];
   const mark = {win:'○',draw:'△',lose:'●'}[cue.type], word = cue.special ? '優勝' : {win:'勝ち',draw:'引き分け',lose:cue.title === '敗退' ? '敗退' : '負け'}[cue.type];
-  return html`<div class=${`result-overlay result-carded result-${cue.type}${theme !== 'pop' ? ' rk-dark' : ''}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''}${cue.type === 'lose' && c.ko ? ' rk-out' : ''} ${className}`} role="status" aria-label="試合結果の演出（タップで閉じる）" style=${`--rc:${cue.color};--rc-on:${onAccent(cue.color)}`} onClick=${onDone}>
+  return html`<div class=${`result-overlay result-carded result-${cue.type}${theme !== 'pop' ? ' rk-dark' : ''}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''}${cue.type === 'lose' && c.ko ? ' rk-out' : ''} ${className}`} role="status" aria-label=${`試合結果 ${cue.title}（タップで閉じる）`} style=${`--rc:${cue.color};--rc-on:${onAccent(cue.color)}`} onClick=${onDone}>
     ${cue.type === 'win' ? html`<div class="result-confetti" aria-hidden="true">${CONFETTI.map(p => html`<i style=${`left:${p.x}%;animation-delay:${p.d}s;background:${colors[p.c]};transform:scale(${p.s})`}></i>`)}</div>` : null}
     <div class="rk-wrap"><div class="rk-card">
       <small class="rk-comp">${[cue.competition, c.stage].filter(Boolean).join(' ')}</small>
-      <div class="rk-head"><span class="rk-mark" aria-hidden="true">${mark}</span><strong>${cue.title}</strong><span class="rk-pill">${word}</span></div>
+      <div class="rk-head"><span class="rk-mark" aria-hidden="true">${mark}</span><strong>${cue.title}</strong></div>
       <div class="rk-board"><span class="rk-team"><${Emblem} emblem=${c.emblem} size=${32}/><b>${c.names[0]}</b></span>
         <span class="rk-score">${c.goals}${c.pkText ? html`<em>${c.pkText}</em>` : null}</span>
         <span class="rk-team rk-away"><b>${c.names[1]}</b><i style=${`background:${c.oppColor || 'transparent'}`} aria-hidden="true"></i></span></div>
       ${cue.sub ? html`<p>${cue.sub}</p>` : null}
-    </div><button class="result-close" onClick=${e=>{e.stopPropagation();onDone();}}>演出をスキップ</button></div></div>`;
+    </div><button class="result-close" onClick=${e=>{e.stopPropagation();onDone();}}>スキップ</button></div></div>`;
 }
 
 function PlainResultOverlay({cue, onDone, className='', children}) {
   useEffect(() => { const stop=cue.crowd?playCrowdSound():null,t = setTimeout(onDone, cue.type === 'draw' ? 2000 : cue.world ? 4500 : RESULT_MS); return () => {clearTimeout(t);stop?.();if(cue.crowd)playChampionJingle();}; }, [cue]);
   const colors = [cue.color, '#ffffff', '#ffdf65'];
-  return html`<div class=${`result-overlay result-${cue.type}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''} ${className}`} role="status" aria-label="試合結果の演出（タップで閉じる）" style=${`--rc:${cue.color}`} onClick=${onDone}>
+  return html`<div class=${`result-overlay result-${cue.type}${cue.special ? ' result-special' : ''}${cue.crowd?' result-national':''} ${className}`} role="status" aria-label=${`試合結果 ${cue.title}（タップで閉じる）`} style=${`--rc:${cue.color}`} onClick=${onDone}>
     ${cue.type === 'win' ? html`<div class="result-confetti" aria-hidden="true">${CONFETTI.map(p => html`<i style=${`left:${p.x}%;animation-delay:${p.d}s;background:${colors[p.c]};transform:scale(${p.s})`}></i>`)}</div>` : null}
     <div class="result-body">${children}<small>${cue.competition}</small><strong>${cue.title}</strong><span class="result-score">${cue.score}</span>${cue.sub ? html`<p>${cue.sub}</p>` : null}
-      <button class="result-close" onClick=${e=>{e.stopPropagation();onDone();}}>演出をスキップ</button></div></div>`;
+      <button class="result-close" onClick=${e=>{e.stopPropagation();onDone();}}>スキップ</button></div></div>`;
 }

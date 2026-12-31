@@ -77,12 +77,14 @@ function finishYear(s){
 // 2026-12-26（SHO 指示）: 特性の候補を練習の累計で選ぶようにしたため、年度替わり後の値を更新。新規開始は一致。種7で差は traits・習得の履歴・習得のお知らせだけ。
 // 2026-12-29 B299（SHO 指示）: 学校の格をリーグ・カップ五分五分に、全国選手権出場で大幅アップ。年度更新後の値だけ更新。新規開始は一致。
 // 3つの種とも、W_LEAGUE を 0.7・NATIONAL_BOOST を 0 に戻すと旧値と一致を確認。
+// 鍛錬期（保存版33。2026-12-30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion 32→33）だけ。
+// 3つの種とも、版を32に戻すと旧値と一致を確認。
 const EXPECTED={
   // 2026-12-27: 大会の結果で次の大会のシード（選手権2次予選は総体ベスト32）。年度更新後の値だけ更新。
   // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
-  7:['e1301e4ab2d90f66a1b2cd0d97d4de9598ec2fc9ff16bf7df376c59345efedf8','5859b478379ab40b58884e45e28af62370039bef7c3345260ad9fbc922ec2282'],
-  11:['aef70ecf245d64bc4c0ff5806ee17a30db56ad3ee93905b9cac3671cc0a4c4ab','73b517e5193ed31ff56e85ef8977c2f3df0c8ffd602b9e13fa29eb0841126eb7'],
-  100001:['d5df977d0867bae5866adc92474b847c8d0f460df189aa9f79184f211bebffd8','9fc8ac4bcba453155ee403cbde755a9970ad9e863a8993f7869368eeb57d2293']
+  7:['1a9b56462c1e01aa201c4de91dd14530befba75a80b2a84e2aa43d327de42e72','14ec1aaa60fc6dfe3881cdff7c5a7ccc5f6d54f3685344ae13a18d44ace3e4ce'],
+  11:['8b3dbdff5b1852e9e2dc6d8d47afdd26bbdf06bb9efaadb8bcce425f5ecb8b23','9bcfccfeb783e3e0a89ec35cd26729a5787048d57e3c0f9fa01cf97712924b01'],
+  100001:['66989cf2f2261d642fbf4e8d9b0a0219e672c66446e7f87d2b79820ebcdd7355','1905e6a80e44ba107c88665e7933d100a82839c90b4fa232ae1feff07ccd7cad']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -107,7 +109,7 @@ for(const pref of ['nowhere'])assert.equal(validStart({...start,pref}),false);
 await assert.rejects(loadPref('nowhere'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,32);
+assert.equal(SCHEMA_VERSION,33);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

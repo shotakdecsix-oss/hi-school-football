@@ -3,7 +3,8 @@
 // 観戦・ハイライト（live）: 主人公の決定的場面で止めて選ばせる（B29）。進めた試合が本物の試合で、結果（成果・採点・要求）は試合の終わりに確定する。
 // ハイライトは segment で、いまから次の決定的場面（無ければ終わり）までを別に先読みして見せ場を作る（同じ入力・同じ選択なので、本物の試合と同じ流れ）。
 // prepared には、試合中の変更（指示・選択）を足していく（最初から計算し直したときに同じ試合になるように）。
-import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
+import { createMatchRunner, runMatchMarks, choiceOutcomes } from '../sim/success/match.js';
+import { choiceRating } from '../sim/success/rating.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
@@ -46,22 +47,22 @@ self.onmessage = ({ data }) => {
         (until, stops, trail) => runner.advance(until, stops, trail)));
     } else if (data.type === 'choose') {
       if (!live) throw new Error('この試合では選べません');
-      addChange(runner.choose(data.choice));
+      value = runner.choose(data.choice); addChange(value);
       runner.session.preview = null; // 選択後は新しい展開を先読みする
-      value = true;
     } else if (data.type === 'push') {
       // 「指示」ボタン（B64）: 主人公の次の判断で止める。観戦の試合（live）だけ。止まっていれば false
       if (!live) throw new Error('この試合では指示できません');
       value = runner.push();
     } else if (data.type === 'order') {
       if (!live) throw new Error('この試合では指示できません');
-      addChange(runner.order(data.act, data.opts));
+      value = runner.order(data.act, data.opts); addChange(value);
       runner.session.preview = null;
-      value = true;
     } else if (data.type === 'eval') {
       // 止まっている間の候補の見込み（engine の choiceEval。状態は変えない）
       if (!live || !runner.held) throw new Error('決定的場面で止まっていません');
       value = (Array.isArray(data.cand) ? data.cand : [data.cand]).map((c) => runner.evalChoice(c)); // 常に配列で返す（候補が無ければ null）
+    } else if (data.type === 'segmentIndependent') {
+      value = segmentAhead(data.prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: data.play });
     } else if (data.type === 'segment') {
       value = segmentAhead(prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: live && runner.choiceOn });
     } else if (data.type === 'rest') {
@@ -79,6 +80,9 @@ self.onmessage = ({ data }) => {
       addChange(runner.session.input.changes.at(-1));
       if (live) value = { view: view(v), result: null };
       else { const m = runMatchMarks(prepared); value = { view: view(v), result: m.result, marks: m.marks, events: m.events }; }
+    } else if (data.type === 'choiceOutcome') {
+      const choices = choiceOutcomes(data.input ?? prepared.input, data.day ?? prepared.day), index = choices.findIndex((c) => c.t === data.t);
+      value = index < 0 ? null : { out: choices[index].out, delta: choiceRating(choices.slice(0, index + 1)) - choiceRating(choices.slice(0, index)) };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

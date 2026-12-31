@@ -12,6 +12,7 @@ import {careRecovery,supportGain} from './managerPerks.js';
 import {isCampDay,recordCampDay,CAMP_GAIN,CAMP_LOAD} from './clubActivities.js';
 import {moodTrainingFactor,moodMatchFactor,moodAffectsAbility,reviewPlayerMood,fmgrBoostOf,teamMoodBoostOf} from './playerMood.js';
 import {focusKeys} from './trainingFocus.js';
+import {activeSeasonFocus,seasonFocusKeys,finishSeasonTraining,validSeasonTraining,SEASON_GAIN} from './trainingSeason.js';
 import {formFactor,nextForm} from './condition.js';
 import {groundGrowth} from './finance.js';
 import {equipProfile,equipBonusFor} from './equipment.js';
@@ -200,6 +201,7 @@ export function processTrainingDay(state,day) {
       :null};
   });
   const restIds=new Set(individualRestPlayers(state,entry,day).map(p=>p.id));
+  const seasonKeys=new Set(seasonFocusKeys(activeSeasonFocus(state,day)?.focus));
   const participants=[],cohIds=[];
   for(const part of parts)t.weekLog[part.menu]=(t.weekLog[part.menu]||0)+.5;
   for (const p of ownPlayers(state)) {
@@ -229,7 +231,7 @@ export function processTrainingDay(state,day) {
           const normalShare=pi===conversionSession ? .75 : 1;
           return sum+(specific+foundation+extra+individual)*INTENSITIES[e.intensity].gain/2*(typeof multiplier==='number'?multiplier:multiplier[k])*normalShare;
         },0);
-        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground*(entry.camp?CAMP_GAIN:1)*supportGain(state));
+        progress.points[k]+=Math.round(weight*100*quality*work*timing*room*(p.play.development?1.65:1)*ground*(entry.camp?CAMP_GAIN:1)*supportGain(state)*(seasonKeys.has(k)?SEASON_GAIN:1));
       }
       const load=parts.reduce((sum,e)=>sum+(e.menu==='rest'?-REST_RECOVERY:Math.round(MENUS[e.menu].load*INTENSITIES[e.intensity].load*2)-4)/2,0);
       cond.fatigue=clamp(cond.fatigue+(entry.camp?Math.round(load*CAMP_LOAD):load),0,100);
@@ -247,6 +249,7 @@ export function processTrainingDay(state,day) {
   const loggedDays=Object.values(t.weekLog).reduce((sum,n)=>sum+n,0);
   // 旧セーブは途中の7日集計を一度締め、以降は月曜日に締める。
   if (calendar(state.clock.day).weekday===1 || loggedDays>=7) growWeek(state);
+  finishSeasonTraining(state,day);
 }
 function growWeek(state) {
   const t=state.club.training, changes=[],breakthroughs=[];
@@ -392,6 +395,7 @@ export function markGrowthRead(state) {
 }
 export function validateTraining(state) {
   const t=state.club.training, integer=n=>Number.isSafeInteger(n)&&n>=0;
+  if(!validSeasonTraining(state))return false;
   const valid=e=>validPlan(e)&&validEntry(e.pm);
   if(!validRestThreshold(t.restThreshold))return false;
   if(t.bulk!==undefined&&!validBulk(t.bulk))return false;

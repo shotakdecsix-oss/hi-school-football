@@ -10,6 +10,7 @@ import {addGenerationNotice} from './generation.js';
 import {applyMoodAction,playerMood,motivationGain,instructionReason} from './playerMood.js';
 import {isBirthday} from './birthdays.js';
 import {startConversion} from './conversion.js';
+import {activeSeasonFocus,seasonFocusKeys} from './trainingSeason.js';
 
 export const CAMP_DAYS=3;
 // 合宿の効き（B105）。戻すとき: CAMP_BREAK_MIN=2・CAMP_GAIN=1・CAMP_LOAD=1。
@@ -100,12 +101,20 @@ export function recordCampDay(state,day,participants) {
   const ranked=ownPlayers(state).filter(p=>isActivePlayer(p)&&camp.attendance[p.id]===CAMP_DAYS).map(p=>({
     p,roll:randomInt(seed,PURPOSE.camp,p.id,camp.start,0,9999)
   })).sort((x,y)=>x.roll-y.roll||x.p.id.localeCompare(y.p.id));
-  const players=[],gains={};
+  const players=[],gains={},focused=new Set(seasonFocusKeys(activeSeasonFocus(state,day)?.focus));
   for(const {p} of ranked){
     if(players.length>=count)break;
-    const keys=roleAbilityKeys(primaryPosition(p)).map(key=>AB[key]).map(k=>({k,room:abilityCeiling(p,k)-p.play.ab[k]}))
+    const keeper=primaryPosition(p)==='GK',role=roleAbilityKeys(primaryPosition(p)).map(key=>AB[key]);
+    const keeperFields=new Set(['PAS','LNG','TRP','DEC','VIS','POS','ANT','CMP','CON','WRK','AGG','LDR'].map(key=>AB[key]));
+    const keys=role.map(k=>({k,room:abilityCeiling(p,k)-p.play.ab[k]}))
       .filter(x=>x.room>=6).sort((x,y)=>y.room-x.room||x.k-y.k).slice(0,3);
     if(keys.length<2)continue;
+    if(focused.size&&!keys.some(({k})=>focused.has(k))){
+      const extra=[...focused].filter(k=>keeper?k>=AB.SPD||keeperFields.has(k):k<AB.GKR)
+        .map(k=>({k,room:abilityCeiling(p,k)-p.play.ab[k]}))
+        .filter(x=>x.room>=6).sort((x,y)=>y.room-x.room||x.k-y.k)[0];
+      if(extra)keys.push(extra);
+    }
     gains[p.id]=keys.map(({k,room})=>{
       const gain=Math.min(room,randomInt(seed,PURPOSE.breakthroughGain,p.id,camp.start*32+k,12,22));
       p.play.ab[k]+=gain;

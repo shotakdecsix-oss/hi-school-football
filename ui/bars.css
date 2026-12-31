@@ -74,6 +74,7 @@ html.theme-dark { --nav-bg: var(--bg-nav); --nav-ink: var(--text-sub); --nav-on-
 :is(#_, .match-tabs) button { border-radius:var(--bar-btn-radius); }
 .match-side .match-tabs button { flex:1 1 auto; padding-inline:4px; }
 .stats-dialog .dialog-heading .match-tabs { margin-left:auto; }
+.stats-dialog .dialog-heading .match-tabs{flex:0 0 auto;min-width:max-content}.stats-dialog .dialog-heading .match-tabs button{flex:0 0 auto;padding-inline:8px}
 @media (max-height:520px) { .stats-dialog .match-tabs button { min-height:30px; padding:2px 8px; font-size:var(--font-small); } }
 /* 左ナビ（順3。4モード共通）。形も色もここだけ。 */
 :is(#_, .bar-nav) { box-sizing:border-box; width:var(--nav-w); display:flex; flex-direction:column; align-items:center; gap:var(--bar-gap); margin:0; padding:var(--bar-gap) 0; border-radius:0; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }

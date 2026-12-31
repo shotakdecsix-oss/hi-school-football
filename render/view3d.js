@@ -1258,7 +1258,7 @@ export function createView3D(canvas, opt = {}) {
     for (let i = 0; i < 22; i++) pl[i].root.visible = !(cfg.id === 'player' && i === st.focus) && !gone(pl[i]); // 一人称では自分の体を消す・退場者（エンジンが場外の隅へ置く）は描かない
     nmt.update(pl, holder, ball.position, st.h);
     swt.update(dt, cur.sta, (i) => pl[i].head.getWorldPosition(hv), (i) => !pl[i].root.visible, (i) => pl[i].h);
-    if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6); // 吹き出し
+    if (!rp) bub.update(cur.t, dt, (i) => pl[i], 2.6, st.celId >= 11 ? 0.4 : 1); // 吹き出し（寄りの演出では画面を覆うので小さく）
     if (st.cheer > 0) { st.cheer -= Math.min(dt, 0.1); if (venue.cheer) venue.cheer(clamp(st.cheer / 1.5, 0, 1), performance.now() / 1000); if (st.cheer <= 0 && venue.cheer) venue.cheer(0, 0); }
     if (sky) sky.update(Math.min(dt, 0.1), cam.position, st.Lk, wfx.wind);
     wfx.update(Math.min(dt, 0.1), cam.position, st.Lk, { x: st.bx, y: st.bh, z: st.bz });
@@ -1368,6 +1368,7 @@ export function createView3D(canvas, opt = {}) {
     setCamera(id) { if (CAMERAS.some((c) => c.id === id) && id !== st.cam) { st.cl = null; st.cam = id; resetUser(); st.snap = true; } },
     getCamera: () => st.cam,
     headYaw: (i) => pl[i].hy, // 確認用
+    closeupInfo: () => ({ on: st.closeup, live: !!st.cl, rp: !!st.rp, celId: st.celId || 0, rate: +st.rate.toFixed(2), cam: st.cam, p: st.P.toArray().map((v) => +v.toFixed(1)), t: st.curT }), // 確認用
     motionInfo: (i) => { // 描画試験用。hb・cb: 頭の中心・胸の前と描画の球の中心の距離（m）
       if (i < 0) return { x: ref.px, z: ref.pz, h: ref.h, mc: { clip: ref.mcClip || null, x: ref.px, z: ref.pz, h: ref.h } }; // 審判
       const p = pl[i]; p.root.updateWorldMatrix(true, true);

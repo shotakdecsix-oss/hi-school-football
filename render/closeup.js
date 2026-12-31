@@ -23,7 +23,7 @@ export function rearShot(f, ball, a, aspect, HL, HW) {
   const k = wide(aspect);
   return {
     id: 11, fov: 42,
-    px: clamp(f.x - f.ux * 4.4 * k + f.nx * 2.4 * k, -HL - 4, HL + 4), py: 2.1 + 0.8 * k, pz: clamp(f.z - f.uz * 4.4 * k + f.nz * 2.4 * k, -HW - 3, HW + 3), // 手前の選手の上から見る
+    px: clamp(f.x - f.ux * 4.4 * k + f.nx * 2.4 * k, -HL - 4, HL + 4), py: 2.1 + 0.8 * k + (f.up ? 2 : 0), pz: clamp(f.z - f.uz * 4.4 * k + f.nz * 2.4 * k, -HW - 3, HW + 3), // 手前の選手の上から見る
     lx: f.x + (ball.x - f.x) * a, ly: 0.9, lz: f.z + (ball.z - f.z) * a,
   };
 }
@@ -38,6 +38,9 @@ export function clearSide(f, others) {
     return n;
   };
   if (blocked(-1) < blocked(1)) { f.nx = -f.nx; f.nz = -f.nz; }
+  // それでも斜め後ろの視線に人がいるとき（混戦）は、後ろからの寄りを高くして頭越しに見る
+  const cx = -f.ux * 4.4 + f.nx * 2.4, cz = -f.uz * 4.4 + f.nz * 2.4, L = Math.hypot(cx, cz);
+  f.up = others.some((o) => { const dx = o.x - f.x, dz = o.z - f.z, along = (dx * cx + dz * cz) / L; return along > 0.6 && along < L + 1 && Math.abs(dx * cz - dz * cx) / L < 1.6; });
   return f;
 }
 export function sideShot(f, me, ball, aspect, HL, HW) {

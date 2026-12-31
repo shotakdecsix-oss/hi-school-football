@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モーションキャプチャ試作（左=現状／右=素材）</title>
+<style>
+  body { margin: 0; background: #0a1a13; color: #e6edf3; font: 13px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  #out { width: 100%; max-width: 1080px; display: block; margin: 0 auto; }
+  #gl { position: fixed; left: -2000px; top: 0; width: 540px; height: 540px; }
+  p { max-width: 1080px; margin: 8px auto; padding: 0 8px; }
+</style>
+</head>
+<body>
+<canvas id="out" width="1080" height="600"></canvas>
+<canvas id="gl"></canvas>
+<p>試作（本番の画面は変えていない）。出典: CMU Graphics Lab Motion Capture Database, <a href="http://mocap.cs.cmu.edu/" style="color:#8ab4f8">mocap.cs.cmu.edu</a>（データは NSF EIA-0196217 の助成で作成）。?q=2 で画質。</p>
+<script type="module">
+import CLIP from '../render/mocapclips.js';
+import * as T from '../render/vendor/three.min.js';
+import { lookOf, DIM } from '../render/looks.js';
+
+// 本番の view3d.js をそのまま読み、内部の人形と runPose を取り出す（ファイルは変えない。取り込み時に1行足すだけ）
+const src = await (await fetch('../render/view3d.js')).text();
+const mark = '  return {\n    update, resize,';
+if (!src.includes(mark)) throw new Error('view3d.js の形が変わった');
+const patched = src
+  .replace(mark, '  opt.expose?.({ pl, ref, runPose, feet, dress, scene, renderer, cam, ball, ballBlob, BR });\n' + mark)
+  .replace(/(from\s+|import\s*\(\s*)'(\.{1,2}\/[^']+)'/g, (m, a, rel) => `${a}'${new URL(rel, new URL('../render/view3d.js', location.href)).href}'`);
+const { createView3D } = await import(URL.createObjectURL(new Blob([patched], { type: 'text/javascript' })));
+
+const Q = +(new URLSearchParams(location.search).get('q') ?? 2), S = 540;
+const gl = document.getElementById('gl'), out = document.getElementById('out').getContext('2d');
+let X = null;
+createView3D(gl, { mocap: false, quality: Q, venue: 'turf', sky: { time: 'day', weather: 'clear' }, expose: (x) => { X = x; } });
+const { pl, ref, runPose, feet, scene, renderer, ball, ballBlob, BR } = X;
+renderer.setPixelRatio(1); renderer.setSize(S, S, false);
+const cam = new T.PerspectiveCamera(30, 1, 0.1, 500);
+const look = lookOf(12345, 177, 68, 9);
+const A = pl[9], B = pl[10]; // A=現状・B=素材
+for (const p of [A, B]) X.dress(p, look);
+for (const p of pl) p.root.visible = false;
+ref.root.visible = false;
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// ---- 素材の姿勢 ----
+const quat = new T.Group().quaternion.clone(), qa = quat.clone(), v3 = new T.Vector3();
+function sample(frames, f) {
+  const i = clamp(Math.floor(f), 0, frames.length - 2), u = clamp(f - i, 0, 1);
+  return { a: frames[i], b: frames[i + 1], u };
+}
+function applyMocap(p, s) {
+  const { a, b, u } = s, num = (k) => a[k] + (b[k] - a[k]) * u;
+  const rq = (obj, k) => { qa.set(b[k], b[k + 1], b[k + 2], b[k + 3]); obj.quaternion.set(a[k], a[k + 1], a[k + 2], a[k + 3]).slerp(qa, u); };
+  p.body.rotation.set(0, 0, 0); p.body.position.set(0, num(1) * p.body.scale.y, 0);
+  p.pelvis.position.set(0, DIM.hip, 0); rq(p.pelvis, 3);
+  p.chest.position.copy(v3.set(0, DIM.waist, 0).applyQuaternion(p.pelvis.quaternion)).add(p.pelvis.position);
+  rq(p.chest, 7); rq(p.head, 11); rq(p.legL, 15); rq(p.legR, 19);
+  p.kneeL.rotation.set(0, 0, -num(23)); p.kneeR.rotation.set(0, 0, -num(24));
+  rq(p.footL, 25); rq(p.footR, 29); rq(p.armL, 33); rq(p.armR, 37);
+  p.elbL.rotation.set(0, 0, num(41)); p.elbR.rotation.set(0, 0, num(42));
+}
+// ---- 現状の動き（view3d.js の draw と同じ順: 向き → runPose → 足の接地） ----
+function stepCurrent(p, t, dt, path, face) { // face: 体の向きを決め打ち（蹴る瞬間の前後は球を蹴る向き。試合でもエンジンの向きはシュートの方向）
+  const h = 0.02, a = path(t - h), b = path(t + h), c = path(t);
+  const vx = (b[0] - a[0]) / (2 * h), vz = (b[1] - a[1]) / (2 * h), spd = Math.hypot(vx, vz);
+  p.x = c[0]; p.z = c[1]; p.spd = spd;
+  if (face !== undefined || spd > 0.6) p.h += wrap((face ?? Math.atan2(vz, vx)) - p.h) * (1 - Math.exp(-Math.min(8, dt * 14)));
+  p.root.position.set(c[0], 0, c[1]); p.root.rotation.y = -p.h;
+  runPose(p, spd, dt, 1, false, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h), dt, t);
+  feet.update(p, { vx, vz, speed: spd, time: t, radius: BR });
+}
+function resetCurrent(p) { feet.reset(p); Object.assign(p, { ph: 0, sv: 0, ac: 0, lean: 0, h: 0, om: 0, kick: 0, touch: 0, pose: null, idle: 0, stepMoving: undefined, stepX: undefined }); }
+
+// ---- 場面 ----
+const run = CLIP.run, kick = CLIP.kick, tc = kick.contact;
+// 走り: 進んだ距離からコマを選ぶ（素材の足が滑らないように、時間ではなく距離で送る）
+function runFrame(D) {
+  const F = run.frames, N = F.length - 1, d = ((D % run.cycle) + run.cycle) % run.cycle;
+  let i = 0; while (i < N - 1 && F[i + 1][0] <= d) i++;
+  return sample(F, i + clamp((d - F[i][0]) / (F[i + 1][0] - F[i][0]), 0, 1));
+}
+// キック: 球を (0, 0) に置き、素材のつま先が触れる位置に素材の移動を合わせる。現状の側も同じ移動をさせる
+const WX = -16; // ハーフウェーライン（白く太い）を避けた場所
+const off = [kick.toe[0] + BR + 0.03 - WX, kick.toe[2]];
+const kRoot = (t) => { const s = sample(kick.frames, t * kick.fps); return [s.a[0] + (s.b[0] - s.a[0]) * s.u - off[0], s.a[2] + (s.b[2] - s.a[2]) * s.u - off[1]]; };
+const kPath = (t) => { // 素材の範囲の外は端の速さでまっすぐ
+  const end = (kick.frames.length - 1) / kick.fps;
+  if (t >= 0 && t <= end) return kRoot(t);
+  const e = t < 0 ? 0 : end, a = kRoot(Math.max(0, e - 0.1)), b = kRoot(Math.min(end, e + 0.1)), c = kRoot(e);
+  return [c[0] + (b[0] - a[0]) / 0.1 * (t - e), c[1] + (b[1] - a[1]) / 0.1 * (t - e)];
+};
+const ballAt = (t) => { const d = t - tc; if (d <= 0) return [WX, BR, 0]; return [WX + 19 * d, BR + Math.max(0, 3.2 * d - 4.9 * d * d), 0]; };
+
+const V = run.speed; // 素材の走りの速さそのまま
+const SEG = {
+  runSide: { title: `走り（横から）秒速${V.toFixed(0)}m`, dur: 2.5, speed: V, view: 'side' },
+  runDiag: { title: `走り（斜め前から）秒速${V.toFixed(0)}m`, dur: 2.5, speed: V, view: 'diag' },
+  runFast: { title: '全力走（横から）秒速6m', dur: 2, speed: 6, view: 'side' },
+  kickSide: { title: 'シュート（横から）', dur: 1.6, kick: true, view: 'side' },
+  kickSideSlow: { title: 'シュート（横から）0.3倍速', from: 0.45, dur: 0.95, rate: 0.3, kick: true, view: 'side' },
+  kickDiag: { title: 'シュート（斜め前から）0.3倍速', from: 0.45, dur: 0.95, rate: 0.3, kick: true, view: 'diag' },
+};
+let state = null;
+function place(view, x, z, isKick) {
+  const tx = isKick ? WX + clamp((x - WX) * 0.4 - 0.1, -1.1, 0.5) : x, tz = isKick ? z * 0.3 : z;
+  if (view === 'side') cam.position.set(tx, 1.15, tz + (isKick ? 6.6 : 5.4));
+  else cam.position.set(tx + (isKick ? 4.6 : 4.0), 1.7, tz + (isKick ? 4.6 : 4.0));
+  cam.lookAt(tx, 0.98, tz);
+}
+function renderSide(p, other, x) {
+  p.root.visible = true; other.root.visible = false;
+  renderer.render(scene, cam);
+  out.drawImage(gl, x, 60, S, S);
+}
+// name の場面の時刻 t（場面の中の試合秒）を描く。順に呼ぶ（現状の動きは前のコマからの続き）
+function render(name, t) {
+  const s = SEG[name];
+  if (!state || state.name !== name || t < state.t) {
+    state = { name, t: -1 };
+    resetCurrent(A);
+    if (s.kick) A.h = Math.atan2(kPath(-0.9)[1] - kPath(-1)[1], kPath(-0.9)[0] - kPath(-1)[0]);
+  }
+  const path = s.kick ? kPath : (u) => [s.speed * u - 20, 0];
+  while (state.t < t - 1e-9) {
+    const dt = Math.min(1 / 60, t - state.t), u = state.t + dt;
+    if (s.kick && state.t < tc - 0.25 && u >= tc - 0.25) { // 本番と同じ: 約0.25秒前に蹴りを知る
+      A.kick = 1; A.kickS = 1.25; A.loft = 0; A.kickR = 1;
+      A.strike = { time: tc, bx: WX, bz: 0, bh: 0, right: true, short: false, dx: 1, dz: 0, hi: 0, side: 0 };
+    }
+    stepCurrent(A, u, dt, path, s.kick && u > tc - 0.25 ? 0 : undefined); state.t = u;
+  }
+  const [x, z] = path(t);
+  B.root.position.set(x, 0, z); B.root.rotation.y = 0;
+  applyMocap(B, s.kick ? sample(kick.frames, t * kick.fps) : runFrame(s.speed * t));
+  const b = s.kick ? ballAt(t) : null;
+  ball.visible = ballBlob.visible = !!b;
+  if (b) { ball.position.set(...b); ballBlob.position.set(b[0], 0.035, b[2]); }
+  place(s.view, x, z, s.kick);
+  renderSide(A, B, 0); renderSide(B, A, S);
+  out.fillStyle = '#0a1a13'; out.fillRect(0, 0, 1080, 60); out.fillRect(S - 2, 0, 4, 600);
+  out.textAlign = 'center'; out.textBaseline = 'middle';
+  out.fillStyle = '#ffffff'; out.font = 'bold 28px sans-serif';
+  out.fillText('現状', S / 2, 40); out.fillText('素材（モーションキャプチャ）', S * 1.5, 40);
+  out.fillStyle = '#9fd3b4'; out.font = '18px sans-serif'; out.fillText(s.title, S, 14);
+  out.textAlign = 'right'; out.fillStyle = 'rgba(255,255,255,0.7)'; out.font = '13px sans-serif'; out.fillText('motion: mocap.cs.cmu.edu', 1072, 590);
+}
+window.proto = { render, SEG, X, A, B, cam };
+
+if (!navigator.webdriver) { // ブラウザで開いたときは順に再生する
+  const keys = Object.keys(SEG); let k = 0, t0 = performance.now();
+  const loop = (now) => {
+    const s = SEG[keys[k]], e = (now - t0) / 1000 * (s.rate || 1);
+    if (e >= s.dur) { k = (k + 1) % keys.length; t0 = now; state = null; } else render(keys[k], (s.from || 0) + e);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

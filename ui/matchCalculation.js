@@ -15,7 +15,7 @@ async function advanceChecked(view, until, stops, advance, check) {
     const next = Math.min(until, (Math.floor(view.frame.t / AUTO_CHECK_TICKS) + 1) * AUTO_CHECK_TICKS);
     const half = view.frame.half;
     view = await advance({until:next,stops});
-    if (view.finished || view.choice || view.frame.t >= until || view.stopped && stops[view.stopped] || view.frame.half !== half && Object.keys(stops).length) return view;
+    if (view.finished || view.choice || view.defense || view.frame.t >= until || view.stopped && stops[view.stopped] || view.frame.half !== half && Object.keys(stops).length) return view;
   }
 }
 
@@ -27,7 +27,7 @@ export async function calculateToMinute(view, rules, minute, advance, check = nu
     if (target <= view.frame.t) break;
     if (target <= view.frame.pend) return advanceChecked(view, target, {}, advance, check);
     const next = await advanceChecked(view, Infinity, periodStops, advance, check);
-    if(next.choice)return next;
+    if(next.choice||next.defense)return next; // 決定的場面（攻撃・サクセスの守備）は同じ区間で止まる。画面で選んでから続ける
     if (next.frame.half === view.frame.half && !next.finished) throw new Error('試合の区間を進められませんでした');
     view = next;
   }

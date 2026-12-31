@@ -109,7 +109,7 @@ export function MatchSummary({state,record,colors,onClose,onNextIdea,nextBlocked
   const names = [schoolDisplayName(state, record.home), schoolDisplayName(state, record.away)];
   const engineNames = record.away===state.ownSchool ? [names[1], names[0]] : names;
   return html`<dialog ref=${dialog} class="match-summary soft-ui" aria-label="試合サマリ" onCancel=${onClose}>
-    <div class="dialog-heading"><h2><${LineIcon} name="report"/> 試合サマリ</h2><button onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
+    <div class="dialog-heading"><h2><${LineIcon} name="report"/> 試合サマリ</h2><${ScreenHelp} topic="試合後データ"/><button onClick=${onClose}>閉じる</button></div><${LabelHelpLink}/>
     <p>${dateLabel(record.day)} · ${competitionTitle(state.comps[record.comp].name)}</p>
     <h3 class="fixture-score soft-card"><${ResultMark} outcome=${outcome}/> <${NamedScore} names=${engineNames} score=${score} colors=${colors} emblem=${ownEmblem}/></h3>
     ${penalties?html`<p>PK ${penalties.join(' – ')}</p>`:null}

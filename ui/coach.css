@@ -1113,4 +1113,4 @@ button,select {font-size:var(--font-caption);}
 .trait-outlook p,.trait-outlook small {font-size:var(--font-caption);}
 
 .outcome-band {display:flex; width:100%; gap:2px; font-size:11px; text-align:center;}
-.outcome-band span {min-width:0; background:var(--ui-surface,#e5ebe6); border:1px solid currentColor; white-space:nowrap;}
+.outcome-band span {min-width:0; background:#e5ebe6; color:#14251c; border:1px solid #51665a; white-space:nowrap;}

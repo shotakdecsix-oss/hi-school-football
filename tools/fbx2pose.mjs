@@ -63,6 +63,9 @@ if (all > 0) {
 // [名前, 素材の番号, 開始コマ, 終了コマ, 前とする向き（'toe'=そのコマの右のつま先の速さ、'hip'=そのコマの腰の向き）, その向きを決めるコマ]
 export const CLIPS = [
   ['kick', '09', 106, 196, 'toe', 136],   // 強い蹴り（接触 = コマ 136）
+  ['pass', '08', 53, 128, 'toe', 83],     // インサイドキック（接触 = コマ 83）
+  ['pkA', '10', 364, 440, 'toe', 394],    // PK の踏み込みと蹴り（接触 = コマ 394）
+  ['pkB', '11', 264, 340, 'toe', 294],    // PK の踏み込みと蹴り（接触 = コマ 294）
   ['celebKnee', '12', 0, 200, 'hip', 100], // 膝をついて喜ぶ
   ['celebBoth', '13', 0, 200, 'hip', 100], // 両手を上げる
   ['celebJump', '14', 0, 188, 'hip', 78],  // 跳んで喜ぶ
@@ -86,7 +89,8 @@ if (all < 0) {
     const b = cache[id] ||= loadFbx(`${dir}/${files().find((f) => f.startsWith(id))}`);
     const d = how === 'toe' ? v.sub(b.frames[at0 + 3].pos.RightToeBase, b.frames[at0 - 3].pos.RightToeBase) : q.rot(b.frames[at0].rot.Hips, [0, 0, 1]);
     const c = build(b, from, to, v.norm([d[0], 0, d[2]]));
-    if (name === 'kick') c.poses = c.poses.map((o) => squareUp(o, 0.65));
+    const sq = { kick: 0.65, pass: 0.5, pkA: 0.65, pkB: 0.65 }[name];
+    if (sq) c.poses = c.poses.map((o) => squareUp(o, sq));
     out[name] = flatFrames(c).map((f, i) => [f[0] - c.root[0][0], f[1], f[2] - c.root[0][2], ...f.slice(3)].map((x) => +x.toFixed(3))).filter((_, i) => i % 2 === 0); // 30fps（間は読むときに補間）
     console.log(name, out[name].length);
   }

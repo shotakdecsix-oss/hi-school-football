@@ -131,6 +131,7 @@ dialog:has(.new-game-setup)>[role=status]:empty {display:none;}
 .new-game-setup .save-slot {min-height:34px;background:var(--surface-control);}
 .new-game-setup .save-slot:has(:checked) {background:var(--surface-hover);}
 .new-game-setup>button {grid-column:2;justify-self:stretch;}
+@media (max-height:430px) {.new-game-setup fieldset:first-of-type {gap:2px;}.new-game-setup fieldset:first-of-type label {gap:1px;}.new-game-setup .school-strength-note {line-height:1.25;}}
 dialog::backdrop { background: #0009; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; }
 .dialog-heading h2 { margin: 0; }

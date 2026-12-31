@@ -53,7 +53,8 @@ try{
       await go('/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await button('このクラブに入団する');await click('.sx-focus-cards button');
       await button('キャンプ');
       for(let week=0;week<3;week++){await click('.sx-training-scenes button');await button(week===2?'練習して練習試合へ':'今週を練習する');if(week<2)await button('次の週へ');}
-      await button('全体観戦');
+      await button('フル');
+      await button('試合開始');
     }else{
       await go('/pro.html?go=new');await button('卒業生なし');await click('.pro-club');await button('▶ 始める');await button('試合を観戦');
     }

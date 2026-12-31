@@ -232,6 +232,7 @@ await import('./b23NationalMatch.js');
 await import('./successNational.js');
 await import('./successDebugNt.js');
 await import('./successChoice.js');
+await import('./successPlayFix.js');
 await import('./successAlumni.js');
 await import('./proNews.js');
 await import('./successFeel.js');

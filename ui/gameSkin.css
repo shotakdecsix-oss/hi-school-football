@@ -262,7 +262,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .player-card-type {font-size:10px;color:var(--game-muted)}
 @media(orientation:portrait) {
   .sx .sx-two {grid-template-rows:none;grid-auto-rows:auto;overflow:auto;align-content:start}
-  .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:0}
+  .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:auto}
   .sx .sx-focus-cards button {min-height:80px}
   .pro-roster,.pro-roster tbody,.pro-roster tr,.pro-roster td {display:block}
   .pro-roster thead {display:none}
@@ -601,3 +601,36 @@ dialog .coach-help-body {color:var(--game-ink)}
   right:calc(6px + min(var(--safe-right,0px), 14px));bottom:calc(4px + min(var(--safe-bottom,0px), 11px));
 }
 .match-screen.pitch-max .pitch-controls:not(.in-menu) {bottom:calc(60px + min(var(--safe-bottom,0px), 11px))}
+
+/* 試合画面の縦向き（SHO 2026-12-31）。横向きは変えない。確認: tools/portraitMatch.mjs */
+@media (orientation:portrait) {
+  /* 縮小表示は4段1列（得点・ピッチ・実況・ボタン）。サクセス・J・代表も高校と同じ並び */
+  .match-screen.sx-match {grid-template:auto minmax(0,1fr) minmax(0,.65fr) auto / minmax(0,1fr)}
+  .sx-match .match-side {grid-column:1;grid-row:3;margin-inline:6px}
+  .match-screen .match-bottom {grid-row:4}
+  .sx-match .match-bottom {flex-wrap:wrap;justify-content:center;padding-bottom:calc(4px + var(--safe-bottom,0px))}
+  .sx-match .match-bottom>div {flex-basis:100%}
+  .sx-match .match-score {flex-wrap:wrap;justify-content:center;padding-block:6px}
+  .sx-match .match-score .named-score {flex:0 0 100%;order:-1}
+  .sx-match .named-score .score-school {flex:1 1 0;max-width:none;white-space:normal;overflow-wrap:anywhere}
+  .sx-match .named-score .score-school:first-child {text-align:right}
+  .sx-match .named-score .score-school:last-child {text-align:left}
+  .sx-match .match-score .match-title {max-width:50%}
+  /* 警告・怪我は1行にして横に送り、実況の欄を縮めない */
+  .match-side .match-cards {display:flex;flex:none;gap:10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+  .match-side .match-cards span {display:block;flex:none}
+  /* 表示の操作は1段。決定的場面の選択中は隠す */
+  .match-screen .pitch-controls:not(.in-menu) {flex-wrap:nowrap;white-space:nowrap}
+  .match-screen:has(.sx-choice) .pitch-controls:not(.in-menu) {display:none}
+  /* PK の○×は得点の札の下 */
+  .match-screen.pitch-max .pk-board {top:calc(84px + var(--safe-top,0px))}
+  .match-screen.pitch-max:has(.pk-board) .match-story {display:none}
+  /* 最大表示で実況・スタッツを開いたとき: 全幅。下の帯は中身の高さ＋下の安全領域 */
+  .match-screen.pitch-max.side-open {grid-template:minmax(0,1fr) auto / minmax(0,1fr);gap:0}
+  .match-screen.pitch-max.side-open .match-pitch-stage {position:absolute}
+  .match-screen.pitch-max.side-open .match-side,
+  .match-screen.pitch-max.side-open.stats-open .match-side {position:relative;inset:auto;grid-column:1;grid-row:1;width:auto;margin:0;border-width:0 0 1px}
+  .match-screen.pitch-max.side-open:not(.substitution-open) .match-bottom {position:relative;inset:auto;grid-column:1;grid-row:2;height:auto;flex-wrap:wrap;justify-content:center;padding-bottom:calc(4px + var(--safe-bottom,0px))}
+  .match-screen.pitch-max.side-open .match-bottom>div {flex-basis:100%}
+  .match-screen.pitch-max.side-open.substitution-open .match-side {grid-row:1 / -1}
+}

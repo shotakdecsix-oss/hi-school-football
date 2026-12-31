@@ -7,7 +7,7 @@ import { createMatchRunner, runMatchMarks } from '../sim/success/match.js';
 import { segmentAhead } from './successHighlight.js';
 
 let prepared, runner, live = false;
-const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, posts: v.posts, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, stopped:v.stopped });
+const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, shots: v.shots, posts: v.posts, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, defense: v.defense ?? null, stopped:v.stopped });
 const addChange = (change) => { prepared = { ...prepared, input: { ...prepared.input, changes: [...prepared.input.changes, change] } }; };
 const full = () => { const first = createMatchRunner(prepared); first.advance(); return first.result(); };
 // 観戦の試合を、以後は止めずに（おまかせで）進める。止まっていれば、その場面はおまかせ
@@ -32,7 +32,13 @@ self.onmessage = ({ data }) => {
     } else if (data.type === 'live') {
       prepared = data.prepared; live = true;
       runner = createMatchRunner(prepared, { choice: true });
+      runner.setChoiceOn(data.play !== false);
       value = view(runner.advance(0));
+    } else if (data.type === 'play') {
+      // 観戦の途中で「見る／プレーする」を切り替える
+      if (!live) throw new Error('この試合では切り替えできません');
+      runner.setChoiceOn(data.on);
+      value = true;
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, data.stops||{}, data.trail));
     } else if (data.type === 'watch') {
@@ -47,12 +53,17 @@ self.onmessage = ({ data }) => {
       // 「指示」ボタン（B64）: 主人公の次の判断で止める。観戦の試合（live）だけ。止まっていれば false
       if (!live) throw new Error('この試合では指示できません');
       value = runner.push();
+    } else if (data.type === 'order') {
+      if (!live) throw new Error('この試合では指示できません');
+      addChange(runner.order(data.act, data.opts));
+      runner.session.preview = null;
+      value = true;
     } else if (data.type === 'eval') {
       // 止まっている間の候補の見込み（engine の choiceEval。状態は変えない）
       if (!live || !runner.held) throw new Error('決定的場面で止まっていません');
       value = (Array.isArray(data.cand) ? data.cand : [data.cand]).map((c) => runner.evalChoice(c)); // 常に配列で返す（候補が無ければ null）
     } else if (data.type === 'segment') {
-      value = segmentAhead(prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: live });
+      value = segmentAhead(prepared, { from: data.from, chosen: data.chosen, scene: data.scene, choice: live && runner.choiceOn });
     } else if (data.type === 'rest') {
       // 観戦の途中でスキップ: 以後はおまかせで、観戦中の試合を最後まで進めて結果を確定する
       autoRest();

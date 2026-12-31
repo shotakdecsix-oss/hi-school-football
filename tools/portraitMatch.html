@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>試合画面の縦画面の確認（4モード）</title>
+<div id="app"></div><div class="portrait" hidden></div>
+<script type="module">
+// 本物の試合画面を4モードで開く（操作と判定は tools/portraitMatch.mjs）。使い方: portraitMatch.html?mode=school|success|pro|national
+import { html, render } from '../ui/vendor/preact-htm.js';
+const mode = new URLSearchParams(location.search).get('mode') || 'school', root = document.getElementById('app');
+const page = { school: 'game', success: 'success', pro: 'pro', national: 'national' }[mode];
+try {
+  // 各モードの本番ページと同じ CSS を同じ順で読む。向きの案内（.portrait）も本番と同じにする
+  const doc = new DOMParser().parseFromString(await (await fetch(`../${page}.html`)).text(), 'text/html');
+  for (const l of doc.querySelectorAll('link[rel=stylesheet]')) await new Promise((done) => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '../' + l.getAttribute('href'), onload: done, onerror: done })));
+  const p = doc.querySelector('.portrait'), mine = document.querySelector('.portrait'); mine.hidden = false; if (p) mine.innerHTML = p.innerHTML; else mine.remove();
+  const wrap = (cls, v) => html`<main class=${cls}>${v}</main>`, noop = () => {};
+  if (mode === 'school') {
+    const [{ MatchScreen }, { newGame }, { prepareFriendly, baseSetup }] = await Promise.all([import('../ui/matches.js'), import('../sim/state.js'), import('../sim/friendly.js')]);
+    const state = newGame(842), session = prepareFriendly(state, baseSetup(state)); session.input.seed = 27;
+    session.homeName = '神奈川県立横浜市立南高等学校附属'; session.awayName = '東京都立多摩中等教育学校附属';
+    render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${noop} onClose=${noop}/>`, root);
+  } else if (mode === 'success') {
+    const [{ MatchView }, S, Camp] = await Promise.all([import('../ui/successMatch.js'), import('../sim/success/state.js'), import('../sim/success/camp.js')]);
+    // 決定的場面を出すため、主人公が先発する種を選ぶ
+    let s = null, prepared = null;
+    for (let seed = 12345; seed < 12445 && prepared?.status !== 'start'; seed++) {
+      s = S.newSuccess(seed); s = S.joinClub(s, s.offers[0].id);
+      s = Camp.setCampFocus(s, 'body'); for (let i = 0; i < 6 && s.phase === 'camp'; i++) s = Camp.advanceCamp(s).state;
+      prepared = S.prepareMatch(s);
+    }
+    render(wrap('sx screen-match', html`<${MatchView} prepared=${prepared} mode="watch" onFinish=${noop} onBack=${noop}/>`), root);
+  } else {
+    const { MatchView } = await import('../ui/proMatch.js');
+    if (mode === 'pro') {
+      const [{ newGame }, { ownPlayers, primaryPosition }, { newPro }, { prepareMatch }] = await Promise.all([import('../sim/state.js'), import('../sim/players.js'), import('../sim/pro/state.js'), import('../sim/pro/match.js')]);
+      const school = newGame(63, { pref: 'kanagawa', schoolKind: 'public', level: 'strong' }), players = ownPlayers(school);
+      const grads = [players.find((x) => primaryPosition(x) === 'GK'), ...players.filter((x) => primaryPosition(x) !== 'GK').slice(0, 11)].map((x) => x.id);
+      for (const id of grads) {
+        const x = school.persons[id]; x.status = 'graduate'; x.school = null; x.grade = null; x.life.now = { kind: 'graduate', org: null, role: 'professionalFootball' };
+        x.life.log.push([2026, 'graduation', { day: 0, school: school.ownSchool }]);
+        school.schools[school.ownSchool].roster = school.schools[school.ownSchool].roster.filter((i) => i !== id); delete x.play.traitProgress;
+        (school.archive.alumni ??= {})[id] = { grad: { year: 2026, score: 100, rank: 'S', role: 'professionalFootball', nr: 20, ab: [...x.play.ab] }, cur: { age: 18, lv: 1, nt: 0, score: 100, role: 'professionalFootball', year: 2026 }, log: [[2026, 1, 0, 100, '']] };
+      }
+      const state = newPro(7, { school, ids: grads, clubName: '神奈川フットボールクラブ試験' });
+      render(wrap('sx pro screen-match', html`<${MatchView} prepared=${prepareMatch(state)} clubName=${state.club.name} mode="watch" intervene onFinish=${noop} onBack=${noop}/>`), root);
+    } else {
+      const [{ newNational }, { nextGame }, { prepareCycleMatch }] = await Promise.all([import('../sim/national/save.js'), import('../sim/national/cycle.js'), import('../ui/nationalPlay.js')]);
+      const state = newNational(5, { mode: 'history' }), game = nextGame(state);
+      render(wrap('sx pro nat screen-match', html`<${MatchView} prepared=${prepareCycleMatch(state)} clubName="日本" nationalOpponent=${game.opp} mode="watch" intervene onFinish=${noop} onBack=${noop}/>`), root);
+    }
+  }
+  window.__ready = true;
+} catch (e) { window.__error = String(e.stack || e); }
+</script></html>

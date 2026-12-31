@@ -159,6 +159,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
   if(visit)todo.unshift({icon:'talk',word:'卒業生',kind:'visit',key:`visit:${visit.id}`,act:()=>talk.onVisit(visit.id)});
   const todayRow=html`<${TodayRow} todo=${todo} onNavigate=${onNavigate} onNews=${()=>setTab('ニュース')}/>`;
   return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
+    ${guide?html`<${HomeGuide} state=${state} todo=${todo} onNavigate=${onNavigate}/>`:null}
     ${tab==='今後7日'?html`<div class="home-week">
       ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
       ${head?null:todayRow}
@@ -197,5 +198,5 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
       </div></div>`:tab==='ニュース'?html`<div class="home-news"><button class="home-news-button" onClick=${()=>setTab('今後7日')}><${LineIcon} name="week"/>今後7日へ</button><div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:n.kind==='arc'?state.persons[n.params.a]:null;
         return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
-      })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div></div>`:null}  <//>${guide?html`<${HomeGuide} state=${state} todo=${todo} onNavigate=${onNavigate}/>`:null}</main>`;
+      })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div></div>`:null}  <//></main>`;
 }

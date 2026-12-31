@@ -656,6 +656,7 @@ function App() {
       <${AppearanceSettings} mode=${themeMode} setMode=${setThemeMode} custom=${normalizeCustom(themeCustom).value} setCustom=${setThemeCustom} schoolAccent=${themeMain&&kitTheme?document.documentElement.style.getPropertyValue('--t0').trim():''} notes=${themeNotes} setNotes=${setThemeNotes}/>
       <label class="muted"><input type="checkbox" checked=${lateSuggest} onChange=${e=>setLateSuggest(e.target.checked)}/> 終盤の戦い方を提案する</label>
       <${DiagInfo}/>
+      <details class="muted"><summary>クレジット</summary><small>3D試合の走りの動きは CMU Graphics Lab Motion Capture Database（<a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>）のデータを変換して使っています。The database was created with funding from NSF EIA-0196217.</small></details>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}
     </dialog>

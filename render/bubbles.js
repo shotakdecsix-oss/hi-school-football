@@ -35,7 +35,7 @@ export function makeBubbles(T, scene, cam) {
     setLevel(v) { level = v === 'few' || v === 'none' ? v : 'all'; if (level === 'none') this.clear(); else if (level === 'few') { for (let i = q.length - 1; i >= 0; i--) if (q[i].pri < 2) q.splice(i, 1); for (let k = live.length - 1; k >= 0; k--) if (live[k].pri < 2) { drop(live[k]); live.splice(k, 1); } } },
     clear() { q.length = 0; for (const L of live) drop(L); live.length = 0; },
     // curT: 表示中のコマの tick。pos(i) → {x, z}（three の座標）。headY: 頭の上の高さ（m）
-    update(curT, dt, pos, headY = 2.7) {
+    update(curT, dt, pos, headY = 2.7, size = 1) { // size: 寄りの演出中は小さくする
       while (q.length && q[0].t <= curT) {
         const b = q.shift(); if (curT - b.t > LATE_T) continue;
         const old = live.findIndex((L) => L.p === b.p); // 同じ選手の古い吹き出しは置き換える
@@ -47,7 +47,7 @@ export function makeBubbles(T, scene, cam) {
         const L = live[k]; L.age += Math.min(dt, 0.1);
         if (L.age > LIFE) { drop(L); live.splice(k, 1); continue; }
         const P = pos(L.p), u = L.age / LIFE, pop = u < 0.12 ? u / 0.12 : 1, fade = u > 0.8 ? (1 - u) / 0.2 : 1;
-        const d = Math.hypot(cam.position.x - P.x, cam.position.z - P.z), s = Math.min(2.8, Math.max(1.1, d / 18)) * (0.6 + 0.4 * pop);
+        const d = Math.hypot(cam.position.x - P.x, cam.position.z - P.z), s = Math.min(2.8, Math.max(1.1, d / 18)) * (0.6 + 0.4 * pop) * size;
         L.mesh.position.set(P.x, headY + u * 0.5 + 0.3 * s, P.z); L.mesh.scale.set(s, s, 1); L.mesh.lookAt(cam.position); L.m.opacity = fade;
       }
     },

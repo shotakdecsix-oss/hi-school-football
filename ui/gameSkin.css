@@ -262,7 +262,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 .player-card-type {font-size:10px;color:var(--game-muted)}
 @media(orientation:portrait) {
   .sx .sx-two {grid-template-rows:none;grid-auto-rows:auto;overflow:auto;align-content:start}
-  .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:0}
+  .sx .sx-two>section,.sx .sx-two>div {overflow:visible;min-height:auto}
   .sx .sx-focus-cards button {min-height:80px}
   .pro-roster,.pro-roster tbody,.pro-roster tr,.pro-roster td {display:block}
   .pro-roster thead {display:none}
@@ -601,3 +601,98 @@ dialog .coach-help-body {color:var(--game-ink)}
   right:calc(6px + min(var(--safe-right,0px), 14px));bottom:calc(4px + min(var(--safe-bottom,0px), 11px));
 }
 .match-screen.pitch-max .pitch-controls:not(.in-menu) {bottom:calc(60px + min(var(--safe-bottom,0px), 11px))}
+
+/* 試合画面の縦向き（SHO 2026-12-31）。横向きは変えない。確認: tools/portraitMatch.mjs */
+@media (orientation:portrait) {
+  /* 縮小表示は4段1列（得点・ピッチ・実況・ボタン）。サクセス・J・代表も高校と同じ並び */
+  .match-screen.sx-match {grid-template:auto minmax(0,1fr) minmax(0,.65fr) auto / minmax(0,1fr)}
+  .sx-match .match-side {grid-column:1;grid-row:3;margin-inline:6px}
+  .match-screen .match-bottom {grid-row:4}
+  .sx-match .match-bottom {flex-wrap:wrap;justify-content:center;padding-bottom:calc(4px + var(--safe-bottom,0px))}
+  .sx-match .match-bottom>div {flex-basis:100%}
+  .sx-match .match-score {flex-wrap:wrap;justify-content:center;padding-block:6px}
+  .sx-match .match-score .named-score {flex:0 0 100%;order:-1}
+  .sx-match .named-score .score-school {flex:1 1 0;max-width:none;white-space:normal;overflow-wrap:anywhere}
+  .sx-match .named-score .score-school:first-child {text-align:right}
+  .sx-match .named-score .score-school:last-child {text-align:left}
+  .sx-match .match-score .match-title {max-width:50%}
+  /* 警告・怪我は1行にして横に送り、実況の欄を縮めない */
+  .match-side .match-cards {display:flex;flex:none;gap:10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+  .match-side .match-cards span {display:block;flex:none}
+  /* 表示の操作は1段。決定的場面の選択中は隠す */
+  .match-screen .pitch-controls:not(.in-menu) {flex-wrap:nowrap;white-space:nowrap}
+  .match-screen:has(.sx-choice) .pitch-controls:not(.in-menu) {display:none}
+  /* PK の○×は得点の札の下 */
+  .match-screen.pitch-max .pk-board {top:calc(84px + var(--safe-top,0px))}
+  .match-screen.pitch-max:has(.pk-board) .match-story {display:none}
+  /* 最大表示で実況・スタッツを開いたとき: 全幅。下の帯は中身の高さ＋下の安全領域 */
+  .match-screen.pitch-max.side-open {grid-template:minmax(0,1fr) auto / minmax(0,1fr);gap:0}
+  .match-screen.pitch-max.side-open .match-pitch-stage {position:absolute}
+  .match-screen.pitch-max.side-open .match-side,
+  .match-screen.pitch-max.side-open.stats-open .match-side {position:relative;inset:auto;grid-column:1;grid-row:1;width:auto;margin:0;border-width:0 0 1px}
+  .match-screen.pitch-max.side-open:not(.substitution-open) .match-bottom {position:relative;inset:auto;grid-column:1;grid-row:2;height:auto;flex-wrap:wrap;justify-content:center;padding-bottom:calc(4px + var(--safe-bottom,0px))}
+  .match-screen.pitch-max.side-open .match-bottom>div {flex-basis:100%}
+  .match-screen.pitch-max.side-open.substitution-open .match-side {grid-row:1 / -1}
+}
+
+/* 明るいテーマで、暗い地の上に濃い文字が乗る所（試合画面の上の得点・時計、試合後データ）。向きは問わない */
+.match-screen .match-score {color:#f6f1e3}
+.stats-dialog:not(.national-stats-dialog) .stats-body {color:#fff}
+.stats-dialog:not(.national-stats-dialog) .stats-body :is(.stats-team tbody th,.stats-pos,.muted) {color:#bdcdc3}
+
+/* 縦向きの個別画面（SHO 2026-12-31）。横向きは変えない */
+@media (orientation:portrait) {
+  /* 代表の招集: 一覧と右の欄を縦に積む */
+  .sx.nat .nat-call {grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:6px}
+  .sx.nat .nat-call .nat-list {max-height:none}
+  .sx.nat .nat-call>.nat-side {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px;max-height:36dvh}
+  .sx.nat .nat-call>.nat-side>* {grid-column:1/-1;min-width:0}
+  .sx.nat .nat-call>.nat-side>button {grid-column:auto}
+  /* 代表のスタメン: ピッチを幅に収める */
+  .lineup-workspace .team-pitch {min-width:0}
+  .lineup-workspace .team-pitch .player-pin {width:80px;min-width:0;height:auto}
+  .lineup-workspace .team-pitch .compact-pin .cp-name {white-space:normal;overflow-wrap:anywhere}
+  .lineup-workspace .team-pitch .lineup-slots {inset:48px 41px}
+  /* 配置の編集: 図と欄を縦に積む */
+  .zone-workspace {display:flex;flex-direction:column;align-items:stretch;overflow-y:auto}
+  .zone-workspace .coverage-pitch {width:100%;height:auto;flex:none}
+  /* 練習: 種目の欄は1行まるごと */
+  .training-screen .session-controls {flex-wrap:wrap}
+  .training-screen .session-controls select:first-child {flex:1 0 100%;width:100%}
+  /* ニュース・年度の表彰 */
+  .news-pages>button {flex-wrap:wrap;gap:4px 8px}
+  .news-pages .news-person {flex-wrap:wrap;flex:1 1 0}
+  .news-pages time {min-width:0}
+  .year-awards .award-row article {min-width:0;overflow-wrap:anywhere}
+  /* 表: 選手の行を1段目にして、数字を幅に収める */
+  .shell .squad-table.mode-能力 {min-width:0}
+  .shell .squad-table.mode-能力 :is(.squad-table-head,.squad-table>button),.shell .squad-table.mode-能力>button,.shell .squad-table.mode-能力 .squad-table-head {grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding-inline:3px;height:auto}
+  .shell .squad-table.mode-能力 :is(.squad-table-head,button)>:first-child {grid-column:1/-1;text-align:left}
+  .shell .squad-table.mode-気持ち>button,.shell .squad-table.mode-気持ち .squad-table-head {grid-template-columns:minmax(0,1fr) 40px minmax(0,1.3fr);gap:4px;padding-inline:3px;height:auto}
+  .shell .squad-table.mode-気持ち :is(.squad-table-head,button)>:first-child {grid-column:1/-1;text-align:left}
+  .fitness-table {min-width:0}
+  .fitness-table,.fitness-table :is(thead,tbody,caption) {display:block}
+  .fitness-table tr {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--t7,#49615a)}
+  .fitness-table tr>:is(th,td) {border:0;padding:4px 2px;min-width:0;white-space:normal}
+  .fitness-table thead th {white-space:normal}
+  .fitness-table tr>:first-child {grid-column:1/-1}
+  .fitness-table meter {width:100%}
+  /* J の選手: 1人2段（名前 ／ 数字） */
+  .pro-roster tr {grid-template-columns:repeat(6,minmax(0,auto));align-items:center;margin:4px 0;padding:3px 6px}
+  .sx .pro-roster tbody td {height:auto}
+  .pro-roster td:nth-child(2) {grid-column:2/-1}
+  .pro-roster td:nth-child(2)::before {content:none}
+  /* 選手の詳細: 図と数字を縦に積む */
+  .player-focus .focus-abilities {grid-template-columns:minmax(0,1fr);justify-items:center}
+  .player-focus .focus-abilities>:not(.radar) {justify-self:stretch;min-width:0}
+  .player-focus {overflow-x:hidden}
+  .player-focus .stat-tiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .player-focus .focus-positions {grid-template-columns:minmax(0,1fr)}
+  /* 丸いボタンで文字が欠ける所は角丸にする */
+  .shell .style-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell .style-grid button,.shell .honor-tiles button.honor-tile,.sx .sx-menu button {border-radius:12px}
+  .shell .style-grid button {min-width:0}
+  /* 軽いもの: 4択・1行のボタンや見出しの縦割れ */
+  dialog.view-mode-dialog .view-mode-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tactic-presets button,.weather-forecast strong {white-space:nowrap}
+}

@@ -5,6 +5,7 @@ import { joinClub } from './successJoin.js';
 import { prepareMatch } from '../success/match.js';
 import { aimPlan } from '../../engine/decide.js';
 import { aimOfLine } from '../../ui/drawShot.js';
+import { calculateToMinute } from '../../ui/matchCalculation.js';
 import { seedWhere } from './seedSearch.js';
 
 const sent = [], self0 = globalThis.self;
@@ -38,6 +39,31 @@ const call = (type, args = {}) => {
   assert.ok(picks > 0 && halves >= 2);
   assert.equal(call('result').score.length, 2);
   console.log('OK successPlayFix: フルで選んで最後まで進む・shots がある');
+}
+// 4: プレーするのまま「指定分まで計算」（後半の分）: 前半の決定的場面（守備を含む）で止まる。「試合の区間を進められませんでした」にしない
+{
+  const joined = (sd) => { const s = newSuccess(sd); return joinClub(s, s.offers[0].id); };
+  const advance = async (opts) => call('advance', { ...opts, trail: 0 });
+  // 攻撃の場面はおまかせで通し、最初の守備の場面まで指定分の計算を繰り返す
+  const toDefense = async (prepared) => {
+    let v = call('live', { prepared });
+    const minute = v.input.rules.half + 5;
+    for (let i = 0; i < 40 && !v.finished && v.frame.half === 1; i++) {
+      v = await calculateToMinute(v, v.input.rules, minute, advance);
+      if (v.defense) return v;
+      if (!v.choice) break;
+      call('choose', { choice: 'auto' });
+    }
+    return null;
+  };
+  let hit = null;
+  for (let sd = 1; sd <= 60 && !hit; sd++) {
+    const prepared = prepareMatch(joined(sd));
+    if (prepared.status === 'start') hit = await toDefense(prepared);
+  }
+  assert.ok(hit, '前半の守備の場面が出る種が無い');
+  assert.equal(hit.frame.half, 1);
+  console.log('OK successPlayFix: 指定分まで計算が守備の場面で止まる');
 }
 globalThis.self = self0;
 // 3: 線を引いた側の隅を狙う（engine の aimPlan の向きと同じ）。攻める向きが左右どちらでも

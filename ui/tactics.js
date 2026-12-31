@@ -182,7 +182,7 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const points=pins?.points||basePoints;
   const links=free?shapeLinks(setup.shape,formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot):lineupLinks(formation,selection.slice(0,11),cohesion?.link??[],swapMode?swapFrom:slot);
   const outlook=lineupOutlook(state,setup); // 連携の見込み（戦術・試合前で同じ。選手を替えるたびに作り直す）
-  const average=!starters.length?null:pro?starters.reduce((sum,id)=>sum+pro.value(state.persons[id]),0)/starters.length:starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10);
+  const average=!starters.length?null:pro?starters.reduce((sum,id)=>sum+Number(pro.value(state.persons[id])),0)/starters.length:starters.reduce((sum,id)=>sum+roleScore(state.persons[id]),0)/(starters.length*10);
   const summary=html`${starters.length}/11${average===null?null:html` · 平均 <span class=${abilityValueClass(average)}>${average.toFixed(1)}</span>`}`;
   const reserves=selection.slice(11).filter(Boolean).length;
 

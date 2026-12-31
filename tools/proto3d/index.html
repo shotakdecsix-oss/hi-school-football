@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>無料3D素材の試作（本番に入れない）</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style></head><body>
+<!--
+  素材: https://opengameart.org/node/122529 soccer_field.zip（CC0 は配布ページの表示。zip 内にライセンス文書は無い）。
+  field-mesh.json は FBX のゴールと観客席の頂点だけを取り出したもの。
+  URL: ?mode=now|asset&view=goal|wide
+-->
+<script type="module">
+import { createMatch, stepMatch, frameLite } from '../../engine/match.js';
+import { sampleInput } from '../../engine/sample.js';
+import { createView3D } from '../../render/view3d.js';
+import { HL, GOAL_HW, GOAL_H, EV } from '../../engine/consts.js';
+const qs = new URLSearchParams(location.search), mode = qs.get('mode') || 'now', which = qs.get('view') || 'goal';
+const W = innerWidth, H = innerHeight;
+const VIEWS = { goal: { px: 37, py: 4.2, pz: 14, lx: 52.5, ly: 1.2, lz: -1, fov: 40 }, wide: { px: 0, py: 34, pz: 82, lx: 0, ly: 0, lz: -4, fov: 46 } };
+
+// 同じ試合の最初のシュートの場面
+const m = createMatch(sampleInput(1)), F = new Map();
+let T0 = 0, li = 0;
+while (stepMatch(m)) {
+  const f = frameLite(m); F.set(f.t, f);
+  while (li < m.log.length) { const e = m.log[li++]; if (!T0 && e[1] === EV.SHOT && e[0] > 200) T0 = e[0]; }
+  if (T0 && m.t > T0 + 20) break;
+}
+const cv = document.createElement('canvas'); cv.style.width = W + 'px'; cv.style.height = H + 'px'; document.body.append(cv);
+const view = createView3D(cv, { quality: 2, venue: 'turf', replay: false });
+view.setDrawCam(VIEWS[which]);
+const tris = {};
+if (mode === 'asset') await useAsset();
+
+for (let t = T0 - 80; t <= T0; t += 2) {
+  view.addFrames([F.get(t - 1), F.get(t)].filter(Boolean));
+  view.update(F.get(t), F.get(t + 1), 0, 0.1, 1);
+}
+const gl = cv.getContext('webgl2'), ms = [];
+for (let i = 0; i < 40; i++) { const t = performance.now(); view.update(F.get(T0), F.get(T0 + 1), 0, 0, 1); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); ms.push(performance.now() - t); }
+ms.sort((a, b) => a - b);
+window.__done = { mode, view: which, t: T0, medianMs: +ms[20].toFixed(1), ...view.stats(), asset: tris };
+
+async function useAsset() {
+  const data = await (await fetch('field-mesh.json')).json();
+  const { T, scene, venueGroup } = view.debugScene();
+  // 今のゴール（ポスト・バー・ネット）と、観客の絵を貼ったスタンドを隠す
+  for (const o of scene.children) {
+    if (!o.isMesh || Math.abs(Math.abs(o.position.x) - (HL + 1)) > 1.01) continue;
+    const g = o.geometry.type;
+    if ((g === 'PlaneGeometry' && o.material.transparent) || (g === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.06)) o.visible = false;
+  }
+  venueGroup.traverse((o) => { if (o.isMesh && o.material.map?.userData.crowd) o.visible = false; });
+
+  const add = (name, parent, map) => {
+    const d = data[name], by = d.colors.map(() => []);
+    d.faces.forEach((f, i) => { for (let k = 1; k + 1 < f.length; k++) for (const j of [f[0], f[k], f[k + 1]]) by[d.fm[i]].push(...map(d.v[j])); });
+    by.forEach((pos, i) => {
+      if (!pos.length) return;
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+      const mat = new T.MeshLambertMaterial({ side: T.DoubleSide }); mat.color.setRGB(...d.colors[i]);
+      if (d.mats[i] === 'Net') { mat.transparent = true; mat.opacity = 0.9; }
+      parent.add(new T.Mesh(g, mat));
+      tris[name.split('.')[0]] = (tris[name.split('.')[0]] || 0) + pos.length / 9;
+    });
+  };
+  // ゴール: 素材の比率はこのゲームと違うので、幅 7.32m・高さ 2.44m・奥行 2m に軸ごとに合わせる
+  for (const name of ['Soccer Goal', 'Soccer Goal.001']) {
+    const v = data[name].v, range = (i) => [Math.min(...v.map((p) => p[i])), Math.max(...v.map((p) => p[i]))];
+    const [x0, x1] = range(0), [y0, y1] = range(1), [z0, z1] = range(2), e = Math.sign(x0 + x1);
+    add(name, scene, (p) => [e * (HL + 2 * (e > 0 ? (p[0] - x0) : (x1 - p[0])) / (x1 - x0)), GOAL_H * (p[1] - y0) / (y1 - y0), -GOAL_HW + 2 * GOAL_HW * (p[2] - z0) / (z1 - z0)]);
+  }
+  // 観客席: 素材の配置のまま、全体を同じ倍率（素材のゴール間 2180 = 105m）で置く
+  const k = 105 / 2180;
+  for (const name of Object.keys(data)) if (name.startsWith('Bleachers')) add(name, scene, (p) => [p[0] * k, (p[1] - 3.7) * k, p[2] * k]);
+}
+</script></body></html>

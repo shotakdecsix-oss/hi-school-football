@@ -1293,6 +1293,7 @@ export function createView3D(canvas, opt = {}) {
     screenOf(i) { const r = canvas.getBoundingClientRect(); v3.set(pl[i].x, 1.0, pl[i].z).project(cam); return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height]; }, // 確認用
     getUser: () => ({ yaw: st.uYaw, pitch: st.uPitch, zoom: st.uZoom }),
     resetUser,
+    debugScene: () => ({ T, scene, venueGroup: venue.group }), // 素材の試作用（tools/proto3d。本番には入れない）
     stats() { const i = renderer.info; return { calls: i.render.calls, tris: i.render.triangles, pr: renderer.getPixelRatio(), w: st.w, h: st.h, quality: q.name }; },
     dispose() {
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove);

@@ -3,7 +3,9 @@ import {setMusicScene,primeEffects,holdMusicScene,audioDiagnostics,BGM_KEY} from
 import {installAudio} from './audioMock.js';
 import {BGM} from '../../ui/bgmScenes.js';
 BGM.base=''; // ここは Blob が無いときの動き（同梱の音）を見る
-const saved={fetch:globalThis.fetch,now:Date.now};
+const saved={fetch:globalThis.fetch,now:Date.now,random:Math.random};
+// 3回目の読み込みを検査するため、切替後に再生中と同じ曲が偶然選ばれないようにする。
+Math.random=()=>0;
 const entries=new Map(),doc=new EventTarget(),win=new EventTarget();doc.hidden=false;globalThis.document=doc;
 globalThis.addEventListener=(...args)=>win.addEventListener(...args);
 globalThis.localStorage={getItem:k=>entries.get(k)??null,setItem:(k,v)=>entries.set(k,v)};
@@ -60,5 +62,5 @@ audio.fail=true;setMusicScene('match');await audio.tick();assert.equal(audio.pla
 const count=tracks().length;await tap();assert.equal(tracks().length,count,'直後は再試行しない');
 const before=audio.playing()[0];audio.fail=false;now+=6000;await tap();await audio.tick();audio.finishFades();assert.equal(audio.playing().length,1);assert.notEqual(audio.playing()[0],before);
 setMusicScene(null);assert.equal(audio.playing().length,0);
-Date.now=saved.now;globalThis.fetch=saved.fetch;
+Date.now=saved.now;globalThis.fetch=saved.fetch;Math.random=saved.random;
 console.log('OK BGM 操作時解禁・タブ移動で同じ曲・試合の出入りはクロスフェード・画面操作で音源を止めない・割り込みから回復・作り直し・読込失敗の再試行・設定オフ');

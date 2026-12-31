@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>モーション素材の比較（左=従来／右=素材）</title>
+<style>body{margin:0;background:#0a1a13}#out{display:block}#stage{position:fixed;left:-4000px;top:0}#stage canvas{display:block}</style></head>
+<body><canvas id="out"></canvas><div id="stage"></div>
+<script type="module">
+// 確認用（描画だけ。試合の結果に影響しない）。同じ試合の同じ場面を、素材なし／ありの2つの view3d で描いて並べる。撮影・計測は tools/mocapcmp.mjs。
+// 出典: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu)
+const [{ createMatch, stepMatch, frameLite }, { sampleInput }, { createView3D }, { EV }] = await Promise.all([
+  import('../engine/match.js'), import('../engine/sample.js'), import('../render/view3d.js'), import('../engine/consts.js')]);
+const qs = new URLSearchParams(location.search), num = (k, d) => (qs.has(k) ? +qs.get(k) : d);
+const W = num('w', 640), H = num('h', 480), q = num('q', 2), fps = num('fps', 30), LA = 6, lead = 8;
+let m = null, F = null;
+function load(seed) {
+  m = createMatch(sampleInput(seed)); F = new Map();
+  while (stepMatch(m)) { const f = frameLite(m); F.set(f.t, f); }
+  return m.log;
+}
+const out = document.getElementById('out'), g = out.getContext('2d'); out.width = 2 * W + 4; out.height = H + 30;
+const mk = (mocap) => { const cv = document.createElement('canvas'); cv.style.width = W + 'px'; cv.style.height = H + 'px'; document.getElementById('stage').append(cv);
+  return { cv, view: createView3D(cv, { quality: q, camera: 'tv', replay: false, mocap, noRender: qs.get('nr') === '1' }) }; };
+const V = [mk(false), mk(true)];
+let cur = null;
+// 場面を始める: t から warm tick 前へ飛んで流す。cam = 'tv' か { who, az(体の向きからの角), dist, ch }
+function start(o) {
+  const warm = 60, t0 = Math.max(1, o.t - warm);
+  cur = { ...o, Tn: t0, fed: t0 - 1, li: 0, log: [], dispT: -1, lastTn: -1 };
+  while (cur.li < m.log.length && m.log[cur.li][0] < t0 - 100) cur.log.push(m.log[cur.li++]);
+  for (const { view } of V) { view.setDrawCam(null); view.setCamera('tv'); }
+  while (cur.dispT < o.t) tick(false);
+}
+let az = 0, close = null, at = null; // 寄りのカメラ: who（0〜21・'ref' = 審判）の今の位置を見る。試合の自動カメラ・演出より優先（setDrawCam）
+function tick(draw, title) {
+  cur.Tn += 20 / fps;
+  const ti = Math.floor(cur.Tn), a = F.get(ti), b = F.get(ti + 1) || a, fr = [];
+  for (let t = cur.fed + 1; t <= ti + lead; t++) if (F.has(t)) fr.push(F.get(t));
+  cur.fed = Math.max(cur.fed, ti + lead);
+  while (cur.li < m.log.length && m.log[cur.li][0] <= ti + lead) cur.log.push(m.log[cur.li++]);
+  close = cur.cam !== 'tv' ? cur.cam : null;
+  if (close) { at = V[0].view.motionInfo(close.who === 'ref' ? -1 : close.who).mc; const h = close.who === 'ref' ? at.h : F.get(cur.t).face?.[close.who] ?? 0; az = h + close.az; }
+  V.forEach(({ view }) => { if (fr.length) view.addFrames(fr); view.setEvents(cur.log); if (close) { view.setSelected(close.who === 'ref' ? 1 : close.who);
+      view.setDrawCam({ px: at.x + Math.cos(az) * close.dist, py: close.ch, pz: at.z + Math.sin(az) * close.dist, lx: at.x, ly: 0.9, lz: at.z, fov: 34 }); } view.update(a, b, cur.Tn - ti, 1 / fps, 1); });
+  const dT = cur.lastTn >= 0 ? cur.Tn - cur.lastTn : 0; cur.lastTn = cur.Tn;
+  if (cur.dispT < 0) cur.dispT = cur.Tn; else if (dT > 0) { const lag = cur.Tn - cur.dispT; cur.dispT += dT * (lag < LA - 0.5 ? 0.75 : lag > LA + 1 ? 1.4 : 1); }
+  cur.dispT = Math.min(cur.dispT, cur.Tn);
+  if (!draw) return;
+  g.fillStyle = '#0a1a13'; g.fillRect(0, 0, out.width, out.height);
+  V.forEach(({ cv }, k) => g.drawImage(cv, 0, 0, cv.width, cv.height, k * (W + 4), 30, W, H));
+  g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = 'bold 18px sans-serif'; g.fillStyle = '#fff';
+  g.fillText('従来', W / 2, 15); g.fillText('素材あり', W * 1.5 + 4, 15);
+  g.font = '12px sans-serif'; g.fillStyle = '#9fd3b4'; g.textAlign = 'left'; g.fillText(title || '', 8, 15);
+  g.textAlign = 'right'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('motion: mocap.cs.cmu.edu / Anderson Rohr', out.width - 6, out.height - 9);
+}
+window.cmp = { load, start, tick, V, EV, frame: (t) => F.get(t), disp: () => cur.dispT, png: () => out.toDataURL('image/jpeg', 0.92), info: (k, i) => V[k].view.motionInfo(i) };
+window.__ready = true;
+</script></body></html>

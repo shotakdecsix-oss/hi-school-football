@@ -35,7 +35,7 @@ export function createFootwork() {
     const sx = p.body.scale.x, sy = p.body.scale.y, c = Math.cos(p.h), s = Math.sin(p.h);
     const dx = moving ? vx / speed : c, dz = moving ? vz / speed : s;
     const shuffle = p.shuffle || 0; // GK の横のステップ: 歩幅を詰め、足を低く運び、交差させない
-    const stride = strideLength(speed), stance = Math.min(0.6, 0.60 / stride), ahead = stride * stance / 2 * (1 - 0.5 * shuffle);
+    const stride = p.stride || strideLength(speed), stance = Math.min(0.6, 0.60 / stride), ahead = stride * stance / 2 * (1 - 0.5 * shuffle);
     if (!p.steps) p.steps = [{ locked: false }, { locked: false }];
     const debug = [];
     const strike = p.strike, strikeNow = strike && strikePose(strike, time);

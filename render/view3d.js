@@ -18,6 +18,7 @@ import { lowestY, groundFigure, bendAtHips } from './ground.js';
 import { predictShot, planDive, diveVals, armDistanceSq } from './gkdive.js';
 import { motionClock, strideLength, appendFrames, advancePose } from './motion.js';
 import { createFootwork } from './footwork.js';
+import { createMocap, MC, CLIP_SEC } from './mocap.js'; // モーションキャプチャ素材（出典は mocap.js。走りは CMU mocap.cs.cmu.edu）
 import { createBallView, BV } from './ballview.js';
 import { createWeatherFx } from './weatherfx.js'; // 雨のしぶき・濡れた芝・風でなびく旗／のぼり／ネット（見た目だけ。E3-d）
 import { createExtremeTrail } from './extremefx.js'; // エクストリーム発動中の虹色の尾
@@ -303,6 +304,7 @@ export function createView3D(canvas, opt = {}) {
 
   // ボール
   const BR = 0.11 * THEME.ballScale;
+  const mocap = JT >= 1 && opt.mocap !== false ? createMocap({ BR, BALL_R }) : null; // 低画質（膝が無い）は従来のまま。opt.mocap: false は比較用
   const ballTex = own(canvasTex(128, 64, (g, w, h) => {
     g.fillStyle = THEME.ball; g.fillRect(0, 0, w, h); g.fillStyle = THEME.ballSpot;
     for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc((i + (j % 2) * 0.5) * w / 6 + 10, (j + 0.5) * h / 3, 8, 0, TAU); g.fill(); }
@@ -324,7 +326,7 @@ export function createView3D(canvas, opt = {}) {
     for (let i = 0; i < 22; i++) {
       const p = pl[i];
       if (!setFigureLook(p, lineup.looks[i])) continue;
-      feet.reset(p);
+      feet.reset(p); mocap?.reset(p);
       p.pose = null; p.kick = 0; p.touch = 0; p.downMotion = null;
       p.hSet = false;
     }
@@ -511,7 +513,7 @@ export function createView3D(canvas, opt = {}) {
   function runPose(p, spd, sdt, sp, cardUp, vf = spd, vs = 0, realDt = sdt, time = 0) {
     // vf=体の向きへの速さ（負=後ろ向きに走る）、vs=横への速さ。足運びは位相 ph（左脚の股関節 = sin、右脚は逆位相）
     const g = Math.min(sp, 4), run = Math.min(1, spd / 6.5), moving = spd > 0.3;
-    p.ph += sdt * g * (moving ? spd / strideLength(spd) * TAU : 0); // 移動距離に合わせた歩幅。停止中は進まない
+    p.ph += sdt * g * (moving ? spd / (p.stride || strideLength(spd)) * TAU : 0); // 移動距離に合わせた歩幅。停止中は進まない
     const sA = Math.sin(p.ph), cA = Math.cos(p.ph), dir = vf >= -0.3 ? 1 : -1;
     if (sdt > 0) { const a = (spd - p.sv) / Math.max(sdt * sp, 1e-3); p.ac += (clamp(a, -10, 10) - p.ac) * 0.2; p.sv = spd; } // 加速度（出だしは前のめり）
     const amp = moving ? clamp(0.30 + 0.08 * Math.abs(vf) + 0.04 * Math.abs(vs), 0, 0.95) : 0; // 脚の振り幅
@@ -853,6 +855,46 @@ export function createView3D(canvas, opt = {}) {
     p.body.rotation.z += (0.3 * v.wind - 0.28 * v.swing) * e; // 振りかぶりで反り・振り抜きで前へ
     p.kneeL.rotation.z -= 0.2 * v.wind * e; p.kneeR.rotation.z -= 0.2 * v.wind * e;
   }
+  // 右足の地上の強いシュート（記録の SHOT）は素材の蹴りにする（render/mocap.js）。当てはまらなければ何もしない＝従来の蹴り
+  function shotMocap(E, o, bi, k, bx, bz) {
+    if (!mocap || k.hands || o.s2 < MC.SHOT_V || o.F1.ball[2] - BALL_R > 0.15) return;
+    if (!st.log.some((e) => e[1] === EV.SHOT && e[3] === bi && Math.abs(e[0] - E) <= 2)) return; // 記録の tick の次のコマで球が速くなる
+    const rp0 = rview.plan(); if (rp0 && bi === rp0.taker) return; // 再開の蹴り（助走の見せ方がある）は従来
+    const x = o.F1.xy[2 * bi], z = o.F1.xy[2 * bi + 1], h = o.F1.face ? o.F1.face[bi] : k.h, dir = Math.atan2(o.v2z, o.v2x);
+    const lateral = -(bx - x) * Math.sin(h) + (bz - z) * Math.cos(h), ahead = (bx - x) * Math.cos(dir) + (bz - z) * Math.sin(dir);
+    if (lateral < -0.05 || ahead < -0.05 || Math.abs(wrap(dir - h)) > 1.1) return; // 左足の側・球が後ろ・体の向きと大きく違う
+    mocap.startKick(k, { time: (E - 1) * DT, now: st.nowT, x, z, bx, bz, bh: Math.max(0, o.F1.ball[2] - BALL_R), dir });
+  }
+  // 素材の動きを従来の姿勢に重ねる（喜び・GK・守備・スローイン）。素材が合わない場面では何もしない。戻り値 = 使ったか
+  const sm = (a, b, v) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); };
+  const KNOTS = { gkLow: [[0, 0], [0.27, 0.73], [0.55, 1.0], [0.75, 1.83]], gkHigh: [[0, 0], [0.23, 0.47], [0.45, 0.77], [0.75, 1.03]] }; // 姿勢の時刻 → 素材の時刻（秒）
+  const warp = (K, t) => { let i = 1; while (i < K.length - 1 && K[i][0] < t) i++; const [a, x] = K[i - 1], [b, y] = K[i]; return x + (y - x) * clamp((t - a) / (b - a), 0, 1); };
+  const CEL_CLIP = { slide: 'celebKnee', both: 'celebBoth', jump: 'celebJump' };
+  function poseClip(p, spd) {
+    const q = p.pose; if (!q || !(q.t > 0)) return false;
+    if (q.type === 'celebrate') { // 止まってから（走って寄る間は従来）
+      const c = CEL_CLIP[q.kind]; if (!c) return false;
+      return mocap.clip(p, c, q.t, sm(0, 0.2, q.t) * (1 - sm(q.dur - 0.6, q.dur, q.t)) * (1 - sm(0.3, 1.5, spd)));
+    }
+    if (q.type === 'gkcatch' && q.hc !== 1) { // 低い球はかがんですくう。高い球は脚の踏み切りだけ（手は従来＝球に届く高さ）
+      const low = q.hc === 0, c = low ? 'gkLow' : 'gkHigh';
+      return mocap.clip(p, c, warp(KNOTS[c], q.t), (q.amt || 0) * (low ? 0.65 : 1), low ? 'all' : 'legs'); // 低い球は深く曲げすぎないように 0.65
+    }
+    const o = q.type === 'dive' && q.plan; // 体の近くで止めるシュート: 横への踏み込みの脚。腕は従来（球の高さに合わせる）。横っ飛びは素材が合わない
+    if (o && !o.lateral && !o.miss && Math.abs(o.lat) >= 0.5 && o.hg < 1.4) return mocap.clip(p, 'gkSide', clamp(0.72 - (o.ta - q.t), 0.1, CLIP_SEC.gkSide), q.amt || 0, 'legs', o.sg < 0);
+    return false;
+  }
+  // 守備の構え: 相手の保持者の近くで、ゆっくり動いているとき。上半身は素材・脚は従来の接地（腰を落として足を開く）
+  function defendWeight(p, i, spd, own, adt) {
+    if (i === 0 || i === 11) return;
+    let t = 0;
+    if (own >= 0 && (own < 11) !== (i < 11) && !p.pose && !p.kick && !p.downMotion && !p.mk) {
+      const d = Math.hypot(pl[own].x - p.x, pl[own].z - p.z);
+      t = (1 - sm(3, 4.5, d)) * (1 - sm(1.2, 2.2, spd));
+    }
+    p.mcD = (p.mcD || 0) + (t - (p.mcD || 0)) * (1 - Math.exp(-adt / (p.pose || p.kick ? 0.05 : 0.2)));
+    p.crouch = 0.08 * p.mcD; p.wide = 0.07 * p.mcD;
+  }
   function lookKick(E, early) { // early: 先読みのいちばん先（約0.25秒前）で、手で持つ GK の配球だけを知る（投げる腕の振りかぶり・パントで球を落とす時間をとる）
     const o = bfs(E); if (!o || o.dv <= 3.5 || o.s1 > 45 || o.s2 > 45) return; // 置き直し（再開・前後半）の移動は蹴りではない
     const h1 = o.F1.ball[2]; if (h1 > AP.H_HEAD) return; // 頭の高さはヘディング（lookAir）
@@ -866,6 +908,7 @@ export function createView3D(canvas, opt = {}) {
     const rp0 = rview.plan(); if (rp0 && rp0.type === SP.THROW && bi === rp0.taker && Math.abs(E - rp0.fK) <= 2) return; // スローインの投げは、手を離れる動き（throwPose）
     const k = pl[bi];
     if (h1 > 0.85 && h1 > AP.H_CHEST * (k.look?.sy || 1)) return; // 胸の高さは胸で当てる（lookAir。腰の高さまでは足で蹴る＝高いボレー）
+    shotMocap(E, o, bi, k, bx, bz);
     if (early) { if ((bi === 0 || bi === 11) && k.hands && !k.rel) { const punt = o.v2h > 2.5 || o.s2 > 17; k.rel = { time: (E - 1) * DT, t0: st.nowT, bx, bz, rh: punt ? 0.46 : 0.3, punt }; } return; }
     k.kickS = clamp(o.dv / 14, 0.55, 1.25); k.loft = clamp((o.v2h - 3) / 5, 0, 1) * (o.s2 > 1 ? 1 : 0);
     k.kick = 1; k.touch = 0;
@@ -976,7 +1019,7 @@ export function createView3D(canvas, opt = {}) {
     else cele.step(sdt);
     // 喜び終わるまで試合を進めないよう、画面側へ知らせる（観戦の「短め」が先へ飛ぶと、始まる前に消える。SHO 2026-12-26）
     if (!rp && cele.busy !== celeOn) { celeOn = cele.busy; opt.onCelebrate?.(celeOn); }
-    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
+    if (clock.reset) { for (const p of pl) { feet.reset(p); p.pose = null; p.kick = 0; p.touch = 0; p.rel = null; p.rcv = null; mocap?.reset(p); if (p.smile) face(p, 0, 0); } st.lastT = -1; bview.reset(); rview.reset(); }
     // 描画する前に先読み動作を用意し、表示tickに接触を合わせる。
     if (wholeTick !== st.lastT) {
       if (span < 0.2 && st.lastT >= 0 && wholeTick - st.lastT <= 3) {
@@ -1023,17 +1066,28 @@ export function createView3D(canvas, opt = {}) {
       if (adt > 0) p.om += (clamp(wrap(p.h - h0) / adt, -8, 8) - p.om) * (1 - Math.exp(-adt * 12)); // 曲がるとき体を内側へ傾ける
       p.root.position.set(x, 0, z);
       p.root.rotation.y = -p.h;
+      mocap?.restore(p);
       const down = downAt(prev, cur, u, i);
       if (down) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); if (p.smile) face(p, 0, 0); }
       runPose(p, down ? 0 : spd, adt, 1, false, down ? 0 : vx * Math.cos(p.h) + vz * Math.sin(p.h), down ? 0 : -vx * Math.sin(p.h) + vz * Math.cos(p.h), sdt, tick * DT);
       if (rplan && rplan.type === SP.THROW && i === rplan.taker && !down) throwPose(p, rview.throwVals(rplan, tick * DT));
       const canPlant = down || p.downMotion ? updateDownPose(p, i, !!down, tick, skipDown) : true;
+      if (mocap) defendWeight(p, i, spd, cur.own, adt);
       const bs0 = bview.state; // 首は描画の球（直前の描画位置）を見る
       lookHead(p, bs0.ok ? bs0.x : bx0, bs0.ok ? bs0.y : bz0, bs0.ok ? bs0.h : bh0, cur.scn ? cur.scn[i] : 0, i === cur.own, adt, 1, tick);
       if (i === 0 || i === 11) gkPose(p, i, tick * DT, adt, vx * Math.cos(p.h) + vz * Math.sin(p.h), -vx * Math.sin(p.h) + vz * Math.cos(p.h), cur.own >= 0 ? team(cur.own) !== team(i) : st.lastTeam >= 0 && st.lastTeam !== team(i));
       if (JT >= 1 && canPlant) feet.update(p, { vx, vz, speed: spd, time: tick * DT, radius: BR });
       if (JT >= 1 && p.pose && p.pose.plantW > 0.01) feet.plant(p, p.pose.fw0, p.pose.plantW);
-      if (p.pose || p.downMotion || i === 0 || i === 11) groundFigure(p); // 姿勢で地面より下へ行く所があれば持ち上げる（render/ground.js）
+      // 素材の走り・シュート: ほかの動きが無いときに重ねる（ドリブル中・GK の構え・再開の蹴る人・喜びの移動は従来）
+      let used = mocap ? mocap.apply(p, { time: tick * DT, dt: adt, spd, vf: vx * Math.cos(p.h) + vz * Math.sin(p.h),
+        blocked: !!(p.pose || p.downMotion || p.kick > 0 || p.tap || p.touch > 0 || offB || cp || i === cur.own || p.holding || p.rdy > 0.05 || p.crouch > 0.02 || (rplan && i === rplan.taker)),
+        dropKick: !!((p.pose && p.pose.type !== 'bump') || p.downMotion || (cp && p.pose)) }) : false; // 軽い接触（bump）では蹴りを止めない
+      if (mocap && !down) {
+        if (poseClip(p, spd)) used = true;
+        if (p.mcD > 0.01) { const T2 = 3, u2 = (tick * DT + p.ph0) % (2 * T2); if (mocap.clip(p, 'defend', u2 < T2 ? u2 : 2 * T2 - u2, p.mcD * 0.5, 'upper')) used = true; } // 往復で繰り返す
+        if (rplan && rplan.type === SP.THROW && i === rplan.taker) { const tv = rview.throwVals(rplan, tick * DT); if (mocap.clip(p, 'throwIn', 1.0 + tick * DT - rplan.tKick, tv.rise * (1 - tv.rel), 'legs')) used = true; }
+      }
+      if (used || p.pose || p.downMotion || i === 0 || i === 11) groundFigure(p); // 姿勢で地面より下へ行く所があれば持ち上げる（render/ground.js）
     }
     // ボール（描画の位置は render/ballview.js: 保持中は足元でなめらかに・歩調に合わせたタッチ、受ける・離れるはつなぐ。自由な球はエンジンの位置）。
     // 高さ bh はエンジンと同じ基準（球の中心。地面で BALL_R）。描画の球は下端を地面に着ける（中心 = bh − BALL_R + BR）
@@ -1114,7 +1168,13 @@ export function createView3D(canvas, opt = {}) {
       if (ref.card !== 0) { ref.card -= Math.sign(ref.card) * sdt; if (Math.abs(ref.card) < 0.05) ref.card = 0; }
       if (ref.sig > 0) ref.sig -= sdt;
       cardMesh.visible = ref.card !== 0; if (ref.card) { ref.pose = null; }
+      mocap?.restore(ref);
       runPose(ref, rv, adt, 1, ref.card !== 0 || ref.sig > 0);
+      // カードの掲げ方は素材（右手に左右反転）。肘が曲げられる画質だけ。合図の腕は従来
+      const el = 2.4 - Math.abs(ref.card), mcCard = !!(mocap && JT >= 2 && ref.card && mocap.clip(ref, 'card', 0.3 + el, sm(0, 0.3, el) * sm(0, 0.3, Math.abs(ref.card)), 'upper', true));
+      const hand = mcCard ? ref.elbR : ref.armR;
+      if (cardMesh.parent !== hand) hand.add(cardMesh);
+      cardMesh.position.set(0, mcCard ? -DIM.foreArm - 0.14 : -0.55, 0);
     }
     // 目線の選手
     if (!rp) st.curT = cur.t;
@@ -1193,7 +1253,7 @@ export function createView3D(canvas, opt = {}) {
 
   // リプレイ: 見たコマを直近 約30秒ぶん持っておき、得点の少しあと（2.8秒）に、直前の8秒〜直後2秒をゆっくり再生する
   const RP_BEFORE = 160, RP_AFTER = 40, RP_RATE = 0.9, RP_SLOW = 0.4;
-  const clearPoses = () => { cele.stop(); animation.reset(); bview.reset(); for (const p of pl) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); } };
+  const clearPoses = () => { cele.stop(); animation.reset(); bview.reset(); for (const p of pl) { p.pose = null; p.kick = 0; p.touch = 0; feet.reset(p); mocap?.reset(p); } };
   function stopReplay() { if (!st.rp) return; st.rp = null; st.gb = null; st.lastT = -1; st.snap = true; clearPoses(); if (opt.onReplay) opt.onReplay(false); }
   function startReplay(goalT = st.lastGoal) {
     if (goalT < 0 || st.rp) return false;
@@ -1269,9 +1329,12 @@ export function createView3D(canvas, opt = {}) {
     getCamera: () => st.cam,
     headYaw: (i) => pl[i].hy, // 確認用
     motionInfo: (i) => { // 描画試験用。hb・cb: 頭の中心・胸の前と描画の球の中心の距離（m）
+      if (i < 0) return { x: ref.px, z: ref.pz, h: ref.h, mc: { clip: ref.mcClip || null, x: ref.px, z: ref.pz, h: ref.h } }; // 審判
       const p = pl[i]; p.root.updateWorldMatrix(true, true);
       const hc = JT >= 1 ? p.head.localToWorld(new T.Vector3(0, DIM.headY, 0)) : p.chest.localToWorld(new T.Vector3(0, DIM.neck + DIM.headY * HEAD_K, 0)), cc = p.chest.localToWorld(new T.Vector3(0.12, 0.3, 0));
-      return { low: lowestY(p), phase: p.ph, feet: p.footDebug, strike: p.strike, pose: p.pose, rdy: p.rdy, hw: p.hw, hands: p.hands, rel: p.rel, now: st.nowT, hb: hc.distanceTo(ball.position), cb: cc.distanceTo(ball.position), bv: { hit: bview.state.hit, air: bview.state.air } };
+      return { low: lowestY(p), phase: p.ph, feet: p.footDebug, strike: p.strike, pose: p.pose, rdy: p.rdy, mc: { clip: p.mcClip || null, pose: p.pose && [p.pose.type, p.pose.kind, +p.pose.t.toFixed(2)], run: p.mcW || 0, kick: p.mcKick || 0, mk: p.mk && { time: p.mk.time, dir: p.mk.dir, shift: p.mk.shift, res: p.mk.res }, x: p.x, z: p.z, h: p.h, spd: p.spd,
+        toeGap: p.footR.localToWorld(new T.Vector3(0.15, -0.05, 0)).distanceTo(ball.position) - BR, // 右の靴の先と球の表面（m）
+        feet: [p.footL, p.footR].map((f) => [[-0.0875, -0.086], [0.04, -0.086], [0.165, -0.075]].map(([x, y]) => f.localToWorld(new T.Vector3(x, y, 0)).toArray())) }, /* 靴底の3点（かかと・中・つま先） */ hw: p.hw, hands: p.hands, rel: p.rel, now: st.nowT, hb: hc.distanceTo(ball.position), cb: cc.distanceTo(ball.position), bv: { hit: bview.state.hit, air: bview.state.air } };
     },
     ballNdc: () => { cam.updateMatrixWorld(); gB.set(st.bx, st.bh, st.bz).project(cam); return [gB.x, gB.y, gB.z, camCfg().id]; }, // 確認用
     getAuto: () => ({ auto: st.auto, t: st.curT, evN: st.evN, q: st.evq.length }), // 確認用

@@ -16,7 +16,7 @@
 <canvas id="gl"></canvas>
 <p>試作（本番の画面は変えていない）。出典: CMU Graphics Lab Motion Capture Database, <a href="http://mocap.cs.cmu.edu/" style="color:#8ab4f8">mocap.cs.cmu.edu</a>（データは NSF EIA-0196217 の助成で作成）。?q=2 で画質。</p>
 <script type="module">
-import CLIP from './mocap/clips.js';
+import CLIP from '../render/mocapclips.js';
 import * as T from '../render/vendor/three.min.js';
 import { lookOf, DIM } from '../render/looks.js';
 
@@ -32,7 +32,7 @@ const { createView3D } = await import(URL.createObjectURL(new Blob([patched], { 
 const Q = +(new URLSearchParams(location.search).get('q') ?? 2), S = 540;
 const gl = document.getElementById('gl'), out = document.getElementById('out').getContext('2d');
 let X = null;
-createView3D(gl, { quality: Q, venue: 'turf', sky: { time: 'day', weather: 'clear' }, expose: (x) => { X = x; } });
+createView3D(gl, { mocap: false, quality: Q, venue: 'turf', sky: { time: 'day', weather: 'clear' }, expose: (x) => { X = x; } });
 const { pl, ref, runPose, feet, scene, renderer, ball, ballBlob, BR } = X;
 renderer.setPixelRatio(1); renderer.setSize(S, S, false);
 const cam = new T.PerspectiveCamera(30, 1, 0.1, 500);

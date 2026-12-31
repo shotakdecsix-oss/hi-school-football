@@ -3138,7 +3138,7 @@ await test('airplay: 空中の球（見た目だけ）— 本当に触ったと�
 });
 
 await test('restartview: 再開の見せ方（見た目だけ）— 蹴る人の推定・助走（蹴る瞬間にずらし 0）・中断中の球の置き直しとスローインの頭上の球が瞬間移動しない・手渡しのずれは小さい', () => {
-  const r = checkRestart(1, 24000); // 本物の試合の20分を、試合画面と同じ細かさ（1tick を3回）で流す（tools/restartcheck.js）
+  const r = checkRestart(1, 36000); // 本物の試合の30分（v72: ボールが外へ出る再開が減ったので 20分→30分）を、試合画面と同じ細かさ（1tick を3回）で流す（tools/restartcheck.js）
   let n = 0;
   for (const [k, v] of Object.entries(r)) {
     if (k.startsWith('__')) continue;
@@ -3271,7 +3271,8 @@ await test('xt: 認定は試合の結果を変えない・同じ入力で同じ�
   assert.equal(COMBOS.length, 15); assert.ok(COMBOS.every((c, n) => c.id === n + 1 && TRAITS.some((t) => t.id === c.a) && TRAITS.some((t) => t.id === c.b)), '組の表');
   assert.ok(TRAITS.length <= 31 && TRAITS[14].id === 'body_block' && TRAITS[15].id === 'playmaker', '特性のビットは後ろに足す');
   let total = 0, loose = 0;
-  for (const s of XT_SEEDS) {
+  const seeds = [...XT_SEEDS, 5, 6, 7, 8]; // v72: 4試合では場面の数の偶然に左右されるので 8試合で見る
+  for (const s of seeds) {
     const inp = xtInput(s), off = createMatch(inp); run(off);
     const a = xtRun(inp), b = xtRun(inp), c = xtRun(inp, XT_LOOSE);
     assert.equal(digestMatch(a), digestMatch(off), '認定の有無で試合が同じ'); assert.equal(digestMatch(c), digestMatch(off));
@@ -3287,7 +3288,7 @@ await test('xt: 認定は試合の結果を変えない・同じ入力で同じ�
     total += a.xt.events.length; loose += c.xt.events.length;
   }
   assert.ok(loose > 10 && loose >= total, `場面が出る（基準 ${total}・条件なし ${loose}）`);
-  return `${XT_SEEDS.length}試合: 認定 ${total}・条件なし ${loose}`;
+  return `${seeds.length}試合: 認定 ${total}・条件なし ${loose}`;
 });
 
 await test('xt: 条件の段階 — 連携が低く組も無ければ認定なし・高ければ T・低くても組があれば C・退場で11人を欠くと T なし', () => {
@@ -3340,7 +3341,7 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   assert.deepEqual([XT_TIERS[0].cap, XT_TIERS[1].cap, XT_TIERS[2].cap, XT_TIERS[2].beaten, XT_TIERS[2].xg], [undefined, undefined, 5, 2, 0.03]);
   const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
   const most = [0, 0, 0, 0];
-  for (const s of [...XT_SEEDS, 6]) { // v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す
+  for (const s of [...XT_SEEDS, 6, 10, 17]) { // v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す。v72: 10・17 も足す
     [[0.5, 0], [0.9, XT_TIERS[0].link + 0.03], [0.94, XT_TIERS[1].link + 0.03], [0.98, 0.9]].forEach(([fam, link], q) => { // 各段階に入る連携（境目は XT_TIERS から。E3）
       const m = xtRun(xtInput(s, { fam, link }), open);
       for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }

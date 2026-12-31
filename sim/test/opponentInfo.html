@@ -35,7 +35,7 @@ try{
  const root=document.querySelector('#app');
  render(html`<${MatchesHub} state=${state} busy=${false} onStart=${()=>{}} onSchedule=${()=>{}} fixtureId=${fixture.id}/>`,root);
  await wait(300);
- const info=document.querySelector('.opponent-info');if(!info)throw Error('対戦相手の情報の欄がない');
+ const info=document.querySelector('.opponent-info');if(!info)throw Error('相手の戦い方の欄がない');
  const items=[...info.querySelectorAll('.opponent-notable li')];if(items.length!==3)throw Error('注目選手が3人出ていない');
  if(!items.every(li=>li.querySelector('.player-label-type')?.textContent.trim()))throw Error('選手評が出ていない');
  if(info.querySelector('.player-label-form')||info.textContent.includes('調子未記録'))throw Error('相手の調子を出している');

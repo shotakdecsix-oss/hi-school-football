@@ -589,3 +589,5 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-next-idea small {display:block;}
 .match-next-idea button {flex:none; min-height:44px;}
 @media (max-width:440px) {.match-next-idea {align-items:stretch; flex-direction:column;}}
+
+.match-cards .yellow-card,.match-cards .red-card {width:14px;height:19px;padding:0;text-align:center;line-height:19px;vertical-align:middle;}

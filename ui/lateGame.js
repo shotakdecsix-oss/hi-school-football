@@ -4,7 +4,7 @@ import {html} from './vendor/preact-htm.js';
 import {LATE_GAME,lateGameTactics} from '../data/lateGame.js';
 
 export const LATE_SUGGEST_KEY='match.lateSuggest';
-const MINUTE=1200, RISK={stay:'いまの指示のまま続けます。',closing:'リスク: ほとんど攻めません。',power:'リスク: 後ろが薄くなり、カウンターを受けやすくなります。'};
+const MINUTE=1200, RISK={stay:'いまの指示のまま続けます。',closing:'ほとんど攻めない',power:'後ろが薄くなる'};
 
 // 提案を出す tick（その区間の規定の終わり pend から、前半の長さの 1/3 手前）。後半（half 2）だけ。延長・PK戦・前半では null
 export function lateGameTick(rules,frame){

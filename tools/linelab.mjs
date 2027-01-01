@@ -29,7 +29,7 @@ export function* scenes(s0, n, ab, per = 6, o = {}) {
 // 線の形: 攻める向き（撃つ側の左右 sgn）に対する相対の点 → 0.1m 整数の path（LINE_MAX で切る）。外へ出るなら null
 export function mk(h, pts, a = 0, max = LINE_MAX) {
   const ca = Math.cos(a), sa = Math.sin(a), P = [[h.x, h.y]]; let len = 0;
-  for (let q = 1; q < pts.length; q++) { let [u, v] = pts[q]; const X = h.x + u * ca - v * sa, Y = h.y + u * sa + v * ca, l = P[P.length - 1], d = Math.hypot(X - l[0], Y - l[1]); const lim = max - 0.15 - len; if (d > lim) { if (lim > 0.5) P.push([l[0] + (X - l[0]) * lim / d, l[1] + (Y - l[1]) * lim / d]); break; } P.push([X, Y]); len += d; }
+  for (let q = 1; q < pts.length; q++) { let [u, v] = pts[q]; const X = h.x + u * ca - v * sa, Y = h.y + u * sa + v * ca, l = P[P.length - 1], d = Math.hypot(X - l[0], Y - l[1]); const lim = max - 0.4 - len; if (d > lim) { if (lim > 0.5) P.push([l[0] + (X - l[0]) * lim / d, l[1] + (Y - l[1]) * lim / d]); break; } P.push([X, Y]); len += d; }
   const p = P.flat().map((v) => Math.round(v * 10)); if (P.some((q) => Math.abs(q[0]) > HL - 1.5 || Math.abs(q[1]) > HW - 1.5)) return null;
   const e = lineBad('dribble', { path: p }, h.x, h.y); if (e) throw new Error(e + p); return p;
 }

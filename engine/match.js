@@ -25,7 +25,7 @@ import { clamp, exp } from './core/math.js';
 import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D, K_LV_V, K_LV_T, K_LV_E, K_LV_Q, K_LV_G, K_LV_A } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { orderCheck, ORDER_DUR } from './order.js';
-import { lineBad, followLine } from './line.js';
+import { lineBad, followLine, lineEval } from './line.js';
 import { statsTick } from './stats.js';
 import { extremeTick } from './extreme.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
@@ -968,6 +968,10 @@ export function choiceEval(m, cand) {
     if (u < 0) return null;
     const b = q.ps;
     return { act: 'pass', aim: u / 3 | 0, kind: PASS_KINDS[u % 3], p: r4(b.p[u]), v: r4(b.w[u]), x: b.dx[u], y: b.dy[u], lob: b.bt[u] === 3, cross: b.cr[u] === 1, through: b.sp[u] === 1 };
+  }
+  if (ch.line) { // 引いた線（engine/line.js）
+    const e = lineEval(m, i, ch.line.path, pressureAt(m, m.px[i], m.py[i], k));
+    return { act: 'dribble', line: 1, keep: r4(e.keep), x: r4(e.x), y: r4(e.y), dist: r4(e.dist), sec: r4(e.sec), dev: r4(e.dev) };
   }
   if (ch.choice === 'dribble') {
     const u = ch.aim === undefined ? -1 : ch.aim;

@@ -2,7 +2,7 @@
 // 選択の記録 { t, k, type:'choice', slot, choice:'dribble', line:{ path:[x0,y0,x1,y1,…] } } の line がある時だけ働く。無い試合は何も変わらない。
 // path はピッチの座標を 0.1m の整数にしたもの。最初の点が主人公の位置（起点）。
 // 線が効いているかは、記録・N[I.GOT]・m.tgt（運ぶ役の間は使われていない整数。線の上の進み cm。-1=線なし）だけで毎回決まる。状態の配列は増やさない。
-import { NP, DT, HL, HW, I, ACT, PHASE } from './consts.js';
+import { HL, HW, I, ACT, PHASE } from './consts.js';
 import { AB, NAB } from './abil.js';
 import { f4 } from './core/rng.js';
 import { clamp, exp } from './core/math.js';
@@ -100,4 +100,28 @@ export function followLine(m, press) {
   const ex = tx - x, ey = ty - y, d = sqrt(ex * ex + ey * ey) || 1, far = Math.max(d, 3); // 目標が近いと減速するので、同じ向きの 3m 以上先へ置く
   const wx = ex / d, wy = ey / d, c = m.vx[i] * -wy + m.vy[i] * wx; // c: 目標の向きに対して横へ流れている速さ（左が正）。走っていた勢いで線の外へ大きくふくらまないように、打ち消す向きへ踏ん張って速さも落とす
   m.tx[i] = x + (wx + wy * c * LN.KL) * far; m.ty[i] = y + (wy - wx * c * LN.KL) * far; m.pc[i] = Math.max(0.25, m.pc[i] * (1 - LN.KP * Math.min(4, Math.abs(c))));
+}
+
+// ---- 見込み（choiceEval から。状態は変えない）----
+// 線に沿って走る選手 i を 0.1 秒刻みで進め、かかる時間と、相手の近くにどれだけさらされるか（相手は今の勢いを 0.6 秒先まで見込む）を数える。
+// 運び切る見込みは、その 2 つと能力のロジスティック式。係数は 750 場面 × 8 形の線（5605 本）を実際に運んだ結果に合わせた（動きを変えたら合わせ直す。ずれは試験「line: 見込み」が見る）
+export const LP = { K0: 2.05, KT: -0.391, KF: -1.048, KS: 0.153, R: 4, T0: 0.15, T1: 1.24, D0: 0.41, D1: 0.17 };
+function runThrough(m, i, len) {
+  at(0.5); const ux = Q[0] - PX[0], uy = Q[1] - PY[0], ul = sqrt(ux * ux + uy * uy) || 1, o0 = m.team[i] === 0 ? 11 : 0, cap = runCap(m.vmax[i], m.vmax0[i], m.lvB, 1), H = 0.1;
+  let v = Math.max(0, (m.vx[i] * ux + m.vy[i] * uy) / ul), s = 0, t = 0, f = 0;
+  while (len - s > LN.END && t < 9.9) {
+    const want = cap * paceAt(m, i, s);
+    v = v < want ? Math.min(want, v + 0.35) : Math.max(want, v - 0.5); s += v * H; t += H; at(s);
+    const u = Math.min(t, 0.6);
+    for (let q = o0 + 1; q < o0 + 11; q++) {
+      const dx = m.px[q] + m.vx[q] * u - Q[0], dy = m.py[q] + m.vy[q] * u - Q[1], d2 = dx * dx + dy * dy;
+      if (d2 < LP.R * LP.R) { const e = 1 - sqrt(d2) / LP.R; f += H * e * e; }
+    }
+  }
+  return [t, f];
+}
+// 戻り: keep=線の終わりまで運び切る見込み（0〜1。奪われる・こぼす・反則などで途中で終わるのは「運び切れない」に数える）・x,y=着く点・dist=線の長さ・sec=かかる秒・dev=線からの横ズレの目安（平均 m）
+export function lineEval(m, i, path, press) {
+  const len = load(path), [t, f] = runThrough(m, i, len), z = LP.K0 + LP.KT * t + LP.KF * f + LP.KS * (skill(m, i) - 10);
+  return { keep: 1 / (1 + exp(-z)), x: PX[PN - 1], y: PY[PN - 1], dist: len, sec: LP.T0 + LP.T1 * t, dev: LP.D0 + LP.D1 * devW(m, i, press) };
 }

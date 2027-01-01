@@ -79,12 +79,13 @@ function finishYear(s){
 // 3つの種とも、W_LEAGUE を 0.7・NATIONAL_BOOST を 0 に戻すと旧値と一致を確認。
 // 鍛錬期（保存版33。2026-12-30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion 32→33）だけ。
 // 3つの種とも、版を32に戻すと旧値と一致を確認。
+// 2027-01-01 招待杯・保存版34: 参加校・大会・日程・版と専用IDの追加により更新。
 const EXPECTED={
   // 2026-12-27: 大会の結果で次の大会のシード（選手権2次予選は総体ベスト32）。年度更新後の値だけ更新。
   // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
-  7:['1a9b56462c1e01aa201c4de91dd14530befba75a80b2a84e2aa43d327de42e72','14ec1aaa60fc6dfe3881cdff7c5a7ccc5f6d54f3685344ae13a18d44ace3e4ce'],
-  11:['8b3dbdff5b1852e9e2dc6d8d47afdd26bbdf06bb9efaadb8bcce425f5ecb8b23','9bcfccfeb783e3e0a89ec35cd26729a5787048d57e3c0f9fa01cf97712924b01'],
-  100001:['66989cf2f2261d642fbf4e8d9b0a0219e672c66446e7f87d2b79820ebcdd7355','1905e6a80e44ba107c88665e7933d100a82839c90b4fa232ae1feff07ccd7cad']
+  7:['8a7995345b6b3c1687cb3add3110a3ce9bf7ae54648ae9db6afddd22ec2a7295','38b2e2440eaf460b7b7b358a709308cd323a7dcfc02650be178197f54d08423d'],
+  11:['be0135749e92e73c1f4855e6ac5b5f0f16b401a49229cddf95ae8e5d2a11a3e5','ba3c2c5274a1939966c07dd7497caa356eed19597b93b0f8605586acf3464cda'],
+  100001:['bf62191e5e8ca33850565bc537c293116cc593b30ff8762d5b85dcd46b8003b9','47e9d094451e870fb69dc259e8f20de3ddd6a3524138c7226d7b0e25995b50ba']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){
@@ -109,7 +110,7 @@ for(const pref of ['nowhere'])assert.equal(validStart({...start,pref}),false);
 await assert.rejects(loadPref('nowhere'));
 assert.equal(await prepareStart(start),prefData('kanagawa'));
 // 保存→読み込み→県の読み込み→1日進む。自校の area:'kanagawa' は県として読む（書き換えない）
-assert.equal(SCHEMA_VERSION,33);
+assert.equal(SCHEMA_VERSION,34);
 {
   const s0=newSeasonState(7,start),text=serialize(s0),s=deserialize(text);
   assert.equal(serialize(s),text);

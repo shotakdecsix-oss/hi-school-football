@@ -70,7 +70,7 @@ const legacy = newGame(11);
 assert.equal(deserialize(serialize(legacy)).club.training.seasonFocus, undefined);
 const oldSave=JSON.parse(readFileSync(new URL('../fixtures/v32.json',import.meta.url),'utf8'));
 const upgraded=deserialize(JSON.stringify(oldSave));
-assert.equal(upgraded.meta.schemaVersion,33);
+assert.equal(upgraded.meta.schemaVersion,34);
 assert.equal(upgraded.club.training.seasonFocus,undefined);
 assert.deepEqual(upgraded.persons,oldSave.world.persons);
 assert.deepEqual(upgraded.matches,oldSave.world.matches);

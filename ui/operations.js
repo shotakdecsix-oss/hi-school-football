@@ -26,11 +26,11 @@ export function EquipmentCard({state,busy,onChange,annualIncome,annualCost,forec
   const sub=equipSubOf(state),now=planCost(sub.now),next=planCost(sub.next),outlook=equipOutlook(state);
   const changed=EQUIP_SLOTS.some(slot=>sub.now[slot]!==sub.next[slot])||sub.now.focus!==sub.next.focus;
   return html`<section class="equipment-card soft-card ops-qcard" aria-label="用具">
-    <h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="kit"/></span> 用具（月額制）</h3>
-    <div class="finance-summary" aria-label="年度の収支目安"><span>年間収入目安 <b>${annualIncome}万円</b></span><span>年間固定費目安 <b>−${annualCost}万円</b></span><span>年間収支目安 <b>${annualIncome-annualCost}万円</b></span><span>年度末残高見込み <b>${forecast}万円</b></span><${Q} title="収支の見込み"><p>現在の設備・予定器具と固定費が続く場合の目安です。今後の改修、追加支給、臨時収支は含みません。</p><//></div>
+    <h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="kit"/></span> 用具</h3>
+    <div class="finance-summary" aria-label="年度の収支目安"><span>1年の見込み（万円）</span><span>収入 <b>${annualIncome}</b></span><span>固定費 <b>−${annualCost}</b></span><span>収支 <b>${annualIncome-annualCost}</b></span><span>年度末 <b>${forecast}</b></span><${Q} title="収支の見込み"><p>現在の設備・予定器具と固定費が続く場合の目安です。今後の改修、追加支給、臨時収支は含みません。</p><//></div>
     <p class="operations-money"><span>今月の月額 <strong>${sub.stopped?0:now}万円</strong></span>${changed?html`<span>来月から <strong>${next}万円</strong></span>`:null}
       <span>見通し <strong>${!next?'支払いなし':outlook?`${outlook.months}か月`:'12か月以上'}</strong></span></p>
-    ${sub.stopped?html`<p class="equip-stopped" role="alert">月額 ${now}万円が払えないため、今月は用具の効果が止まっています。段階は下がりません。</p>`:null}
+    ${sub.stopped?html`<p class="equip-stopped" role="alert">⚠ 月${now}万円が払えず、用具が止まっています。段階は下がりません。</p>`:null}
     ${next&&outlook?html`<p class="equip-cap-note">このままだと${outlook.month}月に払えず、効果が止まります。</p>`:null}
     <div class="equip-slots">${EQUIP_SLOTS.map(slot=>{
       const level=sub.next[slot],item=planItem(slot,sub.next.focus),capped=cappedTargets(state,slot,level);
@@ -40,7 +40,7 @@ export function EquipmentCard({state,busy,onChange,annualIncome,annualCost,forec
           <b>${name}</b><small>${i?`月${PLANS[slot].price[i]}万`:'0円'}</small><small>+${pct(PLANS[slot].bonus[i])}%</small></button>`)}</div>
         ${slot==='gear'?html`<div class="equip-focus" role="group" aria-label="練習器具の重点">重点 ${Object.entries(FOCUSES).map(([key,name])=>html`<button key=${key} aria-pressed=${sub.next.focus===key} disabled=${busy} onClick=${()=>onChange(s=>setEquipPlan(s,'gear',equipSubOf(s).next.gear,key))}>${name}</button>`)}</div>`:null}
         <p>${itemTargets(item)}</p>
-        ${capped.length?html`<small class="equip-cap-note" role="note">1つ下の段階と加点が同じ練習があります（上限のため）: ${capped.map(targetName).join('・')}</small>`:null}
+        ${capped.length?html`<small class="equip-cap-note" role="note">上限で伸びない: ${capped.map(targetName).join('・')}</small>`:null}
       </div>`;
     })}</div>
     <${Q} title="用具"><p>月額は毎月はじめに年度予算から払います（積立金は使いません）。段階の変更は翌月から。払えない月は用具の効果だけが止まります。</p><p>用具 最大 +${pct(EQUIP_CAP)}% · グラウンド込み 最大 +${pct(ENV_CAP-1)}%</p><//>

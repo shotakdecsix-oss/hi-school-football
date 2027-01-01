@@ -12,9 +12,8 @@ export function SponsorCard({state,busy,onChange}) {
   const s=sponsorOf(state);
   return html`<section class="soft-card ops-qcard" aria-label="スポンサー"><h3 class="operations-heading"><span class="soft-icon"><${LineIcon} name="wallet"/></span> スポンサー</h3>
     ${s?html`<p><b>${sponsorName(s)}</b>（${SPONSOR_TIERS[s.tier]}）· 年額 <strong>${SPONSOR.amount[s.tier]}万円</strong> · ${s.status==='offer'?'打診が届いています':s.status==='accepted'?'今年度は契約中（予算に受け取り済み）':'今年度は断りました'}</p>
-    ${s.status==='offer'?html`<button class="primary" disabled=${busy} onClick=${()=>onChange(x=>answerSponsor(x,true))}>受ける</button> <button disabled=${busy} onClick=${()=>onChange(x=>answerSponsor(x,false))}>断る</button>
-      <p>受けると、すぐに年間予算へ加わります。返事は年度内ならいつでもできます。</p>`:null}`:html`<p>次の4月に打診が届きます。</p>`}
-    <${Q} title="スポンサー"><p>${rule}</p><//></section>`;
+    ${s.status==='offer'?html`<button class="primary" disabled=${busy} onClick=${()=>onChange(x=>answerSponsor(x,true))}>受ける</button> <button disabled=${busy} onClick=${()=>onChange(x=>answerSponsor(x,false))}>断る</button>`:null}`:html`<p>次は4月</p>`}
+    <${Q} title="スポンサー"><p>${rule}</p><p>受けると、すぐに年間予算へ加わります。返事は年度内ならいつでもできます。</p><//></section>`;
 }
 export function SponsorReport({state,report,onAcknowledge,onPage}) {
   if(!validSponsorNotice(report))return html`<section class="period-report coach-report"><header><h2>スポンサーの打診</h2></header><p>お知らせの内容を読み込めません。</p><footer><button onClick=${()=>onAcknowledge(report.id)}>ニュースへ戻る</button></footer></section>`;

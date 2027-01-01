@@ -13,7 +13,7 @@ export const alumniLine=(a,state,id)=>{ // 近況（最後の出来事）
 export function AlumniList({state,onlyId=null}) {
   const [proOnly,setProOnly]=useState(false),alumni=state.archive.alumni||{},all=Object.keys(alumni).filter(id=>state.persons[id]&&(!onlyId||id===onlyId)),ids=all.filter(id=>onlyId||!proOnly||isProAlumni(alumni[id])).sort((a,b)=>alumni[b].grad.year-alumni[a].grad.year||alumni[b].cur.lv-alumni[a].cur.lv||state.persons[a].name.join('').localeCompare(state.persons[b].name.join('')));
   const [open,setOpen]=useState(onlyId);
-  if(!all.length)return html`<p>${onlyId?'この卒業生のキャリア記録はありません。':'卒業生はまだいません。3年生が卒業すると、進路とその後のキャリアを追跡して、年度末にお知らせします。'}</p>`;
+  if(!all.length)return html`<p>${onlyId?'この卒業生のキャリア記録はありません。':'まだいません'}</p>`;
   // 詳細（onlyId）では説明を省く（B108。見える字数を抑える。説明は卒業生の一覧に出る）
   return html`${onlyId?null:html`<p>卒業時の進路は、能力から推定した全国順位（上位60人相当がプロ候補）と志向で決まります。卒業後は毎年度末に進みます。</p>`}
     ${onlyId?null:html`<div class="match-tabs">${[[false,'全員'],[true,'プロ入り']].map(([v,t])=>html`<button key=${t} aria-pressed=${proOnly===v} onClick=${()=>setProOnly(v)}>${t}</button>`)}</div>${ids.length?null:html`<p>プロ入りした卒業生はまだいません。</p>`}`}

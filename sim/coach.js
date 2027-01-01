@@ -43,7 +43,10 @@ export function competitionProgress(state,comp) {
   if(!comp.teams.includes(state.ownSchool))return '出場なし';
   if(comp.kind==='league') {
     const index=comp.table.findIndex(row=>row[0]===state.ownSchool);
-    return index>=0&&comp.table[index][1]>0?`${index+1}位`:'未開幕';
+    if(index<0||!(comp.table[index][1]>0))return '未開幕';
+    // 招待杯は順位決定戦の前まで、順位表が A組4校→B組4校の並び（invitationCup.js）
+    if(comp.code==='invitation'&&comp.status!=='complete')return `${index<4?'A':'B'}組 ${index%4+1}位`;
+    return `${index+1}位`;
   }
   if(comp.champion===state.ownSchool)return '優勝';
   const own=ownFixtures(state).filter(m=>m.comp===comp.id);

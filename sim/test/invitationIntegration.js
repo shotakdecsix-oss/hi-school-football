@@ -16,7 +16,7 @@ import {startNextSeason} from '../seasonTransition.js';
 import {nextStanding} from '../standing.js';
 import {legacyOf} from '../legacy.js';
 import {admissionChance} from '../recruiting.js';
-import {practiceCandidates} from '../coach.js';
+import {practiceCandidates,competitionProgress} from '../coach.js';
 
 const fixture=JSON.parse(readFileSync(new URL('../fixtures/v33.json',import.meta.url),'utf8'));
 const oldState=unpack(fixture);assert.equal(oldState.meta.schemaVersion,34);
@@ -36,6 +36,13 @@ const reloaded=deserialize(serialize(s));assert.deepEqual(Object.values(reloaded
 assert.deepEqual(Object.values(reloaded.comps).filter(c=>c.code==='invitation'),cups);
 const own=cups.find(c=>c.teams.includes(s.ownSchool));assert.ok(own);
 const days=invitationDays(2026);assert.deepEqual(own.plan.days,days);
+// 予選中の順位は組の中の順位で出す（通しの番号にしない）
+const played=structuredClone(s),ownCup=played.comps[own.id];ownCup.table=ownCup.teams.map(id=>[id,1,0,1,0,1,1,1]);
+for(const [at,text] of [[0,'A組 1位'],[3,'A組 4位'],[4,'B組 1位'],[7,'B組 4位']]){
+  played.ownSchool=ownCup.teams[at];assert.equal(competitionProgress(played,ownCup),text);
+}
+ownCup.status='complete';assert.equal(competitionProgress(played,ownCup),'8位');
+
 // 日付が4日目へ飛んでも、予選確定前の仮カードを消化しない。
 const skipped=structuredClone(s);skipped.clock.day=days[3];resolveOtherMatches(skipped);
 for(const c of Object.values(skipped.comps).filter(c=>c.code==='invitation')){

@@ -46,10 +46,15 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 const BAR_SPEEDS = [1, 2, 5, 10]; // 代表の帯の速度ボタン（高校モードと同じ順送り。ハイライトは無い）
 // mode: 'watch'（観戦） | 'skip'（結果だけ）
 // intervene: 観戦中の戦術変更・交代を出す（日本代表だけ。Jリーグは今まで通り）
-export function MatchView({ prepared, clubName, mode, onFinish, onBack, intervene = false, nationalOpponent, intro, end, crowd }) {
+// 「もう一度」は key を変えて画面ごと作り直す（進行中・計算中の印、前の局面、演出の記録、Worker を残さない）。作り直した後の VS紹介は出さない
+export function MatchView(props) {
+  const [attempt, setAttempt] = useState(0);
+  return html`<${Match} key=${attempt} ...${props} intro=${attempt ? null : props.intro} onRetry=${() => setAttempt((n) => n + 1)}/>`;
+}
+function Match({ prepared, clubName, mode, onFinish, onBack, onRetry, intervene = false, nationalOpponent, intro, end, crowd }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（開いたときの1回）。日本代表は自前の対戦紹介があるので渡さない
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
-  const [view, setView] = useState(null), [error, setError] = useState(''), [attempt, setAttempt] = useState(0);
+  const [view, setView] = useState(null), [error, setError] = useState('');
   const {story,storyEnabled,setStoryEnabled}=useMatchStory(view);
   const [running, setRunning] = useState(false), [speed, setSpeed] = useState(intervene ? 2 : 10), [busy, setBusy] = useState(false), [menu, setMenu] = useState(false);
   useMatchCrowd(view, running, vs && 'official', crowd); // 場内の音（試合中は BGM を止める）
@@ -61,7 +66,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
-    alive.current = true; client.current = new Client(); setError('');
+    alive.current = true; client.current = new Client();
     (async () => {
       try {
         if (mode === 'skip') { const r = await client.current.send('skip', { prepared }); if (alive.current) finish(r); return; }
@@ -70,7 +75,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
       } catch (e) { if (alive.current) setError(e.message); }
     })();
     return () => { alive.current = false; client.current.close(); };
-  }, [attempt]);
+  }, []);
   const roster = prepared.rosters[0];
   const persons = useMemo(() => Object.fromEntries(roster.map((p) => [p.id, p])), [roster]);
   const [lineup, setLineup] = useState(false), [lineupError,setLineupError] = useState('');
@@ -104,6 +109,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
   };
   const openSide = (p) => { setPanel(p); setSide(true); };
   const help = () => html`<${ScreenHelp} topic="観戦" onOpen=${() => setRunning(false)}/>`;
+  useEffect(() => { if (error) setRunning(false); }, [error]); // エラー画面の裏で進行を繰り返さない
   const runningRef = useRef(running), replayWas = useRef(false); runningRef.current = running;
   const onReplay = (on) => { if (on) { replayWas.current = runningRef.current; setRunning(false); } else if (replayWas.current) { replayWas.current = false; if (!lineup) setRunning(true); } };
   useEffect(() => { const pause = () => { if (document.hidden) setRunning(false); }; document.addEventListener('visibilitychange', pause); return () => document.removeEventListener('visibilitychange', pause); }, []);
@@ -132,7 +138,7 @@ export function MatchView({ prepared, clubName, mode, onFinish, onBack, interven
     try { const r = await client.current.send(view.finished ? 'result' : 'rest'); if (alive.current) finish(r); }
     catch (e) { if (alive.current) setError(e.message); }
   };
-  if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>戻る</button></div>`;
+  if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${onRetry}>もう一度</button><button onClick=${onBack}>戻る</button></div>`;
   useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current });
   if (!view) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>戻る</button></div>`;
   const f = view.frame, done = view.finished, rules = view.input.rules, names = [clubName, prepared.opponent];

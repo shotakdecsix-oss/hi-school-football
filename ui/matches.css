@@ -116,6 +116,7 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .match-screen.pitch-max .match-score, .match-screen.pitch-max .match-side, .match-screen.pitch-max .match-bottom { display: none; }
 .match-screen.pitch-max .match-pitch { position: fixed; inset: 0; z-index: 50; margin: 0; border-radius: 0; }
 .pitch-max-bar { position: absolute; left: 50%; bottom: calc(8px + var(--safe-bottom,0px)); transform: translateX(-50%); z-index: 4; background: #06100ce6; border: 1px solid var(--t7,#49615a); white-space: nowrap; }
+.pitch-max-bar dialog { white-space: normal; } /* 帯の折り返し禁止を「？」の説明に効かせない */
 .pitch-max-bar strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .match-screen.pitch-max .pitch3d-hint { bottom: 64px; }
 
@@ -517,6 +518,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
   .high-match .named-score .score-school:last-child {text-align:left;}
   .high-match .hl-seek {top:calc(54px + var(--safe-top,0px)); bottom:auto;}
   .high-match.pitch-max .match-story {bottom:auto; top:calc(84px + var(--safe-top,0px));}
+  /* 最大表示: bars.css の bottom を打ち消す（上下が両方効くと縦に伸びてピッチを覆う）。得点の札と実況の帯（gameSkin.css。top 68px・2行まで）の下に置く */
+  .match-screen.high-match.pitch-max:not(.bare) .hl-seek {top:calc(124px + var(--safe-top,0px)); bottom:auto;}
   .live-lineup-dialog {width:calc(100vw - 12px); height:calc(100dvh - 12px);}
   .live-lineup-head {gap:4px;}
   .live-lineup-head h2,.live-lineup-head span {font-size:13px;}

@@ -79,6 +79,6 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
     </section>`}${day<dayFromDate(2026,10,1)?null:html`<section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>
       <button aria-label="候補を探す（行動を1回使う）" disabled=${busy||used||!recruitingOpen(state)||state.recruit.pool.length>=RECRUIT_LIMIT} onClick=${search}>候補を探す ●</button>
-      <p>受付 10/1〜翌年1/31。候補探し・視察・声かけは今日の行動を1回使います。</p>
+      <p>10/1〜1/31</p>
     </section>`}<p role="status">${notice}</p></div></main>`;
 }

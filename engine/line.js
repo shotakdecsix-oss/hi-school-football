@@ -13,9 +13,9 @@ export const LINE_PTS = 12, LINE_GAP = 0.3, LINE_START = 1; // 点の数の上�
 export const LN = {
   LOOK0: 0.7, LOOKV: 0.2, // 目標にする「少し先」= LOOK0 + LOOKV×速さ (m)
   LAT: 0.75, // 曲がる時に使える加速度の割合（小さいほど手前で減速）
-  DEV0: 0.9, DEVK: 0.3, DEVP: 0.5, DEVM: 1.45, KNOT: 4, // 横ズレの幅 (m) = (DEV0 − DEVK×(能力−10))×(1+DEVP×圧力)、上限 DEVM。KNOT m ごとの乱数（幅の 0.5〜1 倍・左右どちらか）をつなぐ
+  DEV0: 0.9, DEVK: 0.36, DEVP: 0.5, DEVM: 1.5, KNOT: 4, // 横ズレの幅 (m) = (DEV0 − DEVK×(能力−10))×(1+DEVP×圧力)、上限 DEVM。KNOT m ごとの乱数（幅の 0.5〜1 倍・左右どちらか）をつなぐ
   TAIL: 3.5, // 終わりの手前 TAIL m で横ズレを 0 に戻す
-  KL: 0.3, KP: 0.1, // 始めの勢い・曲がりで横へ流れる速さ 1m/s あたりの、踏ん張る向きと減速
+  KL: 0.3, KLS: 0.12, KP: 0.1, // 始めの勢い・曲がりで横へ流れる速さ 1m/s あたりの、踏ん張る向き（能力が 1 高いごとに +KLS）と減速
   END: 0.5, TMAX: 200, // 残りがこれ以下なら着いた・押し合いなどで進めない時に諦める tick
 };
 const sqrt = Math.sqrt;
@@ -99,13 +99,14 @@ export function followLine(m, press) {
   if (ul > 0.05) { tx = clamp(tx - uy / ul * dv, -HL + 0.7, HL - 0.7); ty = clamp(ty + ux / ul * dv, -HW + 0.7, HW - 0.7); }
   const ex = tx - x, ey = ty - y, d = sqrt(ex * ex + ey * ey) || 1, far = Math.max(d, 3); // 目標が近いと減速するので、同じ向きの 3m 以上先へ置く
   const wx = ex / d, wy = ey / d, c = m.vx[i] * -wy + m.vy[i] * wx; // c: 目標の向きに対して横へ流れている速さ（左が正）。走っていた勢いで線の外へ大きくふくらまないように、打ち消す向きへ踏ん張って速さも落とす
-  m.tx[i] = x + (wx + wy * c * LN.KL) * far; m.ty[i] = y + (wy - wx * c * LN.KL) * far; m.pc[i] = Math.max(0.25, m.pc[i] * (1 - LN.KP * Math.min(4, Math.abs(c))));
+  const kl = clamp(LN.KL + LN.KLS * (skill(m, i) - 10), 0.05, 0.7) * c;
+  m.tx[i] = x + (wx + wy * kl) * far; m.ty[i] = y + (wy - wx * kl) * far; m.pc[i] = Math.max(0.25, m.pc[i] * (1 - LN.KP * Math.min(4, Math.abs(c))));
 }
 
 // ---- 見込み（choiceEval から。状態は変えない）----
 // 線に沿って走る選手 i を 0.1 秒刻みで進め、かかる時間と、相手の近くにどれだけさらされるか（相手は今の勢いを 0.6 秒先まで見込む）を数える。
-// 運び切る見込みは、その 2 つと能力のロジスティック式。係数は 750 場面 × 8 形の線（5605 本）を実際に運んだ結果に合わせた（動きを変えたら合わせ直す。ずれは試験「line: 見込み」が見る）
-export const LP = { K0: 2.05, KT: -0.391, KF: -1.048, KS: 0.153, R: 4, T0: 0.15, T1: 1.24, D0: 0.41, D1: 0.17 };
+// 運び切る見込みは、その 2 つと能力のロジスティック式。係数は 1500 場面 × 8 形の線（約1.1万本）を実際に運んだ結果に合わせた（動きを変えたら合わせ直す。ずれは試験「line: 見込み」が見る）
+export const LP = { K0: 1.98, KT: -0.355, KF: -1.15, KS: 0.138, R: 4, T0: 0.16, T1: 1.23, D0: 0.375, D1: 0.19 };
 function runThrough(m, i, len) {
   at(0.5); const ux = Q[0] - PX[0], uy = Q[1] - PY[0], ul = sqrt(ux * ux + uy * uy) || 1, o0 = m.team[i] === 0 ? 11 : 0, cap = runCap(m.vmax[i], m.vmax0[i], m.lvB, 1), H = 0.1;
   let v = Math.max(0, (m.vx[i] * ux + m.vy[i] * uy) / ul), s = 0, t = 0, f = 0;

@@ -273,6 +273,7 @@ await import('./matchWorkerReady.js');
 await import('./matchStartFailure.js');
 await import('./tacticReadout.js');
 await import('./matchCalculation.js');
+await import('./matchTicker.js');
 await import('./matchStory.js');
 await import('./session.js');
 await import('./prefParity.js');

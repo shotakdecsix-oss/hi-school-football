@@ -4,6 +4,7 @@ import { displayKits2d } from './kitContrast.js';
 import './bars.js';
 import {calculateToMinute} from './matchCalculation.js';
 import {useMatchCalculation} from './matchCalcControl.js';
+import { useMatchTicker, sendWatch, stepTicks, resumeLabel, HALF_STOPS } from './matchTicker.js';
 import {MatchHud} from './matchHud.js';
 import {MatchControls,MatchStoryBand,useMatchStory} from './matchControls.js';
 import {VsIntro} from './vsView.js';
@@ -147,7 +148,7 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
   const [goals, setGoals] = useGoalQueue(), effects = useMatchEffects(), fxCtx = useRef(null), seen = useRef(0), [menu, setMenu] = useState(false);
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
   const client = useRef(null), previewClient = useRef(null), previewSeq = useRef(0), chosenPending = useRef(null), choicePause = useRef(false), choicePauseTimer = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
-  const [segmentRevision, refreshSegment] = useState(0);
+  const [, refreshSegment] = useState(0);
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
   // 観戦・ハイライトの試合は、決定的場面で止めて選ばせる（B29）。live の間は結果が無く、試合の終わりに確定する。スキップすると、以後はおまかせ
@@ -200,20 +201,15 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
     seen.current = r.view.events.length;
     setView(r.view); setLiveInstr(instr);
   };
-  // 3Dのゴールのリプレイ中は試合を止める（高校モードと同じ）
-  const runningRef = useRef(running), replayWas = useRef(false); runningRef.current = running;
-  const onReplay = (on) => { if (on) { replayWas.current = runningRef.current; setRunning(false); } else if (replayWas.current) { replayWas.current = false; setRunning(true); } };
-  // 他のアプリへ移っている間は止める
   useEffect(() => { if (error) setRunning(false); }, [error]); // エラー画面の裏で進行を繰り返さない
-  useEffect(() => { const pause = () => { if (document.hidden) setRunning(false); }; document.addEventListener('visibilitychange', pause); return () => document.removeEventListener('visibilitychange', pause); }, []);
-  useEffect(() => {
-    if (!running || vs || !view || view.finished || hold || segBusy || !result && !live) return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
+  const modeRef = useRef(mode); modeRef.current = mode; // 返事を待つ間に見方が変わったら、前の見方の演出は出さない
+  const { onReplay, atHalf } = useMatchTicker({
+    running, setRunning, active: running && !vs && !!view && !view.finished && !hold && !segBusy && !!(result || live),
+    step: async () => {
       try {
         const t = view.frame.t;
         if (choicePause.current || (choicePending.current[0] != null && t >= choicePending.current[0] + CHOICE.window * HZ)) return;
-        let until = t + speed, jump = false, rsc = null;
+        let until = t + stepTicks(speed), jump = false, rsc = null;
         if (mode === 'replay' && plan.current) {
           // 場面の再生: 場面の頭へ飛び、触る1秒前から寄ってスローで見せる（速さは場面の台本 at(経過秒)。止めている間は進まない）
           const R = rp.current, now = performance.now(), dt = Math.min(0.15, (now - (R.last || now)) / 1000);
@@ -233,9 +229,12 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
         const enter = result ? heroSpell(result.replay.input, result.replay.events)?.from : undefined;
         if (enter > t && enter < until) until = enter;
         const v = mode === 'watch'
-          ? await client.current.send('watch', { speed, until, trail: mode3d ? 16 : 0 })
-          : await client.current.send('advance', { until, trail: !jump && mode3d ? 16 : 0 });
-        if (cancelled || !alive.current) return;
+          ? await sendWatch((type, args) => client.current.send(type, args), speed, { until, trail: mode3d ? 16 : 0, stops: HALF_STOPS })
+          : await client.current.send('advance', { until, trail: !jump && mode3d ? 16 : 0, stops: HALF_STOPS });
+        if (!alive.current) return;
+        // 場面の頭へ飛ぶ途中で前半が終わったら、後半へ進むときにもう一度飛ぶ
+        if (v.stopped === EVENT.HALF && jump && mode === 'replay' && rsc) rp.current.state = 'enter';
+        if (modeRef.current !== mode) rsc = null;
         const end = v.frame.t;
         if (jump) v.cues = []; // 飛ばした間の吹き出しは出さない
         else {
@@ -257,10 +256,10 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
         const stop = v.choice ?? v.defense;
         if (stop) { setHoldError(''); setHold(stop); if (mode === 'highlight') setLabel(stop.defense ? '守備の場面' : '決定的場面'); }
         setView(v);
-      } catch (e) { if (alive.current) setError(e.message); }
-    }, 50);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [running, view, speed, mode, result, hold, live, segBusy, vs, segmentRevision]);
+        return v;
+      } catch (e) { if (alive.current) { setRunning(false); setError(e.message); } }
+    },
+  });
   // 試合が終わったら、採点を最後の値（場面の分＋総合）にそろえる
   useEffect(() => { if (view?.finished && plan.current) { setRate(plan.current.total); setDelta(plan.current.rest); setBeat(null); setZoom(false); } }, [view?.finished]);
   useEffect(() => { if (!beat) return; const t = setTimeout(() => setBeat(null), 3200); return () => clearTimeout(t); }, [beat?.key]);
@@ -340,7 +339,7 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
   const [banner, setBanner] = useState(false);
   useEffect(() => { if (!fruit) return; setBanner(true); const t = setTimeout(() => setBanner(false), 2800); return () => clearTimeout(t); }, [fruit]);
 
-  const f = view?.frame, shown = view ? starView(view) : null;
+  const f = view?.frame, half = !!f && atHalf(f.t), shown = view ? starView(view) : null;
   const hero = view ? heroState(view.input, view.events, f.t) : null;
   const heroAt = hero?.state === 'on' ? shown.players[0].findIndex((p) => p?.id === HERO_ID) : -1;
   // 途中出場は、入ったことを一度知らせる
@@ -371,7 +370,7 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
       + pitch2d(f, colors, (k, slot) => { const p = shown.players[k][slot]; return p?.id === HERO_ID ? '★' : p?.no ?? ''; });
   }
   const badge = html`<span class=${`sx-hero-state sx-hero-${hero.state}`}>${HERO_LABEL[hero.state]}</span>`;
-  const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : f.t===0?'▶ 試合開始':'▶ 再開'}</button>`;
+  const playButton = html`<button class="primary" onClick=${() => setRunning(!running)}>${running ? '⏸ 止める' : `▶ ${resumeLabel(f.t, half)}`}</button>`;
   const speedSelect = html`<select aria-label="再生速度" value=${speed} onClick=${(e) => e.stopPropagation()} onChange=${(e) => { setSpeed(+e.currentTarget.value); setMenu(false); }}>${SPEEDS.map((n) => html`<option value=${n}>×${n}</option>`)}</select>`;
   // 観戦↔ハイライト。観戦からハイライトへは、いまから次の区間の見せ場を先読みする（止まっている場面があれば、選んだあとに読む）
   const switchMode = async () => {
@@ -415,7 +414,7 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].filter((p) => mode !== 'replay' || p !== '指示').map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>
       <div class="match-panel">${panel === 'スタッツ' ? html`<${LiveStats} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} input=${shown.input} names=${names} persons=${persons}/>` : panel === '指示' ? html`<${HeroLive} load=${() => client.current.send('stats')} tick=${f.t} finished=${done} prepared=${prepared} instr=${liveInstr} heroState=${hero.state} onInstr=${changeInstr}/>` :
         html`<p>${badge}</p><${Commentary} rules=${rules} events=${view.events} lines=${commentary(view.input, view.events)}/>`}</div></aside>
-    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : hold ? '決定的場面：選んでください' : running ? (mode === 'replay' ? '場面の再生中' : '観戦中') : '停止しました'}</div>
+    <footer class="match-bottom"><div role="status" class="muted">${done ? '試合終了' : hold ? '決定的場面：選んでください' : running ? (mode === 'replay' ? '場面の再生中' : '観戦中') : half ? '前半終了' : '停止しました'}</div>
       ${done ? html`${statsButton}${reportButton}` : html`${playToggle}${modeButton}${skipButton}${mode==='replay'?null:html`<button disabled=${calc.disabled} onClick=${calc.open}>指定分まで計算</button>`}${playButton}`}</footer>
     ${calc.dialog}
     ${statsOpen ? html`<${MatchStatsDialog} stats=${view.stats} input=${shown.input} names=${names} persons=${persons} sides=${['', '']} onClose=${() => setStatsOpen(false)}/>` : null}</div>`;

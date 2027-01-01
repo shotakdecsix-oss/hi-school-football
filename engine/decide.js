@@ -273,7 +273,8 @@ const riskW = (fx) => clamp((RISK_X0 - HL - fx) / RISK_W, 0, 1);
 // ②クリアは、いちばん減点の小さいパスの減点の CN 倍だけ下げる（安全な味方がいればつなぎ、いなければ逃がす）。蹴る先は横位置の CY 倍（外寄り。中央へ返さない）。
 // ③地面のパスは丁寧に蹴る（散らばり ×(1−PE)。見込みと実行が同じ値）。
 // 試して外した案: 運ぶ選択への同じ減点（パスの本数とクリアだけが増えた）・圧力や時間でクリアに加点（1チーム 40〜60本）・安全に前へ出すパスの加点（失敗が増えた）。
-export const DEEP = { ON: 1, K: 1.3, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EX: 0, CN: 0.15, CY: 1.1, PE: 0.2, SG: 0.5, QB: 0.07, MIN: 0.018, OV: 0.5, OA: 0.18, GC: 0.8, GP: 1 };
+export const DEEP = { ON: 1, K: 1.3, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EX: 0, EL: 1, CN: 0.15, CY: 1.1, PE: 0.2, SG: 0.5, QB: 0.07, MIN: 0.018, OV: 0.5, OA: 0.18, GC: 0.8, GP: 1 };
+if (typeof process !== 'undefined' && process.env.DEEP) Object.assign(DEEP, JSON.parse(process.env.DEEP)); // TEMP
 const deepDec = (dec) => Math.max(RISK_MIN, 1 + RISK_A * (dec - 10)); // 判断力が高いほど、失うおそれを重く見る
 const deepPe = (fx) => (DEEP.ON ? 1 - DEEP.PE * riskW(fx) : 1); // 自陣深くの地面のパスは丁寧に蹴る（散らばりの倍率。見込みと実行が同じ値）
 const deepMid = (fy) => 1 + DEEP.CT * clamp((22 - Math.abs(fy)) / 12, 0, 1);
@@ -664,7 +665,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       }
       const pen = RISK_K * rw * kw * (1 - p + xf) * deepDec(ab[A + AB.DEC]);
       if (pen < dpN) dpN = pen;
-      V -= pen * (1 - clamp((dfx - line + 8) / 8, 0, 1) * (DEEP.ON && lu <= 0 ? DEEP.EX : 1));
+      V -= pen * (1 - clamp((dfx - line + 8) / 8, 0, 1) * (DEEP.ON && lu <= 0 ? Math.max(DEEP.EX, DEEP.EL * clamp((LURE_L0 - line) / LURE_W, 0, 1)) : 1));
     } // v71: 自陣深くは、失うおそれのあるパスを避ける（裏へのパスは対象外）
     if (obw > 0 && !cross && dfx > fx) V += OWNB.K * obw * clamp((dfx - fx) / 12, 0, 1) * openAhead(m, k, x, y, dx, dy, aw) * p * (1 - clamp(pd, 0, 1)); // v67: 自陣深くの持ち出し（前へ・前に相手がいない向き）
     if (!cross) V += swB(dy) * p * (1 - clamp(pd, 0, 1)); // サイドチェンジ（B90 2回目）: 空いた逆サイドへの展開を選びやすい（成功見込み p・受ける所の空き具合を掛ける）

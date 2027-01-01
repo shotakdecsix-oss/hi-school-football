@@ -157,8 +157,12 @@ try {
   await clickText('確定'); await wait('!!document.querySelector(".nat-home")'); await capture('home');
   await clickText('選手'); await wait('!!document.querySelector(".nat-players")'); await clickText('全員'); await clickText('DF'); await capture('players');
   await clickText('個別'); await clickText('適性'); await clickText('スキル');
-  await clickText('戻る'); await clickText('戦術'); await wait('!!document.querySelector(".nat-tactics")'); await capture('tactics');
-  await clickText('戻る'); await clickText('大会'); await wait('!!document.querySelector(".nat-schedule")'); await capture('schedule');
+  if (version === 'before') await clickText('戻る');
+  else if (await evaluate('document.querySelectorAll(".bar-nav [aria-current=page]").length') !== 1) throw Error('選手のナビ選択');
+  await clickText('戦術'); await wait('!!document.querySelector(".nat-tactics")'); await capture('tactics');
+  if (version === 'before') await clickText('戻る');
+  else if (await evaluate('document.querySelectorAll(".bar-nav [aria-current=page]").length') !== 1) throw Error('戦術のナビ選択');
+  await clickText('大会'); await wait('!!document.querySelector(".nat-schedule")'); await capture('schedule');
   await clickText('大会表'); await clickText('結果'); await clickText('予定'); await clickText('ホーム');
   // 自動セーブを開き直し、招集と周期が残ることを確認する。
   await navigate(prefix+'/national.html?go=continue'); await wait('!!document.querySelector(".nat-home")');

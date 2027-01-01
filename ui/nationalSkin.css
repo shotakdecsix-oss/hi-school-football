@@ -20,7 +20,7 @@
   background:transparent; color:#eef4ff; border:1px solid transparent;
   box-shadow:none; font-weight:700;
 }
-.sx.nat .nat-home-nav button:hover:not(:disabled):not([aria-current=page]) { background:#304e85; }
+.sx.nat .nat-home-nav button:hover:not(:disabled):not([aria-current=page]) { background:transparent; }
 .sx.nat .nat-home-nav button[aria-current=page] {
   background:linear-gradient(145deg,#3572f0,#1d4ed8); color:white; border:1px solid #a8c5ff;
   box-shadow:0 2px 0 #0c1f50;

@@ -50,7 +50,7 @@ export function PlayerOverlay({ players, id, numbers, onPick, onClose, actions, 
 // 主将の効果の短い説明（下駄の点 → 能力の上がる割合）
 export const captainEffect = (player) => `判断・冷静など+${(boostOf(player) / 10).toFixed(1)}%`;
 
-export function PlayersView({ players, roster, captain = null, onCaptain, onBack, mode }) {
+export function PlayersView({ players, roster, captain = null, onCaptain, mode }) {
   const quick=usePlayerPreview();
   const [all, setAll] = useState(false), [tab, setTab] = useState(0), [picked, setPicked] = useState(null), [other, setOther] = useState(null);
   const inRoster = new Set(roster), numbers = shirtNumbers(players.filter((p) => inRoster.has(p.id)));
@@ -63,7 +63,7 @@ export function PlayersView({ players, roster, captain = null, onCaptain, onBack
     return html`<div class="nat-captain"><button disabled=${!on && !inRoster.has(p.id)} aria-pressed=${on} onClick=${() => onCaptain(on ? null : p.id)}>🚩 ${on ? '主将を外す' : inRoster.has(p.id) ? '主将にする' : '招集外'}</button>
       <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
   };
-  return html`<${HeadRow} back=${html`<button onClick=${onBack} aria-label="戻る">◀ 戻る</button>`}><${NationalCrest} size=${30}/><strong>代表選手</strong></${HeadRow}>
+  return html`<${HeadRow}><${NationalCrest} size=${30}/><strong>代表選手</strong></${HeadRow}>
   <div class="nat-players">
     <div class="nat-list-side">
       <${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]}/>

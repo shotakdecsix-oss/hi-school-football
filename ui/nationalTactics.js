@@ -1,7 +1,7 @@
 import {MatchPresetPicker} from './formationPreview.js';
 // 日本代表監督モードの戦術画面（B23。SHO 2026-12-12: 高校モードと同じように、ベース戦術と試合戦術）。
 // 画面は高校の部品をそのまま使い、state には代表の名簿を写した形（sim/national/tactics.js の schoolView）を渡す。
-import { html, useState, useRef } from './vendor/preact-htm.js';
+import { html, useState } from './vendor/preact-htm.js';
 import { TacticsScreen, TacticControls, LineupEditor } from './tactics.js';
 import { SetPieces } from './matchPlans.js';
 import { PersonalInstructions } from './personalInstr.js';
@@ -23,16 +23,16 @@ export function nationalView(state) {
 }
 
 // ベース戦術。onSave(tactics) は代表のセーブへ書く（失敗は例外）
-export function BaseTactics({ state, busy, onSave, onBack }) {
+export function BaseTactics({ state, busy, onSave, onDraft }) {
   const view = nationalView(state);
-  const [error, setError] = useState(''), [leave, setLeave] = useState(false), dirty = useRef(false);
+  const [error, setError] = useState('');
   const run = async (make) => {
     try { setError(''); await onSave(make()); return true; } catch (e) { setError(e.message); return false; }
   };
   return html`<div class="nat-tactics">
-    <${HeadRow} back=${html`<button onClick=${() => { if (dirty.current && !leave) setLeave(true); else onBack(); }}>◀ ${leave ? '保存せず戻る' : '戻る'}</button>`}>
+    <${HeadRow}>
       <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</${HeadRow}>
-    <${TacticsScreen} state=${view} busy=${busy} onDraft=${(d) => { dirty.current = !!d; if (!d) setLeave(false); }}
+    <${TacticsScreen} state=${view} busy=${busy} onDraft=${onDraft}
       onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }
 

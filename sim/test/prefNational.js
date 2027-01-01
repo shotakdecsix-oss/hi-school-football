@@ -63,12 +63,12 @@ for(const pref of ['kanagawa','fukuoka','tokyo','tottori']){
     const done=nationalOf(s1);
     assert.equal(done.status,'complete');assert.equal(done.rounds.flat().length,47);
     let n=nextSeasonState(s1);assert.deepEqual(checkState(n),[]);
-    for(const c of seasonCompetitions(n))assert.ok(c.teams.every(id=>!n.schools[id].nationalGuest),`${pref}: ${c.code} に他県の学校`);
+    for(const c of seasonCompetitions(n).filter(c=>c.code!=='invitation'))assert.ok(c.teams.every(id=>!n.schools[id].nationalGuest),`${pref}: ${c.code} に他県の学校`);
     const back=deserialize(serialize(n));await prepareOpen(back);
     assert.equal(stepDay(openState(back),{force:true}).advanced,true);
-    const guestsBefore=Object.values(n.schools).filter(x=>x.pref).length;
+    const guestsBefore=Object.values(n.schools).filter(x=>x.pref&&!x.invitationGuest).length;
     n=untilNational(n);
-    const guestsAfter=Object.values(n.schools).filter(x=>x.pref).length;
+    const guestsAfter=Object.values(n.schools).filter(x=>x.pref&&!x.invitationGuest).length;
     assert.ok(guestsAfter>guestsBefore-1&&guestsAfter<=PREFS.reduce((n,p)=>n+p.top.length,0),`${pref}: 他県の学校は上位校の数まで（同名は使い回す）`);
     assert.equal(new Set(Object.values(n.schools).map(x=>x.name)).size,Object.keys(n.schools).length,'校名の重複なし');
   }

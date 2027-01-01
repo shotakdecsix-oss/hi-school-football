@@ -152,6 +152,7 @@ await import('./formRange.js');
 await import('./trainingBulk.js');
 await import('./trainingSeason.js');
 await import('./invitationCup.js');
+await import('./invitationPrefs.js');
 await import('./invitationIntegration.js');
 await import('./balance.js');
 await import('./personality.js');

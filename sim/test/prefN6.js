@@ -36,8 +36,11 @@ for(const [pref,count] of [['saitama',147],['chiba',135],['osaka',175],['shizuok
     else assert.equal(c.dates.length,Math.ceil(Math.log2(c.size)),`${pref} ${c.name}: 日数`);
   }
   let t=performance.now();const s0=newSeasonState(7,start);const tNew=performance.now()-t;
-  assert.equal(Object.values(s0.schools).length,count);
-  assert.equal(new Set(Object.values(s0.schools).map(x=>x.name)).size,count);
+  const local=Object.values(s0.schools).filter(x=>!x.nationalGuest), guests=Object.values(s0.schools).filter(x=>x.invitationGuest);
+  assert.equal(local.length,count);
+  assert.equal(guests.length,(8-count%8)%8);
+  assert.ok(guests.every(x=>x.nationalGuest&&x.pref!==pref));
+  assert.equal(new Set(Object.values(s0.schools).map(x=>x.name)).size,count+guests.length);
   const comps=seasonCompetitions(s0),days=comps.flatMap(c=>[...new Set(c.plan.days)]);
   assert.equal(comps.find(c=>c.code==='league').teams.length,10);
   assert.equal(new Set(days).size,days.length,`${pref}: 大会の日が重ならない`);

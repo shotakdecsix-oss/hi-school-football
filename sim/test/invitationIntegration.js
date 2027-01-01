@@ -16,6 +16,7 @@ import {startNextSeason} from '../seasonTransition.js';
 import {nextStanding} from '../standing.js';
 import {legacyOf} from '../legacy.js';
 import {admissionChance} from '../recruiting.js';
+import {practiceCandidates} from '../coach.js';
 
 const fixture=JSON.parse(readFileSync(new URL('../fixtures/v33.json',import.meta.url),'utf8'));
 const oldState=unpack(fixture);assert.equal(oldState.meta.schemaVersion,34);
@@ -27,6 +28,12 @@ assert.equal(cups.length,23);assert.equal(new Set(cups.flatMap(c=>c.teams)).size
 assert.equal(Object.values(s.schools).filter(x=>x.invitationGuest).length,6);
 const guestCups=cups.filter(c=>c.teams.some(id=>s.schools[id].invitationGuest));
 assert.equal(guestCups.length,6);assert.ok(guestCups.every(c=>c.invitation.level===0));
+const guestIds=new Set(Object.values(s.schools).filter(x=>x.invitationGuest).map(x=>x.id));
+assert.ok(guestIds.size===6);
+for(const c of Object.values(s.comps).filter(c=>c.code!=='invitation'))assert.ok(c.teams.every(id=>!guestIds.has(id)),`${c.code}: 招待校が混入`);
+assert.ok(practiceCandidates(s).every(x=>!guestIds.has(x.id)),'招待校が練習試合の候補に混入');
+const reloaded=deserialize(serialize(s));assert.deepEqual(Object.values(reloaded.schools).filter(x=>x.invitationGuest),Object.values(s.schools).filter(x=>x.invitationGuest));
+assert.deepEqual(Object.values(reloaded.comps).filter(c=>c.code==='invitation'),cups);
 const own=cups.find(c=>c.teams.includes(s.ownSchool));assert.ok(own);
 const days=invitationDays(2026);assert.deepEqual(own.plan.days,days);
 // 日付が4日目へ飛んでも、予選確定前の仮カードを消化しない。

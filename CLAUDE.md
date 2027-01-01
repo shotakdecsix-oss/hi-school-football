@@ -121,6 +121,7 @@ engine/（試合エンジン・純粋JS）/ sim/（週進行など）/ data/ / u
 | v69 裏へ走る | `K_RUN_DEEP`=0（助走つきの走りを外す）・`K_SUP_F`=11（降りる FW の上限なし）・`K_TRIG`=0（走り出しの条件なし。2=視野だけ）（geom.js）。「残る」の打ち消し修正（brain.js）は定数なし。測定 `tools/runstay.mjs 500 run\|stay` |
 | v70 B282 動き出し＝走り出しの判断 | `K_OFF_JD`=0（geom.js。OFF 10 の選手は元から v69 と同じ）。brain.js `assignAttack` の走り始め。測定 `tools/sens.js --only off --d 6 --n 6400` |
 | v71 自陣のパスの慎重さ | `RISK_K`・`RISK_C`=0（decide.js。v70 と同じ）。裏へのパス（最終ラインの先）は減点しない。記録 docs/log/2026-12-31_Claude-engine_v71_自陣のパスミス.md |
+| v72 自陣深くは安全第一 | `DEEP.ON`=0 でパス・クリアの部分、`OH_V0`=2.5・`OH_V1`=1・`OH_ANG`=0.5 で運ぶタッチの部分が外れる（decide.js）。得点の調整は `SHT_SG`=.72・`SHOT_QB`=.10・`SHOT_MIN`=.022・`GAIN_KC`/`GAIN_KP`=.5/.75・`K_LV_G`=.08 に戻し、XG_CAL を作り直す。指示での強さは tactic.js `deepK`。測定 `tools/ownpass.mjs`（自陣深くの集計。環境変数 `DEEP`）・`tools/teamtac.mjs`（収録戦術 対 標準）。記録 docs/log/2027-01-02_Claude-engine_v72_自陣深くは安全第一.md |
 | B51 試合後の決定機 | `CHANCE_XG`（sim/matchReview.js）。0.20 で旧来（得点だけ）に戻る。エンジンを変えて xG の分布が動いたら `tools/chances.js` で測り直す |
 
 その他の定数: 型は `data/styles.js`、組み立て `build` は `tactic.js` の `atkParams`（`bsK`・`lureK`）と brain.js の `BS_*`、試合規定は `data/rules.js`、陣形は `data/formations.js`。型を変えたら `npm run style` で外れた項目を見る。

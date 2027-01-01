@@ -50,14 +50,14 @@ export function useMatchEffects() {
 // キックオフ: 前半・後半の動き出しで1回（途中から戻ったときは出さない）
 export function useKickoffFx(effects, {running, view, names, spectator = false, off = false}) {
   useEffect(() => {
-    if (!running || !view || off) return;
+    if (!running || !view || off || view.stopped === EV.HALF) return; // 前半終了で止めた返事では出さない（後半へ進んでから）
     const half = view.frame.half, start = half === 1 ? 0 : half === 2 ? view.events.find(e => e[1] === EV.HALF)?.[0] : undefined;
     if (start !== undefined && view.frame.t - start < 200 && effects.first(`ko:${half}`)) {
       playEffect('whistleStart');
       const s = {kind: 'kickoff', half, t: view.frame.t};
       effects.fx.push([{...s, line: periodLine({input: view.input, scene: s, names, spectator})}]);
     }
-  }, [running, view?.frame.half]);
+  }, [running, view?.frame.half, view?.stopped]);
 }
 
 export function MatchEffects({effects, names, colors, speed, load}) {

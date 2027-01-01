@@ -57,7 +57,8 @@ await test('得点・アシスト・失点・練習の成果が入った試合�
   const p = prepareMatch(joined(seeds[0])), m = runMatchMarks(p), r = structuredClone(m.result), slot = heroSlot(r);
   const t = Math.round(r.replay.events.find((e) => e[1] === EV.FULL)[0] / 3);
   // 得点とアシストを1つずつ・主人公が出ている時間に足し、統計と練習の成果も合わせる
-  const events = [...m.events, [t, EV.SHOT, 0, slot, 0.4, 40, 0, 0], [t + 20, EV.GOAL, 0, slot, -1, 0], [t + 400, EV.GOAL, 0, 5, slot, 0], [t + 800, EV.GOAL, 1, 12, -1, 0]].sort((a, b) => a[0] - b[0]);
+  // 主人公がもともと関わった得点は外す（アシストが2つになると 0.5 が分け合いになる。特定の試合の中身に頼らない）
+  const events = [...m.events.filter((e) => !(e[1] === EV.GOAL && e[2] === 0 && (e[3] === slot || e[4] === slot))), [t, EV.SHOT, 0, slot, 0.4, 40, 0, 0], [t + 20, EV.GOAL, 0, slot, -1, 0], [t + 400, EV.GOAL, 0, 5, slot, 0], [t + 800, EV.GOAL, 1, 12, -1, 0]].sort((a, b) => a[0] - b[0]);
   r.replay.events = events.filter((e) => [1, 2, 4, 5, 7, 10, 14, 15, 17].includes(e[1]));
   r.hero.stats = { ...r.hero.stats, goals: 1, ast: 1, xg: (r.hero.stats.xg ?? 0) + 0.4, shots: (r.hero.stats.shots ?? 0) + 1, sot: (r.hero.stats.sot ?? 0) + 1 };
   r.judge = { ...r.judge, fruits: [t + 100, t + 2000], rating: null };

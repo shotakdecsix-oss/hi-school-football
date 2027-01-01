@@ -10,6 +10,7 @@ import { createSuccessStore, SUCCESS_SLOTS, DB_NAME, DEBUG_DB_NAME } from '../si
 import { isDebugNt, debugSetAbility, debugToWindow, debugToOffseason, debugForceWindow, debugForceCup } from '../sim/success/debugNt.js';
 import { DebugNt } from './successDebug.js';
 import { DiagInfo } from './diag.js';
+import { UpdateBanner } from './pwa.js';
 import { exportSuccess, exportName, readSuccessFile, summarize } from '../sim/success/file.js';
 import { standings } from '../sim/success/league.js';
 import { matchChances } from '../sim/matchReview.js';
@@ -26,6 +27,9 @@ import { prepareNtCupMatch, ntCupPlay, ntCupSkip } from '../sim/success/ntCup.js
 import { Camp, CampReport } from './successCamp.js';
 import { weekFeel } from './successFeel.js';
 import { where } from './successText.js';
+
+// 更新の案内を出す画面。試合の画面と、試合の途中の結果をまだ保存していない画面（カップ戦のあと・サブ組・代表の2戦目以降）では出さない
+const UPDATE_SCREENS = ['boot', 'title', 'create', 'offers', 'week', 'camp', 'offseason', 'summary', 'career', 'report'];
 
 // テスト用（?debug=nt）は別の保存枠。通常のセーブは読むだけ（複製のとき）
 import { TOP_URL, entryOf, dropEntry, autoSave, ConfirmReplace, askNew, askLoad } from './topEntry.js';
@@ -282,6 +286,7 @@ function App() {
       screen === 'offseason' ? html`<${Offseason} state=${state} onNext=${next} onAnswer=${answer} onNtCup=${() => ntCupGo()} onNtSkip=${ntCupRest}/>` :
       screen === 'career' ? html`<${Career} state=${state} onTitle=${leave}/>` :
       html`<${Summary} state=${state} leveled=${seasonLevels.current} onYear=${year}/>`}
+    ${UPDATE_SCREENS.includes(screen) ? html`<${UpdateBanner} onSave=${() => saving.current.then(() => true)} reload=${() => { if (current.current && !DEBUG) location.href = './success.html?go=continue'; else location.reload(); }}/>` : null}
     ${debug && ['title', 'week', 'camp', 'offseason', 'summary'].includes(screen) ? html`<${DebugNt} state=${screen === 'title' ? null : state} ...${debug}/>` : null}
     ${saves ? html`<${Saves} state=${['title', 'boot'].includes(screen) ? null : state} onChanged=${changed} onClose=${() => { setSaves(false); if (screen === 'boot') leave(); }} onLoad=${load}/>` : null}
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}

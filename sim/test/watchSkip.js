@@ -34,8 +34,8 @@ for (const [seed, rules] of [[100001, RULES.sensyuken], [100002, RULES.interhigh
   for (const e of JSON.parse(ref.log)) if (e[1] === EVENT.GOAL || e[1] === EVENT.SHOT && e[4] >= CHANCE_XG) {
     for (let t = e[0] - 60; t <= e[0]; t++) if (t > 0) assert.ok(seen.has(t), `得点・決定機の3秒前からは飛ばさない（seed ${seed} tick ${e[0]}）`);
   }
-  const minutes = calls * .05 / 60; // 1回 50ms
-  assert.ok(jumps > 0 && minutes > 6 && minutes < 14, `観戦の長さの目安 ${minutes.toFixed(1)}分`);
+  const minutes = calls * .05 / 60; // 1回 50ms。v72: 8試合の平均 10.9→12.7分（最長 15.7）
+  assert.ok(jumps > 0 && minutes > 6 && minutes < 17, `観戦の長さの目安 ${minutes.toFixed(1)}分`);
   // 自動追従を切った観戦（advance）でも、ハイライトでも同じ
   const a = mk(seed, rules), pa = new MatchPlayback(a);
   for (let n = 0; n < 40000; n++) { v = pa.advance({ until: a.match.t + 5, stops: {}, skip: true }); if (v.finished) break; }

@@ -93,7 +93,7 @@ export const K_LV_V = 0.46, K_LV_A = 0;
 // 水準連動（G>10 の分だけ。両チーム共通。m.lvT・m.lvE が match.js から）: K_LV_T=タッチ平均を G−10 あたり下げる・K_LV_E=パスの散らばりを G−10 あたり増やす割合（0 で無し）。
 export const K_TB = 0.5, K_PE = 1.15, K_LV_T = 0.25, K_LV_E = 0;
 // v65 速さの上乗せで増える得点を抑える水準連動（G>10 の分だけ。0 で無し）: K_LV_Q=エリア内の質の足切り SHOT_QB を G−10 あたり増やす割合（m.lvQ）・K_LV_G=GK の届く範囲 (m/点。match.js setPlayerAb の rgk)。
-export const K_LV_Q = 0.12, K_LV_G = 0.08;
+export const K_LV_Q = 0.12, K_LV_G = 0.04;
 // 最高速度の上乗せは「全力のとき」だけ効かせる（持ち場の動き pc≈0.45〜0.65 まで速くすると巡航が走りすぎて、得点・シュートが膨らむ。測定は docs/design/試合のレベル感.md）。
 // 上乗せ B = K_LV_V×(G−10)（疲れの倍率つき）は、走る強さ pc が LV_PC0 を超えた分だけ（pc=1 で全部）足す。B=0 なら vmax×pc と同じ。実行（movePlayers）と AI の見込み（運ぶ速さ）が同じ式を使う。
 export const LV_PC0 = 0.95;

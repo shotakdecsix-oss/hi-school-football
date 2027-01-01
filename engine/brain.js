@@ -14,7 +14,7 @@ import { statsAir, statsTackle, statsContact } from './stats.js';
 import { cue, cueT, CUE, RESC, INSTRC, CUE_INSTR_GAP } from './cue.js';
 import { atan2, cos, sin, exp, clamp } from './core/math.js';
 import { K_OFF_JD, OFF_LANE, offQ, runCap, BC_ON, bodyScore, K_BC_R, K_BC_CD, K_BC_SIG, K_BC_SPILL, K_BC_SLOW, K_BC_ST, K_BC_FOUL, K_TK_SA, K_TK_SD, K_TK_BD, K_TK_AG, K_LUNGE, CL_BB, CL_BZ, PW_N, PW_UP, TRAP_UP, TRAP_P, TRAP_FAIL, K_TRAP_L, TRAP_J, xt, passV0, rollRoom, timeToCover, timeToCoverV, touchMean, touchPf, K_ROLL, R_CTRL, K_SBLK, REACT_BASE, K_PQ, K_LQ, K_CT, K_LK_Q, K_FT_F, K_LK_S, K_FM_P, K_FM_PR, K_IN_STAY, K_IN_FREE, K_RUN_START, K_RUN_DEEP, K_RUN_REST, K_RUN_OVER, K_SUP_F, K_TRIG, K_TR_RB, K_TR_BB, K_TR_SB, K_TR_LU, K_TR_OV, TR_OV_F, TR_OV_D, Z_AIR, R_AIR, SG_AIR, K_AM, airScore, airScoreGK, LD_R, LD_S, K_LD_L, K_LD_M } from './geom.js';
-import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA } from './decide.js';
+import { pressureAt, offsideLine, laneSafe, reactTicks, startCarry, touchHazard, winMode, latM, lureOf, decide, prK, tmA, heavyTouch } from './decide.js';
 import { FRONT_W, LINE_W } from './tactic.js';
 import { lagOf, blindOf } from './percept.js';
 import { markTouch, receiveBook } from './touchlog.js';
@@ -932,8 +932,9 @@ export function carryBall(m) {
   if (sp > 2.5 && !(m.slot[o] === 0 && Math.abs(px[o]) > HL - PA_D && Math.abs(py[o]) < PA_HW)) { // 自陣エリア内の GK は、ボールを足元から離さない（v52）
     const k = team[o], A = o * NAB;
     if (f4(seed, t, o, 67) < DT * touchHazard(sp, pressureAt(m, px[o], py[o], k), ab[A + AB.DRI], ab[A + AB.BAL])) {
-      const a = atan2(vy[o], vx[o]) + normal4(seed, t, o, 68) * 0.5, ca = cos(a), sa = sin(a);
-      let v = sp + 2.5 + f4(seed, t, o, 69);
+      const ht = heavyTouch(px[o] * dirOf(N, k), sp, f4(seed, t, o, 69)); // v72: 自陣は短いタッチ
+      const a = atan2(vy[o], vx[o]) + normal4(seed, t, o, 68) * ht[1], ca = cos(a), sa = sin(a);
+      let v = ht[0];
       const room = rollRoom(gx, gy, ca, sa); // ライン際では、ほとんどの場合ボールを外へ出さずに収める（止まるまでの距離がラインの内側に収まる強さに抑える）
       if (v / m.kr > room && f4(seed, t, o, 70) < 0.8) { v = m.kr * room; if (v < sp + 1) return BALL_EV.NONE; }
       F[F_B + 3] = ca * v; F[F_B + 4] = sa * v; F[F_B + 5] = 0;

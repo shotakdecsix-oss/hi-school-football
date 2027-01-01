@@ -15,7 +15,7 @@ import {TrainingScreen} from '../../ui/training.js';
 import {ActionsScreen} from '../../ui/actions.js';
 import {BaseTactics} from '../../ui/nationalTactics.js';
 import {PlayersView} from '../../ui/nationalPlayers.js';
-import {Tactics as ProTactics} from '../../ui/proScreens.js';
+import {ProTactics} from '../../ui/proTactics.js';
 import {LineIcon} from '../../ui/lineIcon.js';
 import {Emblem} from '../../ui/emblem.js';
 import {emblemOf} from '../../data/emblem.js';
@@ -130,7 +130,7 @@ try {
   if(id===7&&!old){const tabs=all('.club-screen .bar-tabs .bar-scroll button').map(b=>b.textContent.trim());
     check(tabs[tabs.indexOf('卒業生')-1]==='年度','年度タブの位置不一致');}
   if(id===8&&!old){check(document.body.textContent.includes(variant==='unknown'?'開幕日未定':'開幕予定'),'開幕日の表示なし');}
-  if(id===9){await click(button('練習試合'));if(!old)check(one('.friendly-settings')?.textContent.includes('初期設定は月1回まで'),'自動設定の案内なし');}
+  if(id===9){await click(button('練習試合'));if(!old){check(one('.friendly-settings')?.textContent.includes('公式戦のない土曜'),'練習試合の案内なし');await click(one('button[aria-label="大会のヘルプ"]'));check(one('dialog[open]')?.textContent.includes('初期設定で月1回まで'),'ヘルプに初期設定がない');await click(one('dialog[open] button'));}}
   if(id===10&&!old){check(all('.training-days .week-menu').length===7,'7日分の練習予定なし');}
   if(id===11&&!old){const t=one('.action-panel').textContent;check(t.includes('7/20〜8/29')&&t.includes('3/1〜3/29')&&t.includes('10/1〜翌年1/31'),'受付期間不一致');}
   const initialVisible=id===11?visibleCharacters().count:null;

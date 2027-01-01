@@ -10,7 +10,7 @@ self.onmessage = ({ data }) => {
     if (data.type === 'skip') value = runMatch(data.prepared);
     else if (data.type === 'open') { runner = createRunner(data.prepared); value = view(runner.advance(0)); }
     else if (data.type === 'advance') value = view(runner.advance(data.until, data.trail, data.stops));
-    else if (data.type === 'watch') value = view(runner.session.watch(data.speed, 2, Infinity, {}, data.trail,
+    else if (data.type === 'watch') value = view(runner.session.watch(data.speed, 2, Infinity, data.stops || {}, data.trail,
       (until, stops, trail) => runner.advance(until, trail, stops)));
     else if (data.type === 'lineup') value = view(runner.lineup(data.action, data.args));
     else if (['tactics', 'zones', 'sub', 'swap', 'cancel'].includes(data.type)) value = view(runner.intervene(data.type, data));

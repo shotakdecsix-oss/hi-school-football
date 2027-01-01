@@ -4,7 +4,6 @@ import {html,useRef} from './vendor/preact-htm.js';
 import {LineIcon} from './lineIcon.js';
 import {traitIcons} from './playerLabel.js';
 import {OUTLOOK_TIERS} from '../sim/extremeOutlook.js';
-import {AB_ANCHOR} from '../engine/abil.js';
 
 const traitOf=id=>traitIcons({traits:[id]})[0];
 const pct=v=>`${Math.round(v*100)}%`;
@@ -15,8 +14,8 @@ export function ComboPairIcon({a,b}){
 }
 const abilTxt=v=>v.toFixed(1);
 // 「？」の T の基準の行（高→低）。XT_TIERS から毎回作る（境目は仮の値で変わるため、数字を書き写さない）
-// 能力の目盛りの説明。基準値（engine の AB_ANCHOR）と一番上の段の境目から作る（数字を書き写さない）
-export const abilScaleLine=()=>`能力の目盛りはエンジンの基準値が ${abilTxt(AB_ANCHOR)} で、ゲーム内の強いチームでも ${abilTxt(OUTLOOK_TIERS[OUTLOOK_TIERS.length-1].abil)} 前後です。`;
+// 能力の目盛りの説明。一番上の段の境目から作る（数字を書き写さない）
+export const abilScaleLine=()=>`能力は、強いチームで ${abilTxt(OUTLOOK_TIERS[OUTLOOK_TIERS.length-1].abil)} くらい。`;
 export const tierRuleLines=()=>OUTLOOK_TIERS.map((t,i)=>`${T_WORD[i+1]}：連携 ${pct(t.link)}・能力 ${abilTxt(t.abil)} 以上`).reverse();
 // 次の段（いま届いている段の1つ上）。境目は XT_TIERS（OUTLOOK_TIERS）から読む。書き写さない
 const reached=(o,t)=>o.link>=t.link-1e-9&&o.abil>=t.abil-1e-9;

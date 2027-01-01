@@ -89,8 +89,10 @@ export function prepareMatch(state, { instr, cup, nt, game } = {}) {
       ...successWeather(state, tie ? state.clock.day + 2 : day, state.league.clubs[fixture.home].name) } };
 }
 // 主人公の決定的場面で止まる上限（B29）。フル出場で CHOICE.max、途中出場は残り時間に比例（from: 入った tick）
-const HERO_OFF = { [EVENT.SUB]: true, [EVENT.CARD]: true, [EVENT.INJURY]: true }; // 主人公の出入りに関わる出来事（runner の advance が arm し直す）
+const HERO_OFF = { [EVENT.SUB]: true, [EVENT.CARD]: true, [EVENT.INJURY]: true, [EVENT.HALF]: true }; // 主人公の出入りと、前後半の替わり目（止まる回数が変わる）（runner の advance が arm し直す）
 export const choiceMax = (from) => Math.round(CHOICE.max * Math.max(0, Math.min(1, (90 - from / MIN) / 90)));
+// 前半に使える回数（SHO 2027-01-01）: 全体 max のうち1回は後半のために残す（攻撃・守備とも）。後半以降（延長も）は残りを全部使える
+export const halfCap = (max, half) => (half === 1 ? Math.max(0, max - 1) : max);
 // 試合を進める。交代は決まった分（時刻）で CPU が決めるので、どんな刻みで進めても同じ結果になる。
 // 画面は runner.session.view() などを読み、進めるときは runner.advance を使う（session.advance を直接呼ばない）。
 // choice: true のとき、主人公の決定的場面で止まる（B29。advance の戻り値に choice = 場面の情報）。runner.choose で選んでから advance で続ける。
@@ -132,14 +134,14 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
   const backStops = { dist: 50, xg: 0.02, passP: 0.5, fwd: 6, gap: 3 * MIN };
   // 守備の決定的場面（「プレーする」だけ）: 相手が自陣でボールを持ち、主人公が近くにいるとき。試合を止めるだけで、結果は選んだ指示（order）でだけ変わる
   const DEF = { max: 3, gap: 8 * MIN, ball: 17, near: 12, min: 2 };
-  let defN = 0, defAt = -DEF.gap, defHit = null;
+  let defN = 0, defAt = -DEF.gap, defHit = null, total = 0; // total: 攻撃の自動の止まりの、試合全体の上限（画面の n/max 用）
   function defenseStop(spell) {
     if (!choiceOn || !spell || !(spell.slot > 0) || spell.to !== Infinity || defN >= DEF.max) return null;
     const from = spell.from, i = spell.slot;
     return (m) => {
       if (m.t < from || m.t - defAt < DEF.gap || m.t % 5 || m.hold) return false;
       const f = frame(m);
-      if (!(f.own > 11)) return false;
+      if (!(f.own > 11) || defN >= halfCap(DEF.max, f.half)) return false;
       const bx = f.ball[0], by = f.ball[1], gs = attackSign(f.half) || 1;
       if (bx * gs > -DEF.ball) return false; // 自陣の深い側だけ
       const x = f.xy[2 * i], y = f.xy[2 * i + 1], d = Math.sqrt((bx - x) ** 2 + (by - y) ** 2);
@@ -153,8 +155,10 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
     const spell = choiceOn ? heroSpell(session.input, session.match.log) : null, m = session.match;
     const on = !!spell && spell.slot > 0 && spell.to === Infinity && m.t >= spell.from, max = on ? choiceMax(spell.from) : 0;
     session.pauseIf = defenseStop(spell);
+    total = max > 0 ? max + (BACK ? 1 : 0) : 0;
+    const cap = halfCap(total, frame(m).half);
     // 押した「次の判断で止める」は上限 0 でも止まる（B64: 押した発動は無制限。自動の最大 3 回・間には数えない）
-    setChoiceStops(m, on && (max > 0 || pushOn) ? { k: 0, slot: spell.slot, max, ...(BACK ? { ...backStops, ...(max > 0 ? { max: max + 1 } : {}) } : {}), ...(pushOn ? { next: true } : {}) } : null);
+    setChoiceStops(m, on && (cap > 0 || pushOn) ? { k: 0, slot: spell.slot, ...(BACK ? backStops : {}), max: cap, ...(pushOn ? { next: true } : {}) } : null);
   }
   function choose(pick) {
     const m = session.match;
@@ -176,6 +180,7 @@ export function createMatchRunner(prepared, { choice = false } = {}) {
       const point = shift === null ? PROBE : next < queue.length ? queue[next].minute * MIN + shift : Infinity;
       // 主人公の出入り（交代・退場・離脱）で止める設定が変わるので、その出来事で一度戻って arm し直す（呼び出し側が頼んでいない止まりは続ける）
       const view = session.advance(Math.min(until, point), choiceOn ? { ...stops, ...HERO_OFF } : stops, trail);
+      if (view.choice && !view.choice.push) view.choice.max = total; // 前半は上限を1つ少なくして止めているので、表示は全体の回数に戻す
       if (view.choice?.push) pushOn = false; // 押した分で止まった（使い切り）
       cues.push(...view.cues);
       if (view.trail) frames.push(...view.trail);

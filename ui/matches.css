@@ -212,6 +212,8 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 /* ピッチ最大のまま、交代・指示・実況などを上にかぶせて開く（side-open） */
 .match-screen.pitch-max.side-open .match-side { display: flex; position: fixed; inset: 0 0 64px 0; z-index: 60; margin: 0; border-radius: 0; border-width: 0 0 1px; }
 .match-screen.pitch-max.side-open:not(.substitution-open) .match-bottom { display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 64px; z-index: 60; background: var(--t86,#0a1712); }
+/* 上の帯は暗い地なので、状態の字は明るくする（エラーの色はそのまま） */
+.match-screen.pitch-max.side-open:not(.substitution-open) .match-bottom > :is(div:not(.error), .auto-sub-line) { color: #d5e2da; }
 .match-screen.pitch-max.side-open.substitution-open .match-side { inset: 0; }
 /* スタッツは右側だけに重ねる（試合を止めず、ピッチも見える） */
 .match-screen.pitch-max.side-open.stats-open .match-side { inset: 0 0 64px auto; width: min(58vw, 480px); border-width: 0 0 0 1px; }
@@ -311,11 +313,13 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 .stats-left{min-width:0;min-height:0;display:flex;flex-direction:column}.stats-teamtabs{flex:none;margin-bottom:4px}
 .stats-scroll{flex:1;min-height:0;overflow:auto;border:1px solid #ffffff22;border-radius:8px}
 .stats-players{border-collapse:collapse;font-size:12.5px;white-space:nowrap}.stats-players th,.stats-players td{padding:4px 7px;border-bottom:1px solid #ffffff1a;text-align:center;font-variant-numeric:tabular-nums}
-.stats-players thead th{position:sticky;top:0;z-index:2;background:var(--t107,#1c3a2e);font-size:11.5px;line-height:1.15}.stats-players thead th small{display:block;font-size:var(--font-caption);opacity:.8}
+.stats-players thead th{position:sticky;top:0;z-index:2;background:var(--t107,#1c3a2e);color:#f6f1e3;font-size:11.5px;line-height:1.15}.stats-players thead th small{display:block;font-size:var(--font-caption);opacity:.8}
 .stats-players tbody th{position:sticky;left:0;z-index:1;background:var(--t104,#142820);text-align:left;font-weight:400;min-width:118px}.stats-players thead th:first-child{left:0;z-index:3;text-align:left}
-.stats-players tr.selected th,.stats-players tr.selected td{background:var(--t108,#2a4d2e)}.stats-players tbody th button{all:unset;display:block;cursor:pointer;min-height:28px;line-height:28px}
+.stats-players tr.selected th,.stats-players tr.selected td{background:var(--t108,#2a4d2e);color:#f6f1e3}.stats-players tbody th button{all:unset;display:block;cursor:pointer;min-height:28px;line-height:28px;padding:0 8px}
 .stats-players .player-label{display:inline;min-width:0}.stats-players .player-label-type,.stats-players .player-label-marks,.stats-players .player-label-form{display:none}
 .stats-pos{display:inline-block;min-width:2.1em;font-size:var(--font-caption);color:var(--text-muted)}
+/* 選んだ名前（青い札）の上では札の字の色に合わせる */
+.stats-players button[aria-pressed=true] .stats-pos{color:inherit}
 .stats-heat{min-width:0;overflow:auto}.stats-heat-fig{margin:0}.stats-heat-fig svg{display:block;width:100%;height:auto;border-radius:6px}.stats-heat-fig figcaption{margin-top:4px;font-size:12.5px}
 @media (max-width:620px){.stats-split{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;overflow:auto}.stats-heat{max-width:260px;margin:0 auto}}
 @media (max-height:520px){.stats-dialog{height:98vh;padding:4px 8px}.stats-dialog .dialog-heading h2{font-size:14px}.stats-dialog .dialog-heading>button{min-height:30px;padding:2px 10px}

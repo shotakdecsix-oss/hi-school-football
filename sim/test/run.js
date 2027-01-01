@@ -335,6 +335,7 @@ await import('./trainingScene.js'); // 練習風景アニメーションの組�
 await import('./autoLineup.js'); // B135
 await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査
 await import('./barCss.js'); // バーの形は ui/bars.css だけ
+await import('./roleDup.js'); // 共通の役目は家の部品だけ
 await import('./themeDark.js'); // ダーク設定の色の置き換え
 
 await import('./kitContrast.js');

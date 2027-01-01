@@ -40,6 +40,9 @@ const call = (type, args = {}) => {
   }
   assert.ok(picks > 0 && halves >= 2);
   assert.equal(call('result').score.length, 2);
+  const first = call('result').replay.input.changes.find((c) => c.type === 'choice' && c.choice !== 'auto');
+  const got = call('choiceOutcome', { t: first.t });
+  assert.ok([1, 0, -1].includes(got.out) && typeof got.fact.saved === 'boolean' && got.fact.sot !== undefined);
   console.log('OK successPlayFix: フルで選んで最後まで進む・shots がある');
 }
 // 4: プレーするのまま「指定分まで計算」（後半の分）: 前半の決定的場面（守備を含む）で止まる。「試合の区間を進められませんでした」にしない
@@ -84,3 +87,56 @@ for (const gs of [1, -1]) for (const is3d of [true, false]) for (let aim = 0; ai
   assert.equal(aimOfLine(mean(1), h, gs), aim, `gs=${gs} is3d=${is3d} aim=${aim}`);
 }
 console.log('OK successPlayFix: 狙いの升の表示と選択は前後半・2D/3Dで一致');
+
+// 5: 選んだ向きの名前は画面の左右と同じ（前後半・2D/3D）。画面の右は y×攻める向き が正の側（3D はカメラが攻める向き、2D は真上から）
+{
+  const { SHOT_CELLS, DRIBBLE_DIRS, choiceResultText } = await import('../../ui/successChoice.js');
+  const { dribbleFromLine, fitPassCam, inCam, orbitCam, passFromLine } = await import('../../ui/drawShot.js');
+  const name = (aim) => SHOT_CELLS.find(([i]) => i === aim)[1];
+  for (const gs of [1, -1]) {
+    assert.equal(name(aimOfLine(-gs * 3, 2, gs)), '左上');
+    assert.equal(name(aimOfLine(gs * 3, 2, gs)), '右上');
+    assert.equal(name(aimOfLine(-gs * 3, 0.5, gs)), '左下');
+    assert.equal(name(aimOfLine(gs * 3, 0.5, gs)), '右下');
+    // 向きの番号は engine の CD と同じ（1 = 前で y×gs が正 = 画面の右）。線の座標は右が攻める向き・上が画面の左
+    const s = Math.SQRT1_2, cd = [[1, 0], [s, s], [s, -s], [0, 1], [0, -1], [-s, s], [-s, -s]];
+    const dirs = cd.map(([x, y], aim) => ({ aim, x: x * 10, y: -y * 10 }));
+    const pick = (x, right) => DRIBBLE_DIRS[dribbleFromLine({ x: 0, y: 0 }, { x, y: -right }, dirs).aim];
+    assert.equal(pick(8, 8), '前右');
+    assert.equal(pick(8, -8), '前左');
+    assert.equal(pick(0, 8), '右');
+    assert.equal(pick(-8, -8), '後左');
+  }
+  console.log('OK successPlayFix: 狙い・向きの名前は画面の左右と同じ');
+
+  // 6: 結果の言葉は事実を書く（採点の値は使わない）
+  assert.equal(choiceResultText({ out: 1, fact: { sot: 1, saved: true } }), '枠内！ GKが止めた');
+  assert.equal(choiceResultText({ out: 1, fact: { sot: 1 } }), '枠内！');
+  assert.equal(choiceResultText({ out: 1, fact: { goals: 1, sot: 1 } }), 'ゴール！');
+  assert.equal(choiceResultText({ out: 1, fact: { pasOk: 1 } }), '成功！');
+  assert.equal(choiceResultText({ out: -1, fact: {} }), '失敗…');
+
+  // 7: 何もない芝は選ばない。画面の外の味方が2人以上なら視点を引いて入れる
+  const mates = [{ to: 5, x: 0, y: 0, kinds: [{ kind: 'foot', p: 0.8 }, { kind: 'space', p: 0.5 }] }];
+  assert.equal(passFromLine({ x: 20, y: 0 }, mates, false), null);
+  assert.equal(passFromLine({ x: 0, y: 14 }, mates, false), null);
+  assert.equal(passFromLine({ x: 12, y: 0 }, mates, false).kind, 'space');
+  const hero = { x: 0, y: 0 }, view = { yaw: 0, pitch: 0.6, dist: 22 }, far = [{ x: 5, y: 30 }, { x: 5, y: -30 }];
+  const next = fitPassCam(hero, view, far, 2);
+  assert.ok(far.every((t) => !inCam(orbitCam(hero, view), t.x, t.y, 2)));
+  assert.ok(far.every((t) => inCam(orbitCam(hero, next), t.x, t.y, 2)) && inCam(orbitCam(hero, next), 0, 0, 2));
+  assert.equal(fitPassCam(hero, view, [far[0], { x: 10, y: 0 }], 2), view);
+  console.log('OK successPlayFix: 何もない芝は選ばない・パスの候補が入る視点・結果の言葉');
+}
+
+// 8: 本人のシュートを相手 GK が止めたかは記録から読む
+{
+  const { keeperSaved } = await import('../success/match.js');
+  const { EVENT } = await import('../matchSession.js');
+  const shot = (t, k, p) => [t, EVENT.SHOT, k, p], save = (t, k) => [t, EVENT.SAVE, k, 0];
+  assert.equal(keeperSaved([shot(10, 0, 9), save(20, 1)], 9, 0, 160), true);
+  assert.equal(keeperSaved([shot(10, 0, 8), save(20, 1)], 9, 0, 160), false); // 味方のシュート
+  assert.equal(keeperSaved([shot(10, 0, 9), shot(15, 0, 8), save(20, 1)], 9, 0, 160), false);
+  assert.equal(keeperSaved([shot(10, 0, 9), save(200, 1)], 9, 0, 160), false);
+  console.log('OK successPlayFix: GK のセーブを記録から読む');
+}

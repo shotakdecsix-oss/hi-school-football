@@ -81,8 +81,8 @@ self.onmessage = ({ data }) => {
       if (live) value = { view: view(v), result: null };
       else { const m = runMatchMarks(prepared); value = { view: view(v), result: m.result, marks: m.marks, events: m.events }; }
     } else if (data.type === 'choiceOutcome') {
-      const choices = choiceOutcomes(data.input ?? prepared.input, data.day ?? prepared.day), index = choices.findIndex((c) => c.t === data.t);
-      value = index < 0 ? null : { out: choices[index].out, delta: choiceRating(choices.slice(0, index + 1)) - choiceRating(choices.slice(0, index)) };
+      const facts = new Map(), choices = choiceOutcomes(data.input ?? prepared.input, data.day ?? prepared.day, facts), index = choices.findIndex((c) => c.t === data.t);
+      value = index < 0 ? null : { out: choices[index].out, fact: facts.get(data.t), delta: choiceRating(choices.slice(0, index + 1)) - choiceRating(choices.slice(0, index)) };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');
     self.postMessage({ id: data.id, value });

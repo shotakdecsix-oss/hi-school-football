@@ -34,8 +34,9 @@ for(const [seed,level] of [[7,'weak'],[11,'standard'],[100001,'strong']]){
   let t=performance.now();const s0=newSeasonState(seed,{...start,level});const tNew=performance.now()-t;
   const own=s0.schools[s0.ownSchool];
   assert.equal(s0.meta.start.pref,'fukuoka');assert.equal(own.area,'fukuoka');assert.equal(schoolPref(s0,own),'fukuoka');
-  const schools=Object.values(s0.schools);
+  const schools=Object.values(s0.schools).filter(x=>!x.nationalGuest);
   assert.equal(schools.length,115);
+  assert.equal(Object.values(s0.schools).filter(x=>x.invitationGuest).length,5);
   assert.equal(new Set(schools.map(x=>x.name)).size,schools.length,'校名の重複なし');
   assert.ok(schools.filter(x=>x.id!==s0.ownSchool).every(x=>names.includes(x.name)),'他校は福岡の実在校');
   assert.ok(PREF.areas.some(a=>own.name.startsWith(a)),`自校の架空校名は福岡の地名: ${own.name}`);

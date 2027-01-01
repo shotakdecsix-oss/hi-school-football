@@ -18,8 +18,12 @@ const comps = seasonCompetitions(s);
 assert.equal(comps.find(c => c.code === 'interhigh').teams.length, 178);
 assert.equal(comps.find(c => c.code === 'rookie').teams.length, 64);
 assert.equal(comps.find(c => c.code === 'league').teams.length, 10);
-const others = Object.values(s.schools).filter(x => x.id !== s.ownSchool);
+const others = Object.values(s.schools).filter(x => x.id !== s.ownSchool && !x.nationalGuest);
+const invitationGuests = Object.values(s.schools).filter(x => x.invitationGuest);
 assert.equal(others.length, 177);
+assert.equal(invitationGuests.length, 6);
+assert.ok(invitationGuests.every(x => x.nationalGuest && x.pref !== 'kanagawa'));
+assert.equal(Object.keys(s.schools).length, 184);
 assert.ok(others.every(x => REAL_SCHOOLS.some(r => r[0] === x.name)), '他校はすべて実在校名');
 assert.equal(others.find(x => x.name === '桐光学園高校').power, +(9.8 - POWER_SHIFT).toFixed(2));
 // 1年（翌年度へ）通しで進めても壊れない・同じ構成で翌年度の大会が作られる

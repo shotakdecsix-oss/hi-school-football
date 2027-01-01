@@ -35,8 +35,9 @@ for(const [pref,count,region] of [['tokyo',294,'関東新人大会都予選'],['
   assert.equal(new Set(PREF.juniorSchoolNames).size,24);
   for(const [seed,level] of [[7,'weak'],[11,'standard'],[100001,'strong']]){
     let t=performance.now();const s0=newSeasonState(seed,{...start,level});const tNew=performance.now()-t;
-    const schools=Object.values(s0.schools);
+    const schools=Object.values(s0.schools).filter(x=>!x.nationalGuest);
     assert.equal(schools.length,count);
+    assert.equal(Object.values(s0.schools).filter(x=>x.invitationGuest).length,(8-count%8)%8);
     assert.equal(new Set(schools.map(x=>x.name)).size,count,'校名の重複なし');
     const comps=seasonCompetitions(s0);
     assert.equal(comps.find(c=>c.code==='league').teams.length,10);

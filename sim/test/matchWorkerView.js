@@ -28,7 +28,7 @@ globalThis.self = {postMessage: (m) => {
 }};
 async function load(path) {
   self.onmessage = null;
-  await import(path);
+  await import(path + '?matchWorkerView'); // 他の試験が読み込み済みでも、別の実体を読んで受け口を取る
   const handle = self.onmessage;
   return (type, args = {}) => new Promise((resolve, reject) => {
     const id = ++serial;

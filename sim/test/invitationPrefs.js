@@ -13,6 +13,11 @@ for(const {code} of PREFS){
   assert.equal(guests.length,fill,`${code}: 県外校数`);
   assert.ok(guests.every(x=>x.nationalGuest&&x.pref!==code),`${code}: 県外校`);
   const ids=new Set(guests.map(x=>x.id));
+  // 招待杯の採番で、既存大会・学校・試合の採番を進めない。
+  for(const [kind,table] of [['s',s.schools],['c',s.comps],['m',s.matches]]){
+    const ordinary=Object.keys(table).filter(id=>new RegExp(`^${kind}[0-9a-z]+$`).test(id)).map(id=>parseInt(id.slice(1),36));
+    assert.equal(s.meta.nextId[kind],Math.max(0,...ordinary)+1,`${code}: ${kind} の採番`);
+  }
   assert.equal(new Set(schools.map(x=>x.name)).size,schools.length,`${code}: 重複校名`);
   for(const c of Object.values(s.comps).filter(c=>c.code!=='invitation'))assert.ok(c.teams.every(id=>!ids.has(id)),`${code}: ${c.code} に招待校`);
   assert.ok(practiceCandidates(s).every(x=>!ids.has(x.id)),`${code}: 練習試合候補`);

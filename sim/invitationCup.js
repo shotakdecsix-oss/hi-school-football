@@ -70,13 +70,17 @@ export function invitationFinalPairs(teams,matches) {
 
 const GUEST_NAMES=['東京・朝凪高校','千葉・青葉丘高校','埼玉・星川高校','静岡・潮見丘高校','山梨・白峰高校','茨城・緑野高校','長野・若峰高校','岐阜・青空高校'];
 const GUEST_PREFS=['tokyo','chiba','saitama','shizuoka','yamanashi','ibaraki','nagano','gifu'];
-const alloc=(state,kind)=>`${kind}${(state.meta.nextId[kind]++).toString(36)}`;
+// 招待杯専用のIDを使い、既存大会の採番と抽選に影響させない。
+function invitationId(table,id) {
+  if(Object.hasOwn(table,id))throw new Error(`招待杯のIDが重複しています: ${id}`);
+  return id;
+}
 function guests(state,count) {
   const ids=[],ownPref=state.meta.start?.pref||'kanagawa';
   const candidates=GUEST_PREFS.map((pref,i)=>({pref,name:GUEST_NAMES[i]})).filter(x=>x.pref!==ownPref);
   for(let i=0;i<count;i++){
     let school=Object.values(state.schools).find(s=>s.invitationGuest===i+1);
-    if(!school){const id=alloc(state,'s');school=state.schools[id]={id,name:candidates[i].name,area:candidates[i].name.split('・')[0],
+    if(!school){const id=invitationId(state.schools,`invitation-school-${i+1}`);school=state.schools[id]={id,name:candidates[i].name,area:candidates[i].name.split('・')[0],
       pref:candidates[i].pref,kind:'private',detail:'lazy',roster:[],nationalGuest:true,invitationGuest:i+1,power:8.3-i*.1};}
     ids.push(school.id);
   }
@@ -105,15 +109,15 @@ export function ensureInvitationCompetitions(state,profile,year,teams,powerOf) {
     previous[c.champion]=c.invitation.level;
   const groups=invitationGroups(all.map(id=>({id,power:powerOf(state,id),guest:!!state.schools[id].invitationGuest})),previous),created=[];
   for(const [index,group] of groups.entries()){
-    const id=alloc(state,'c'),comp={id,code:'invitation',name:`${INVITATION_NAMES[group.level]} ${index+1}組`,kind:'league',season:year,level:0,
+    const id=invitationId(state.comps,`invitation-cup-${year}-${index}`),comp={id,code:'invitation',name:`${INVITATION_NAMES[group.level]} ${index+1}組`,kind:'league',season:year,level:0,
       teams:group.teams,rounds:[],table:group.teams.map(team=>[team,0,0,0,0,0,0,0]),status:'active',champion:null,profile:profile.id,
       invitation:{level:group.level,finalized:false},plan:{days:days.slice(),rules:{...INVITATION_GROUP_RULES},maxGrade:2,
         source:'',note:'架空の招待大会',profileLabel:profile.label,sourceYear:2026}};
     state.comps[id]=comp;created.push(comp);
     const rounds=invitationRoundRobin(group.teams);
     rounds.push(group.teams.slice(0,4).map((team,i)=>[team,group.teams[i+4]]));
-    rounds.forEach((pairs,r)=>comp.rounds.push(pairs.map(([home,away])=>{
-      const mid=alloc(state,'m');state.matches[mid]={id:mid,comp:id,round:r+1,day:days[r],home,away,venue:'試験用会場',res:null,own:null,
+    rounds.forEach((pairs,r)=>comp.rounds.push(pairs.map(([home,away],pair)=>{
+      const mid=invitationId(state.matches,`invitation-match-${year}-${index}-${r}-${pair}`);state.matches[mid]={id:mid,comp:id,round:r+1,day:days[r],home,away,venue:'試験用会場',res:null,own:null,
         rules:{...(r===3?INVITATION_RANK_RULES:INVITATION_GROUP_RULES)},provisional:true};return mid;
     })));
   }

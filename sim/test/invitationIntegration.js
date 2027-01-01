@@ -61,6 +61,12 @@ assert.ok(setup.selection.every(id=>matchState.persons[id].grade<=2));
 const session=prepareOfficial(matchState,setup,ownFirst.id);
 assert.equal(session.input.rules.subs,7);assert.equal(session.input.rules.half,40);assert.equal(session.input.rules.ko,false);
 assert.ok(validMatchInput(session.input));
+// 招待校の専用IDも、実際の対戦入力に正しく渡せる。
+const guestMatchState=structuredClone(matchState),gm=guestMatchState.matches[ownFirst.id],guestId=[...guestIds][0];
+if(gm.home===guestMatchState.ownSchool)gm.away=guestId;else gm.home=guestId;
+const guestSession=prepareOfficial(guestMatchState,baseSetup(guestMatchState,eligibleFor(guestMatchState,gm)),gm.id);
+assert.ok(validMatchInput(guestSession.input));assert.ok(guestSession.input.teams[1].players.every(p=>p.id.startsWith(`${guestId}:`)));
+
 for(let d=0;d<4;d++){
   s.clock.day=days[d];
   for(const c of cups)for(const [i,id] of c.rounds[d].entries()){

@@ -79,13 +79,13 @@ function finishYear(s){
 // 3つの種とも、W_LEAGUE を 0.7・NATIONAL_BOOST を 0 に戻すと旧値と一致を確認。
 // 鍛錬期（保存版33。2026-12-30）: 新規開始・年度替わりとも値を更新。差はセーブ版の数字（meta.schemaVersion 32→33）だけ。
 // 3つの種とも、版を32に戻すと旧値と一致を確認。
-// 2027-01-01 招待杯・保存版34: 参加校・大会・日程と版の追加により更新。
+// 2027-01-01 招待杯・保存版34: 参加校・大会・日程・版と専用IDの追加により更新。
 const EXPECTED={
   // 2026-12-27: 大会の結果で次の大会のシード（選手権2次予選は総体ベスト32）。年度更新後の値だけ更新。
   // 年度更新後の全 state には勧誘候補プールも含まれる。2026-12-22（#677）: 弱小校の候補の軽減量を変更。新規開始は一致し、年度更新後の値だけ更新。
-  7:['0d6fa4d9defcfe69b4c80963a733239d69443dc38a4d6b82fee2c5aa8cae8825','fa0ddf198d0c67bcd768b3dee845b6be734de576cef2bcb8a92eafc71c269e71'],
-  11:['41edff355de29dd2bb46161fb3f89659183597c7b05398c5787bbf006b11e2e3','108ff98aef584852740953b7f6049e8899511edaf86115f96aed31c0a849d438'],
-  100001:['3045b74d8c747996953bf89c3f6d80a3666a2af9bdd74b1d65bc4dd92df2cdb4','621e19148dc18534be3dcbecfed49ffb454114c6e9f3ff52438a5b588a86b538']
+  7:['8a7995345b6b3c1687cb3add3110a3ce9bf7ae54648ae9db6afddd22ec2a7295','38b2e2440eaf460b7b7b358a709308cd323a7dcfc02650be178197f54d08423d'],
+  11:['be0135749e92e73c1f4855e6ac5b5f0f16b401a49229cddf95ae8e5d2a11a3e5','ba3c2c5274a1939966c07dd7497caa356eed19597b93b0f8605586acf3464cda'],
+  100001:['bf62191e5e8ca33850565bc537c293116cc593b30ff8762d5b85dcd46b8003b9','47e9d094451e870fb69dc259e8f20de3ddd6a3524138c7226d7b0e25995b50ba']
 };
 const start={pref:'kanagawa',schoolKind:'public',level:'weak'},times=[];
 for(const seed of [7,11,100001]){

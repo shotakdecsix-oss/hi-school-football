@@ -273,7 +273,8 @@ const riskW = (fx) => clamp((RISK_X0 - HL - fx) / RISK_W, 0, 1);
 // ②クリアは、いちばん減点の小さいパスの減点の CN 倍だけ下げる（安全な味方がいればつなぎ、いなければ逃がす）。蹴る先は横位置の CY 倍（外寄り。中央へ返さない）。
 // ③地面のパスは丁寧に蹴る（散らばり ×(1−PE)。見込みと実行が同じ値）。
 // 試して外した案: 運ぶ選択への同じ減点（パスの本数とクリアだけが増えた）・圧力や時間でクリアに加点（1チーム 40〜60本）・安全に前へ出すパスの加点（失敗が増えた）。
-export const DEEP = { ON: 1, K: 1.5, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EL: 1, CN: 0.2, CY: 1.1, PE: 0.2 };
+export const DEEP = { ON: 1, K: 1.5, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EL: 1, CN: 0.2, CY: 1.1, PE: 0.2, DK: 1, DC: 0 };
+if (typeof process !== 'undefined' && process.env.DEEP) Object.assign(DEEP, JSON.parse(process.env.DEEP)); // TEMP
 const deepDec = (dec) => Math.max(RISK_MIN, 1 + RISK_A * (dec - 10)); // 判断力が高いほど、失うおそれを重く見る
 const deepPe = (fx) => (DEEP.ON ? 1 - DEEP.PE * riskW(fx) : 1); // 自陣深くの地面のパスは丁寧に蹴る（散らばりの倍率。見込みと実行が同じ値）
 const deepMid = (fy) => 1 + DEEP.CT * clamp((22 - Math.abs(fy)) / 12, 0, 1);
@@ -660,7 +661,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
         let dn = 1e9;
         for (let q = o0; q < o0 + 11; q++) { if (aw && aw[q] < 0.5) continue; const d2 = (px[q] - jx) * (px[q] - jx) + (py[q] - jy) * (py[q] - jy); if (d2 < dn) dn = d2; }
         xf = DEEP.MV * clamp((Math.sqrt((dx - jx) * (dx - jx) + (dy - jy) * (dy - jy)) - 1) / 3, 0, 1) + DEEP.NR * clamp((7 - Math.sqrt(dn)) / 4, 0, 1) + DEEP.LN * clamp((D - 9) / 8, 0, 1) + DEEP.SD * clamp((Math.abs(dy) - 22) / 8, 0, 1);
-        kw = DEEP.K * ap.deepK * deepMid(dfy);
+        kw = DEEP.K * (1 + DEEP.DK * (ap.deepK - 1)) * deepMid(dfy);
       }
       const pen = RISK_K * rw * kw * (1 - p + xf) * deepDec(ab[A + AB.DEC]);
       if (pen < dpN) dpN = pen;
@@ -736,7 +737,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     // 受けた直後は首を振り・運んで味方の出口を作り、それでも10〜20秒詰まったときに蹴り出す（実際の守備陣の動き）。連なりの長さは N[I.POSST]（クリアで終わり）。
     // 組み立ての指示は、標準を 0 とした差で効く（clrK・clrLoss）
     if (!gk && sp === SP.NONE && fx < -28 && press > 0.4) {
-      const dcb = DEEP.ON && dpN < 1 ? -DEEP.CN * dpN : 0; // v72: 安全な出し先がないときほど、クリアが選ばれる
+      const dcb = DEEP.ON && dpN < 1 ? -DEEP.CN * dpN / (1 + DEEP.DC * (ap.deepK - 1)) : 0; // v72: 安全な出し先がないときほど、クリアが選ばれる
       const c1y = DEEP.ON ? clamp(y * DEEP.CY, -28, 28) : clamp(y * 0.4, -20, 20), c2y = y > 0 ? HW + 4 : -HW - 4, cb = CLR_B + CLR_P * press + CLR_K * (ap.clrK - 1) - ap.clrLoss + CLR_S * clamp(((N[I.POSST] >= 0 ? (m.t - N[I.POSST]) * 0.05 : 0) - CLR_TS0) / CLR_TS1, 0, 1) - RISK_C * riskW(fx) + dcb; // v71: 自陣深くのクリアにも小さい減点（パスを避けすぎて蹴るだけにならないように）
       consider(cb - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 36, c1y, aw)), 3, -1, x + dir * 36, c1y);
       consider(cb - CLR_T - LB_C * (1 - lobSafe(m, o0, x, y, x + dir * 12, c2y, aw)), 3, -1, x + dir * 12, c2y); // 外（タッチライン）へ蹴り出す。相手ボールのスローインになる（ロングより低い）

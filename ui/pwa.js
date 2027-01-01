@@ -13,8 +13,10 @@ async function activateWaiting({registration,onSave,setNotice,reload=()=>locatio
     if(!await onSave())return;
     const channel=new MessageChannel();
     const worker=registration.waiting;
+    // 返事が無い（通信中の処理が終わらず切り替えが待たされる）ときは、次の手を知らせる
+    const slow=setTimeout(()=>setNotice('切り替わらないときは、アプリを閉じて開き直してください'),10000);
     channel.port1.onmessage=e=>{
-      channel.port1.close();
+      clearTimeout(slow);channel.port1.close();
       if(e.data!=='ready'){setNotice('ほかのゲーム画面を閉じてから、もう一度更新してください');return;}
       if(worker.state==='activated')reload();
       else worker.addEventListener('statechange',()=>{if(worker.state==='activated')reload();});

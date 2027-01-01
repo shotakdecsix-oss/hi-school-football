@@ -15,6 +15,7 @@ import { CV_NOISE, CV_MIN_D, CV_AIM, curvePlan } from './curve.js';
 import { statsPass, statsClear, statsShot } from './stats.js';
 import { cuePlay } from './cue.js';
 import { reqBonus } from './order.js';
+import { startLine } from './line.js';
 
 const LOSS_W = 0.75; // ボールを失ったとき、相手がそこから得る価値の重み
 const KEEP = 0.008; // ボールを持ち続けること自体の価値（失うと同じ分を失う）
@@ -712,11 +713,13 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   };
   gen(1, false);
   let shAim = -1, shKd = 0; // E4-a: シュートの狙い（0〜5。-1=標準）と種類
+  let lnOn = false; // 引いた線どおりに運ぶ（engine/line.js）
   if (cq) { // B29: エンジン自身の選択を覚える。peek（止めるかの判定）はここで戻る（状態は変えていない）。選択の入力があれば、その種類の最良に替える
     cq.ebt = bt; cq.ebj = bj; cq.sh[0] = press; cq.sh[1] = oE; cq.sh[2] = shtA; cq.sh[3] = F[F_B + 2] > 0.9 ? 1 : 0; cq.sh[4] = fin;
     if (peek) return null;
     const ce = choiceEnt(m, i), c = ce ? CHOICES.indexOf(ce.choice) : -1;
-    if (c >= 0 && cq.w[c] > -1e9) {
+    if (ce && ce.line) { lnOn = sp === SP.NONE && !gk; if (lnOn) { const p = ce.line.path, n = p.length; bt = 4; bj = -1; bdx = p[n - 2] / 10; bdy = p[n - 1] / 10; bpc = 0.6; bdist = 0; bcr = false; } } // 線どおりに運ぶ（engine/line.js。目標と速さは followLine が毎 tick 決める）
+    else if (c >= 0 && cq.w[c] > -1e9) {
       bt = cq.bt[c]; bj = cq.j[c]; bdx = cq.dx[c]; bdy = cq.dy[c]; bpc = cq.pc[c]; bdist = cq.dist[c]; bcr = cq.cr[c] === 1;
       if (ce.aim !== undefined || ce.kind !== undefined) { // E4-a: 狙い・種類の指定
         if (c === 1) { const n = choiceFindPass(cq.ps, ce); if (n >= 0) { const b = cq.ps; bt = b.bt[n]; bj = b.j[n]; bdx = b.dx[n]; bdy = b.dy[n]; bpc = b.pc[n]; bdist = b.dist[n]; bcr = b.cr[n] === 1; } }
@@ -745,6 +748,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
   if (bt === 4) { // 運ぶ: 進む先と速さを決めて、半分ほど進んだらまた考える
     m.tx[i] = bdx; m.ty[i] = bdy; m.pc[i] = bpc;
     m.tmr[i] = clamp(Math.round(11 * bdist / runCap(m.vmax[i], m.vmax0[i], m.lvB, bpc)), 8, 24);
+    if (lnOn) startLine(m, i);
     N[I.ST + k * ST_N + ST.DRIB]++;
     return;
   }

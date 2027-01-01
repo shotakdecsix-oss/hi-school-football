@@ -284,3 +284,41 @@ await test('見込みと画面の部品: choiceEval（approx は近似と出す�
   assert.deepEqual(miniPoint(-1, 10, 5), { x: -10, y: 5 }); assert.deepEqual(miniPoint(1, 10, 5), { x: 10, y: -5 });
   runner.choose('auto');
 });
+
+// ── 前半に偏らない（SHO 2027-01-01）: 回数の総数はそのまま、後半に攻撃・守備を最低1回ずつ残す ──
+import { halfCap } from '../success/match.js';
+import { EVENT } from '../matchSession.js';
+await test('前半の止まりは上限より1回少ない（攻撃・守備）。後半に残りが出る。「見る」「結果だけ」の結果は変わらない', () => {
+  assert.equal(halfCap(3, 1), 2); assert.equal(halfCap(3, 2), 3); assert.equal(halfCap(3, 3), 3); assert.equal(halfCap(1, 1), 0); assert.equal(halfCap(0, 1), 0);
+  assert.equal(choiceMax(0), CHOICE.max);
+  let secondAttack = 0, secondDefense = 0, cappedAttack = 0, cappedDefense = 0, n = 0;
+  for (const position of ['FW', 'CB']) for (let sd = 1; sd <= 40 && n < (position === 'FW' ? 6 : 12); sd++) {
+    const s = newSuccess(sd, { position }), p = prepareMatch(joinClub(s, s.offers[0].id));
+    if (p.status !== 'start') continue;
+    n++;
+    const runner = createMatchRunner(p, { choice: true }), attack = [], defense = [];
+    for (;;) {
+      const v = runner.advance();
+      if (v.choice) { attack.push({ t: v.choice.t, max: v.choice.max, n: v.choice.n }); runner.choose('auto'); continue; }
+      if (v.defense) { defense.push(v.defense.t); continue; }
+      if (v.finished) break;
+    }
+    const result = runner.result(), half = result.replay.events.find((e) => e[1] === EVENT.HALF)[0];
+    const total = CHOICE.max + (position === 'CB' ? 1 : 0), first = (list) => list.filter((t) => t <= half).length;
+    const a = attack.map((h) => h.t);
+    assert.ok(a.length <= total && attack.every((h) => h.max === total && h.n <= total), `${position} ${sd}: 攻撃 ${a}`);
+    assert.ok(first(a) <= total - 1, `${position} ${sd}: 前半の攻撃 ${first(a)}`);
+    assert.ok(defense.length <= 3 && first(defense) <= 2, `${position} ${sd}: 前半の守備 ${first(defense)}`);
+    secondAttack += a.length - first(a); secondDefense += defense.length - first(defense);
+    if (first(a) === total - 1) cappedAttack++;
+    if (first(defense) === 2) cappedDefense++;
+    // 止めない（見る・結果だけ）と同じ試合
+    const base = runMatch(p);
+    assert.equal(result.replay.check, base.replay.check);
+    const watching = createMatchRunner(p, { choice: true });
+    watching.setChoiceOn(false);
+    assert.ok(!watching.advance().choice);
+    assert.equal(watching.result().replay.check, base.replay.check);
+  }
+  assert.ok(cappedAttack > 0 && cappedDefense > 0 && secondAttack > 0 && secondDefense > 0, `${cappedAttack} ${cappedDefense} ${secondAttack} ${secondDefense}`);
+});

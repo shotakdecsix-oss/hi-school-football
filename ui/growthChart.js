@@ -33,5 +33,5 @@ const teamOptions=[['総合',p=>p.overall/10],...FIELD_AXES.map(([name,keys])=>[
 export function TeamGrowth({state}) {
   const current=teamGrowthPoint(state),saved=state.archive.growth.team||[];
   const points=[...saved.filter(p=>p.day<current.day),current];
-  return html`<section class="team-growth"><h2>チームの成長曲線</h2><p>現役選手の平均。入部・引退で顔ぶれが変わると、平均も変わります。</p><${GrowthChart} points=${points} options=${teamOptions}/></section>`;
+  return html`<section class="team-growth"><h2>チームの成長曲線</h2><details><summary>現役の平均</summary><small>入部・引退で顔ぶれが変わると、平均も変わります。</small></details><${GrowthChart} points=${points} options=${teamOptions}/></section>`;
 }

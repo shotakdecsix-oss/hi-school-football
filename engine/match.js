@@ -13,7 +13,7 @@ import { hash4, f4 } from './core/rng.js';
 import { AB, NAB, effVec, levelOf } from './abil.js';
 import { stepBall, BALL_EV } from './ball.js';
 import { think, movePlayers, carryBall, touches, takeControl, takerReady, standSpot, keepOut, GK_R0, GK_R1 } from './brain.js';
-import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass } from './decide.js';
+import { decide, choiceBuf, CHOICES, PASS_KINDS, SHOT_KINDS, aimPlan, arrZ, choiceFindPass, pressureAt } from './decide.js';
 import { tacParams } from './tactic.js';
 import { muOf } from './matchup.js';
 import { pkOrder, startPK, stepPK } from './pk.js';
@@ -25,6 +25,7 @@ import { clamp, exp } from './core/math.js';
 import { K_ROLL, K_WET_ROLL, K_WIND, CL_WAIT, K_CS, K_RD, K_MKL, K_OFL, K_WRK, K_SEP, K_FM_W, K_TR_LF, K_TR_FK, K_TR_PK, K_MD, K_MD_INS, K_MD_BIG, MD_MAX, MD_LATE, LD_R, K_FT_J, K_FT_A, K_FT_D, K_LV_V, K_LV_T, K_LV_E, K_LV_Q, K_LV_G, K_LV_A } from './geom.js';
 import { TRAIT_BIT, MAX_TRAITS } from '../data/traits.js';
 import { orderCheck, ORDER_DUR } from './order.js';
+import { lineBad, followLine } from './line.js';
 import { statsTick } from './stats.js';
 import { extremeTick } from './extreme.js';
 import { cue, cueT, CUE, RESC } from './cue.js';
@@ -849,10 +850,15 @@ function applyCond(m) {
 // 止まるのは tick の途中（保持者の判断の直前）。m.hold が場面の情報。次の stepMatch が、その判断から tick を続ける（止めない試合と同じ結果）。
 // 選択は changes の { t, k, type:'choice', slot, choice }（choice = 'shot'|'pass'|'dribble'|'auto'）。decide がその tick・その選手のときだけ、選んだ種類の最良を実行する。
 const CH_DEF = { max: 3, dist: 30, xg: 0.06, passP: 0.55, fwd: 5, gap: 100 }; // 止める設定の既定: 上限回数・相手ゴールまでの距離(m)・シュートの xG・前に出せるパスの成功率と前進(m)・前の選択からの間(tick。100=5秒)
-function choiceCheck(c) {
-  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 1 || c.slot > 10 || !Number.isInteger(c.t) || c.t < 0 || !(CHOICES.includes(c.choice) || c.choice === 'auto')) throw new Error("choice は { t, k, type:'choice', slot(1〜10), choice: 'shot'|'pass'|'dribble'|'auto', aim?, kind? }: " + JSON.stringify(c));
+function choiceCheck(c, hx, hy) { // hx,hy: 主人公の位置（止まっている場面だけ。線の起点の検査）
+  if (!(c.k === 0 || c.k === 1) || !Number.isInteger(c.slot) || c.slot < 1 || c.slot > 10 || !Number.isInteger(c.t) || c.t < 0 || !(CHOICES.includes(c.choice) || c.choice === 'auto')) throw new Error("choice は { t, k, type:'choice', slot(1〜10), choice: 'shot'|'pass'|'dribble'|'auto', aim?, kind?, line? }: " + JSON.stringify(c));
   const bad = (why) => { throw new Error('choice の ' + why + ': ' + JSON.stringify(c)); };
   if (c.push !== undefined && c.push !== 1) bad('push は 1 だけ');
+  if (c.line !== undefined) { // 線（engine/line.js）。aim・kind と同時には付けない
+    if (c.aim !== undefined || c.kind !== undefined) bad('line と aim・kind は同時に付けられない');
+    const e = lineBad(c.choice, c.line, hx, hy); if (e) bad(e);
+    return;
+  }
   if (c.aim === undefined && c.kind === undefined) return;
   if (c.choice === 'auto') bad("'auto' に aim・kind は付けられない");
   if (c.aim !== undefined && !Number.isInteger(c.aim)) bad('aim は整数');
@@ -902,9 +908,10 @@ export function setChoice(m, choice) { // choice は文字列、または { act,
   const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice: o.act };
   if (o.aim !== undefined) ch.aim = o.aim;
   if (o.kind !== undefined) ch.kind = o.kind;
+  if (o.line !== undefined) ch.line = cloneInput(o.line);
   if (h.push) ch.push = 1;
-  choiceCheck(ch);
-  if (ch.choice !== 'auto' && !h.cands[ch.choice]) throw new Error('setChoice: この場面に ' + ch.choice + ' の候補は無い');
+  choiceCheck(ch, m.px[h.i], m.py[h.i]);
+  if (ch.choice !== 'auto' && !ch.line && !h.cands[ch.choice]) throw new Error('setChoice: この場面に ' + ch.choice + ' の候補は無い');
   if (ch.aim !== undefined || ch.kind !== undefined) {
     if (ch.choice === 'pass' && choiceFindPass(m.cq.ps, ch) < 0) throw new Error('setChoice: この場面にその受け手・種類のパスの候補は無い（h.all.passes を見る）');
     if (ch.choice === 'dribble' && !(m.cq.dr.w[ch.aim] > -1e9)) throw new Error('setChoice: この場面にその向きの運ぶ候補は無い（h.all.dribbles を見る）');
@@ -953,7 +960,8 @@ export function choiceEval(m, cand) {
   const ch = { t: m.t, k: h.k, type: 'choice', slot: h.slot, choice: o.act };
   if (o.aim !== undefined) ch.aim = o.aim;
   if (o.kind !== undefined) ch.kind = o.kind;
-  choiceCheck(ch);
+  if (o.line !== undefined) ch.line = o.line;
+  choiceCheck(ch, m.px[h.i], m.py[h.i]);
   const i = h.i, k = h.k, dir = dirOf(m.N, k), r4 = (v) => Math.round(v * 10000) / 10000;
   if (ch.choice === 'pass') {
     const u = choiceFindPass(q.ps, ch);
@@ -1014,6 +1022,7 @@ export function stepMatch(m) {
   applyTactics(m); applyZones(m); applyInstr(m);
   if (m.ichg.length) for (const c of m.ichg) if (c.t === m.t) applyInjSub(m, c); // 負傷交代の手動の決定（v41）
   think(m);
+  if (m.cchg.length && N[I.OWN] >= 0) followLine(m, pressureAt(m, m.px[N[I.OWN]], m.py[N[I.OWN]], m.team[N[I.OWN]])); // 引いた線どおりに運ぶ（線の選択が無ければ何もしない）
   movePlayers(m);
   tire(m);
   if (m.pOn) look(m); // 向きと気づきを更新（認知）

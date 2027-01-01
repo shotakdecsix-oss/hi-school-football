@@ -56,7 +56,7 @@ for(const pref of ['kanagawa','fukuoka','tokyo','tottori']){
   assert.equal(comp(s1,'interhighNational').champion,s1.ownSchool);
   // 年度替わり→保存/読込→1日。他県の学校は県リーグ・県予選に入らない
   const nx=nextSeasonState(s1);assert.deepEqual(checkState(nx),[]);
-  for(const c of seasonCompetitions(nx))assert.ok(c.teams.every(id=>!nx.schools[id].nationalGuest),`${pref}: ${c.code} に他県の学校`);
+  for(const c of seasonCompetitions(nx).filter(c=>c.code!=='invitation'))assert.ok(c.teams.every(id=>!nx.schools[id].nationalGuest),`${pref}: ${c.code} に他県の学校`);
   const back=deserialize(serialize(nx));await prepareOpen(back);
   assert.equal(stepDay(openState(back),{force:true}).advanced,true);
   assert.equal(new Set(Object.values(nx.schools).map(x=>x.name)).size,Object.keys(nx.schools).length,'校名の重複なし');

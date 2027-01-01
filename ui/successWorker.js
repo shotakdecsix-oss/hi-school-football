@@ -43,7 +43,7 @@ self.onmessage = ({ data }) => {
     } else if (data.type === 'advance') {
       value = view(runner.advance(data.until, data.stops||{}, data.trail));
     } else if (data.type === 'watch') {
-      value = view(runner.session.watch(data.speed, 2, data.until, {}, data.trail,
+      value = view(runner.session.watch(data.speed, 2, data.until, data.stops || {}, data.trail,
         (until, stops, trail) => runner.advance(until, stops, trail)));
     } else if (data.type === 'choose') {
       if (!live) throw new Error('この試合では選べません');

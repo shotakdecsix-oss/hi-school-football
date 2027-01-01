@@ -11,6 +11,8 @@ import { hash4, f4, normal4, Stream } from '../engine/core/rng.js';
 import { enableCues, drainCues, CUE, RESC, INSTRC } from '../engine/cue.js';
 import { frameLite, createMatch, stepMatch, run, snapshot, restore, snapshotToJSON, digestMatch, winner, staminaOf, frame, setTactics, setInstr, setZones, setSwap, setInjurySub, injurySubCheck, setChoiceStops, setChoice, choiceHold, choiceEval, setOrder } from '../engine/match.js';
 import { activeOrder, REQ_B } from '../engine/order.js';
+import { LINE_MAX } from '../engine/line.js';
+import { validMatchInput } from '../sim/friendly.js';
 import { enableStats, getStats, snapshotStats, restoreStats } from '../engine/stats.js';
 import { enableExtreme, snapshotExtreme, restoreExtreme, teamTier, tierOf, lineupLevel, playerLevel, XT_WINDOW, XT_BASE, XT_TIERS } from '../engine/extreme.js';
 import { createScout, XT_LEAD } from '../engine/extremeScout.js';
@@ -2604,6 +2606,113 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
     assert.deepEqual(h2, h1, '同じ場面の候補が違う'); // 止める判定は途中から有効にしても同じ（状態から決まる）
     setChoice(c, other(h1)); const g = createMatch(sampleInput(c0(), CO)); run(g, h1.t); stepMatch(c);
     assert.ok(c.t === h1.t + 1 && g.t === h1.t);
+  });
+}
+
+// ── 線どおりのドリブル（段階1。engine/line.js。docs/design/b29-choice-api.md「線の追加」）──
+{
+  const LH = 9, LO = { home: '4-4-2', away: '4-3-3', abilHome: 11, abilAway: 11 }, NX = { k: 0, slot: LH, max: 0, next: true };
+  const inpOf = (seed, ab) => { const x = sampleInput(seed, LO); if (ab) x.teams[0].players[LH].ab = new Array(NAB).fill(ab); return x; };
+  // 場面を集めて、同じ場面で何度でも選び直す。f(m, redo) の redo() が止まった場面を返す
+  const eachScene = (s0, n, ab, f) => {
+    let c = 0;
+    for (let seed = s0; c < n; seed++) {
+      const m = createMatch(inpOf(seed, ab)); let from = 300;
+      for (let u = 0; u < 6 && c < n; u++) {
+        setChoiceStops(m, null); run(m, from); setChoiceStops(m, NX); let sn = snapshot(m), g = 0;
+        while (!m.hold && m.t < 40000) { if (++g % 20 === 0) sn = snapshot(m); stepMatch(m); }
+        if (!m.hold) break;
+        const t = m.t, back = () => { m.input.changes = []; m.cchg.length = 0; };
+        restore(m, sn); setChoiceStops(m, null); run(m, t); const at = snapshot(m); from = t + 300; c++;
+        f(m, () => { back(); restore(m, at); setChoiceStops(m, NX); stepMatch(m); return m.hold; }, seed * 10 + u);
+        back(); restore(m, at);
+      }
+    }
+  };
+  // 攻める向きを前とした形（m）を a ラジアン回して path にする。全長は上限で切る。ピッチの外へ出るなら null
+  const pathOf = (h, pts, a) => {
+    const P = [[h.x, h.y]], ca = cos(a), sa = sin(a); let len = 0;
+    for (const [u, v] of pts) {
+      const l = P[P.length - 1], X = h.x + u * ca - v * sa, Y = h.y + u * sa + v * ca, d = Math.hypot(X - l[0], Y - l[1]), r = LINE_MAX - 0.4 - len;
+      if (d > r) { if (r > 0.5) P.push([l[0] + (X - l[0]) * r / d, l[1] + (Y - l[1]) * r / d]); break; }
+      P.push([X, Y]); len += d;
+    }
+    return P.some((q) => Math.abs(q[0]) > HL - 1.5 || Math.abs(q[1]) > HW - 1.5) ? null : P.flat().map((v) => Math.round(v * 10));
+  };
+  const SHAPES = { 直線6: [[6, 0]], 直線12: [[12, 0]], S字14: [...Array(10)].map((_, q) => [(q + 1) * 1.2, 2 * sin((q + 1) / 10 * 2 * M.PI)]), 直角: [[6, 0], [6, 6]] };
+  const distTo = (p, x, y) => { let b = 1e9; for (let q = 2; q < p.length; q += 2) { const ax = p[q - 2] / 10, ay = p[q - 1] / 10, ex = p[q] / 10 - ax, ey = p[q + 1] / 10 - ay, u = M.clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey), 0, 1); b = Math.min(b, Math.hypot(ax + ex * u - x, ay + ey * u - y)); } return b; };
+  // 1本運ぶ。ok=線の終わりまで運んだ・end=終点までの距離・wp=途中の各点に（順に）いちばん寄った距離の最大・dev=横ズレの平均
+  const carryLine = (m, p) => {
+    setChoice(m, { act: 'dribble', line: { path: p } }); const t0 = m.t, n = p.length / 2, near = new Array(n).fill(1e9); setChoiceStops(m, null); stepMatch(m);
+    let d = 0, c = 0, nx = 1;
+    for (;;) {
+      const x = m.px[LH], y = m.py[LH], on = m.tgt[LH]; d += distTo(p, x, y); c++;
+      for (let q = nx; q < n; q++) { const e = Math.hypot(p[2 * q] / 10 - x, p[2 * q + 1] / 10 - y); if (e < near[q]) near[q] = e; if (q === nx && near[q] < 1.5 && e > near[q] + 0.05) nx++; }
+      if (on < 0) break;
+      stepMatch(m);
+      const own = m.N[I.OWN] === LH && m.N[I.GOT] <= t0 && m.N[I.PHASE] === PHASE.LIVE;
+      if (!own && !(m.tgt[LH] < 0 && m.N[I.KICKT] === m.t - 1 && m.N[I.LAST] === LH && m.N[I.PHASE] === PHASE.LIVE)) return { ok: false };
+    }
+    return { ok: true, end: Math.hypot(p[2 * n - 2] / 10 - m.px[LH], p[2 * n - 1] / 10 - m.py[LH]), wp: Math.max(...near.slice(1)), dev: d / c };
+  };
+  await test('line: 不正な線は createMatch・setChoice・choiceEval・sim の検査のどれも弾く', () => {
+    const inp = inpOf(3), good = { path: [0, 0, 40, 10, 80, 0] };
+    const bads = [null, [], {}, { path: [] }, { path: [0, 0] }, { path: [0, 0, 10] }, { path: [0, 0, 10.5, 0] }, { path: [0, 0, '10', 0] }, { path: [0, 0, NaN, 0] }, { path: [0, 0, 2, 0] }, { path: [0, 0, 121, 0] }, { path: [500, 0, 526, 0] }, { path: [0, 335, 0, 341] },
+      { path: [0, 0, 60, 0, 0, 1] }, { path: [...Array(26)].map((_, q) => q % 2 ? 0 : q * 2) }, { path: good.path, to: [1, 2] }, { path: 'x' }];
+    const mk = (c) => ({ ...inp, changes: [{ t: 10, k: 0, type: 'choice', slot: LH, choice: 'dribble', ...c }] });
+    const named = (x) => { for (const t of x.teams) [...t.players, ...t.bench].forEach((q, n) => { q.name = 'x'; q.no = n + 1; }); return x; };
+    const sim = (c) => validMatchInput(named(mk(c)), undefined, () => true);
+    createMatch(mk({ line: good })); assert.ok(sim({ line: good }) && sim({ line: good, push: 1 }) && sim({ aim: 2 }), 'sim の検査が正しい記録を弾く');
+    for (const line of bads) { assert.throws(() => createMatch(mk({ line })), /choice/, 'createMatch ' + JSON.stringify(line)); assert.equal(sim({ line }), false, 'sim ' + JSON.stringify(line)); }
+    for (const c of [{ line: good, aim: 1 }, { line: good, kind: 'foot' }, { line: good, choice: 'pass' }, { line: good, choice: 'shot' }, { line: good, choice: 'auto' }]) { assert.throws(() => createMatch(mk(c)), /choice/); assert.equal(sim(c), false, JSON.stringify(c)); }
+    eachScene(3, 1, 0, (m, redo) => {
+      const h = redo(), x = Math.round(h.x * 10), y = Math.round(h.y * 10), sg = h.x > 0 ? -1 : 1, d0 = [...m.F], n0 = [...m.N];
+      for (const line of [...bads, { path: [x + 15 * sg, y, x + 50 * sg, y] }]) { assert.throws(() => setChoice(m, { act: 'dribble', line }), /choice/, JSON.stringify(line)); assert.throws(() => choiceEval(m, { act: 'dribble', line }), /choice/); }
+      assert.equal(m.input.changes.length, 0, '弾いた線が記録に残った');
+      const path = [x, y, x + 50 * sg, y], e = choiceEval(m, { act: 'dribble', line: { path } });
+      assert.ok(e.keep > 0 && e.keep < 1 && e.sec > 0.5 && e.dev > 0 && Math.abs(e.dist - 5) < 1e-3, JSON.stringify(e));
+      assert.deepEqual([[...m.F], [...m.N]], [d0, n0], '見込みが状態を変えた');
+      setChoice(m, { act: 'dribble', line: { path } }); path[2] = 9999; assert.equal(m.input.changes[0].line.path[2], x + 50 * sg, '渡した配列を後で変えると記録も変わる');
+    });
+  });
+  await test('line: 線を使った試合の再生・途中保存・線の途中での保存→復元が同じ', () => {
+    let nl = 0, mid = 0, lost = 0;
+    for (const seed of [11, 12]) {
+      const inp = inpOf(seed), m = createMatch(inp), sn = []; let a = 0;
+      setChoiceStops(m, NX);
+      while (m.t < 9000) {
+        stepMatch(m);
+        if (m.hold) { const h = m.hold, p = pathOf(h, SHAPES[Object.keys(SHAPES)[a % 4]], (a * 0.9) % 6.28); a++; if (p) nl++; setChoice(m, p ? { act: 'dribble', line: { path: p } } : 'auto'); stepMatch(m); setChoiceStops(m, NX); }
+        else if (m.N[I.OWN] === LH && m.tgt[LH] > 100 && m.t % 7 === 0 && sn.length < 8) { sn.push(snapshot(m)); mid++; }
+        else if (m.N[I.OWN] !== LH && m.tgt[LH] >= 0) lost++;
+      }
+      sn.push(snapshot(m)); while (m.t < 12000) { stepMatch(m); if (m.hold) { setChoice(m, 'auto'); } }
+      setChoiceStops(m, null); const end = digestMatch(m), ch = JSON.parse(JSON.stringify(m.input.changes));
+      const r = createMatch({ ...inp, changes: ch }); run(r, 12000); assert.equal(digestMatch(r), end, '再生が合わない');
+      for (const s of sn) { const q = createMatch({ ...inp, changes: ch }); restore(q, JSON.parse(JSON.stringify(snapshotToJSON(s)))); run(q, 12000); assert.equal(digestMatch(q), end, '保存→復元のあとが合わない t=' + s.t); }
+    }
+    assert.ok(nl >= 8 && mid >= 8, `線 ${nl}・線の途中の保存 ${mid}`);
+    return `線 ${nl} 本・線の途中の保存 ${mid} か所`;
+  });
+  const cal = { n: 0, p: 0, ok: 0 }, st = {};
+  await test('line: 線の先に着く・途中の点を順に通る・能力が低いほどズレて失う（200場面）', () => {
+    for (const ab of [6, 16]) {
+      const a = st[ab] = { n: 0, ok: 0, end: 0, wp: 0, dev: 0 };
+      eachScene(100, 100, ab, (m, redo, id) => { let g = 0; for (const k in SHAPES) {
+        const h = redo(), p = pathOf(h, SHAPES[k], ((id * 7 + g++) % 8) * 0.7 - 2.45 + (dirOf(m.N, 0) < 0 ? M.PI : 0)); if (!p) continue;
+        cal.p += choiceEval(m, { act: 'dribble', line: { path: p } }).keep; const r = carryLine(m, p); a.n++; cal.n++;
+        if (r.ok) { a.ok++; cal.ok++; a.end += r.end <= 2 ? 1 : 0; a.wp += r.wp <= 1.5 ? 1 : 0; a.dev += r.dev; }
+      } });
+      assert.ok(a.n >= 250 && a.ok >= 100, `本数 ${a.n}・運び切り ${a.ok}`);
+      assert.ok(a.end / a.ok >= 0.95, `能力${ab}: 線の先の2m以内 ${a.end}/${a.ok}`); assert.ok(a.wp / a.ok >= 0.93, `能力${ab}: 途中の点 ${a.wp}/${a.ok}`);
+    }
+    const [l, h] = [st[6], st[16]], dl = l.dev / l.ok, dh = h.dev / h.ok;
+    assert.ok(dl >= 1.4 * dh, `横ズレ 能力6 ${dl.toFixed(2)}・16 ${dh.toFixed(2)}`); assert.ok(h.ok / h.n > l.ok / l.n, '能力16の方が運び切れない');
+    return `2m以内 ${l.end}/${l.ok}・${h.end}/${h.ok}、点 ${l.wp}・${h.wp}、ズレ ${dl.toFixed(2)}→${dh.toFixed(2)}m、運び切り ${(100 * l.ok / l.n).toFixed(0)}→${(100 * h.ok / h.n).toFixed(0)}%`;
+  });
+  if (cal.n) await test('line: 見込みと実際の運び切る率が合う', () => { // 上の試験の線を使う
+    const p = cal.p / cal.n, r = cal.ok / cal.n; assert.ok(Math.abs(p - r) < 0.07, `見込み ${p.toFixed(3)} 実際 ${r.toFixed(3)}`); // 約700本の誤差 ±2pt を見込んで 7pt（合格の目安 5pt は大きい測定で見る）
+    return `見込み ${p.toFixed(3)}・実際 ${r.toFixed(3)}（${cal.n} 本）`;
   });
 }
 

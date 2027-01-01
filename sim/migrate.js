@@ -91,6 +91,12 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 32) s.club.training.ratingModel = 33;
     s.meta.schemaVersion = 33;
     return s;
+  },
+  // 版34: 招待杯の大会・順位・前年の優勝記録。旧セーブは記録なしのまま。
+  33(s) {
+    if (s.club.training?.ratingModel === 33) s.club.training.ratingModel = 34;
+    s.meta.schemaVersion = 34;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

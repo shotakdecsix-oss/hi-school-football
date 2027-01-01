@@ -37,7 +37,7 @@ const BLK = 0.75, PRS_S = 0.3, ZN = 36, CONT = 1.0;
 // 撃つとき（v20）: まともな見込みの（SHOT_A0〜SHOT_A0+SHOT_AW）シュートは、その位置の価値 xtA を手放さずに済む（撃つのはチャンスを生かすこと）。見込みが低いシュートは手放す（撃たない）
 const SHOT_A0 = 0.06, SHOT_AW = 0.05;
 // 撃った球の精度（v32。SHOの指摘: ドフリーでも大きく枠を外す）: 寄せられていない（圧力 0.35 未満）ほど角度の誤差を最大 SHT_FREE(0.5) 減らす。SHT_SG・SHT_V は全体の倍率・初速の上乗せ（1・0 で従来と同じ）
-const SHT_SG = 0.62, SHT_V = 0, SHT_FREE = 0.85, SHT_FREEZ = 0.75; // v66: 寄せられていないシュートは横（SHT_FREE）も上下（SHT_FREEZ）もぶれを減らす。戻すなら 0.5・0
+const SHT_SG = 0.42, SHT_V = 0, SHT_FREE = 0.85, SHT_FREEZ = 0.75; // v66: 寄せられていないシュートは横（SHT_FREE）も上下（SHT_FREEZ）もぶれを減らす。戻すなら 0.5・0
 // 遠いシュートの弾道（v49。遠くから撃つと、設計どおり 0.9m の高さで着くはずが、空気抵抗と着地の弾みで遅く低く着いていた〔25m で着く速さ 約12m/s・高さ 0.2m。着く前に地面で弾む〕。GKがほぼ全部止めていた）:
 //  ①SHT_VF: ゴールまで SHT_VD0(14m) から SHT_VDW(12m) かけて、初速に最大 SHT_VF(m/s) を上乗せ（強く振り抜く）②ゴールまでの距離が SHT_ZD0(12m) を超えるほど、上向きの速さ vz を、ゴールの前で高さ SHT_ZT(0.9m) になる値（stepBall で解く）へ寄せる
 const SHT_HVZ = 1.0, SHT_VF = 4, SHT_VD0 = 14, SHT_VDW = 12, SHT_ZD0 = 12, SHT_ZDW = 6, SHT_ZT = 0.9;
@@ -52,10 +52,10 @@ function solveVz(D, v0, lo, hi, zt = SHT_ZT, kr = K_ROLL, wd = null) { // 高さ
   return 0.5 * (lo + hi);
 } // v48: SHT_V を 0 に戻した（得点水準の調整値ではなく、ブロック・質の足切りで直す。v47 までは +1.0）
 // 見込み（位置と能力だけ）が SHOT_MIN 未満の位置からは撃たない（コーナーフラッグ際・遠すぎる位置。SHOの指摘: 絶対に入らない所から撃つ）。ペナルティキックを除く
-const SHOT_MIN = 0.022; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
+const SHOT_MIN = 0.018; // v48: 0.03 から下げた（18〜30m のシュートを 1.5→約4本に。SHOの指摘「中長距離が無さすぎる」）
 // v48: ペナルティエリア内（ゴールから SHOT_QD m 以内）では、相手・圧力を織り込んだ見込み xg0 が SHOT_QB 未満の質の低いシュートは撃たない（0 で従来）。ワンタッチ（ヘディング・ボレー）は除く（除くとヘディングが 0.86→0.24本に消える）。
 // v65: 足切りの見込みは「実際の状況」（全員が見えている shotQ）で出す。本人に見えている相手だけの xg0 で切ると、視野が広い選手ほど相手を多く数えて撃てず、DEC・VIS の効きが消えていた。水準 G>10 では m.lvQ 倍に厳しくする。
-const SHOT_QB = 0.08, SHOT_QD = 16.5;
+const SHOT_QB = 0.07, SHOT_QD = 16.5;
 // 直接フリーキック（v41。追7 SHO「フリーキックは、もっとシュート選択するようにして」）。v40 までは、直接FKで撃ったのは 968本中 1本（16〜35m の 234本は 0本）。通常のプレーと同じ「見込み 0.03 以上」の足切り（25m 超は 0.024 で足切り）と
 // 価値の比べ方（撃つ 0.005〜0.024 対 ゴール前へのパス・クロス 0.022〜0.046）のためで、撃つ価値が常に負けていた。
 // 直す: ①足切りは外し、撃つ価値を「そのFKの得点率（FKC。ボールからゴール中央まで dist m の標準の外野手の実測）× 角度の形 × 能力」にする。止められるだけの位置は価値が低く、自然に撃たなくなる。②DFK_B: フリーで撃てる分の加点（ここを上げるほど撃つ）。
@@ -66,7 +66,7 @@ const DFK_B = 0.012;
 const fkConv = (d) => { for (let q = 1; q < FKC.length; q++) if (d <= FKC[q][0]) { const a = FKC[q - 1], b = FKC[q]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return FKC[FKC.length - 1][1]; };
 // 運ぶ・パスで「いまの位置より良くなる分」は、そのあいだに守備が寄せてコースが塞がれるので割り引く（撃てる位置に近いほど。GAIN_Z0→GAIN_Z1 m で全面的に）。割り引かないと、
 // 撃てる場面でも「もう少し運んでから」「あの味方へ」のほうが得に見えて、撃たずにゴールに近づき続ける（運ぶ=GAIN_KC、パス=GAIN_KP。1 で割り引きなし）
-const GAIN_KC = 0.5, GAIN_KP = 0.75, // v48: 0.75・0.9 から圧縮を強めた（ゴール前へ入る回数を減らす）
+const GAIN_KC = 0.8, GAIN_KP = 1, // v72: 自陣のミスからの得点が減った分、0.5・0.75 から弱めた。 v48: 0.75・0.9 から圧縮を強めた（ゴール前へ入る回数を減らす）
    GAIN_Z0 = 36, GAIN_Z1 = 26;
 const gainCap = (v, vh, dgx, gk) => (v <= vh ? v : vh + (1 - (1 - gk) * clamp((GAIN_Z0 - dgx) / (GAIN_Z0 - GAIN_Z1), 0, 1)) * (v - vh));
 const WIN_K = 0.5; // 奪った直後の窓での、前へ進める価値・リスクの重みの変え方（指示 ±1 で ±50%）
@@ -205,10 +205,10 @@ const HOLD_W = 0.006; // 持ち続けて hold0（指示 テンポ。標準 1.5�
 // v72 自陣の運ぶタッチは短く（SHO 2026-12-31「弱いパスが味方とズレて奪われる」）。v71 までは、タッチミスのボールが 速さ+2.5〜3.5m/s・向き±29°（標準偏差）で離れて数m先まで転がり、
 // 自陣で1試合 約110回起きて約半分を奪われていた（パスの失敗より多い）。自陣（攻める向き fx が OH_X0 以下で全部、OH_X1 以上で従来）では OH_V0＋0〜OH_V1 m/s・OH_ANG。起こる頻度は変えない。
 // OH_V0=2.5・OH_V1=1・OH_ANG=0.5 で v71 と同じ。
-const OH_V0 = 0.8, OH_V1 = 0.6, OH_ANG = 0.25, OH_X0 = -10, OH_X1 = 5;
+const OH_V0 = 0.5, OH_V1 = 0.6, OH_ANG = 0.18, OH_X0 = -10, OH_X1 = 5;
 export function heavyTouch(fx, sp, r) { // r: 0〜1 の乱数。[ボールの速さ, 向きの散らばり(rad)]
   const w = clamp((OH_X1 - fx) / (OH_X1 - OH_X0), 0, 1);
-  return [sp + 2.5 - w * (2.5 - DEEP.OV) + (1 - w * (1 - OH_V1)) * r, 0.5 - w * (0.5 - DEEP.OA)];
+  return [sp + 2.5 - w * (2.5 - OH_V0) + (1 - w * (1 - OH_V1)) * r, 0.5 - w * (0.5 - OH_ANG)];
 }
 // ドリブルのタッチミス（ボールが足元から離れて奪い合いになる）の起こりやすさ（1秒あたり）。
 // 速く走るほど・圧力が強いほど・ドリブルが下手なほど起こる。brain.js の carryBall が実際に起こし、判断（運ぶ価値）も同じ式で見積もる。
@@ -269,11 +269,11 @@ const RISK_K = 0.06, RISK_A = 0.8, RISK_MIN = 0.5, RISK_C = 0.015, RISK_X0 = 40,
 const riskW = (fx) => clamp((RISK_X0 - HL - fx) / RISK_W, 0, 1);
 // v72 自陣深くは安全第一（SHO 2027-01-01）。効く範囲は riskW と同じ。強さは ap.deepK（指示 組み立て・リスク。標準 1）倍。ON=0 で外れる（前の段階の v72 になる）。
 // ①パスの失う見込みに、実測で失敗が多いのに見込み p に出ていなかった分を足す: 受け手が走って受ける距離 MV・受け手のそばの相手 NR・長さ LN・タッチライン際 SD。全体を K 倍。
-//   中央へのパスは失うと危ないので最大 1+CT 倍。裏へのパスを減点しない決まり（v71）は、擬似カウンターの指示があるときだけにする（EX=1 でいつでも。失敗が多かった）。
+//   中央へのパスは失うと危ないので最大 1+CT 倍。裏へのパスを減点しない決まり（v71）は、相手の最終ラインが高いほど（lureOf と同じ度合い × EL）か、擬似カウンターの指示があるときだけにする（標準の相手への自陣からの裏へのパスは失敗が多かった。EL=0 だと高プレス 対 標準が 66%）。
 // ②クリアは、いちばん減点の小さいパスの減点の CN 倍だけ下げる（安全な味方がいればつなぎ、いなければ逃がす）。蹴る先は横位置の CY 倍（外寄り。中央へ返さない）。
 // ③地面のパスは丁寧に蹴る（散らばり ×(1−PE)。見込みと実行が同じ値）。
 // 試して外した案: 運ぶ選択への同じ減点（パスの本数とクリアだけが増えた）・圧力や時間でクリアに加点（1チーム 40〜60本）・安全に前へ出すパスの加点（失敗が増えた）。
-export const DEEP = { ON: 1, K: 1.3, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EX: 0, CN: 0.15, CY: 1.1, PE: 0.2, SG: 0.5, QB: 0.07, MIN: 0.018, OV: 0.5, OA: 0.18, GC: 0.8, GP: 1 };
+export const DEEP = { ON: 1, K: 1.5, MV: 0.06, NR: 0.06, LN: 0.04, SD: 0.04, CT: 0.5, EL: 1, CN: 0.2, CY: 1.1, PE: 0.2 };
 const deepDec = (dec) => Math.max(RISK_MIN, 1 + RISK_A * (dec - 10)); // 判断力が高いほど、失うおそれを重く見る
 const deepPe = (fx) => (DEEP.ON ? 1 - DEEP.PE * riskW(fx) : 1); // 自陣深くの地面のパスは丁寧に蹴る（散らばりの倍率。見込みと実行が同じ値）
 const deepMid = (fy) => 1 + DEEP.CT * clamp((22 - Math.abs(fy)) / 12, 0, 1);
@@ -379,7 +379,7 @@ export function carryOptions(m, i, press, hold, cb, aw, fresh) { // aw: 認知�
       // 今の勢いを続ける価値。認知ありのときは体の向きで見る（止まっていても、向いている方へ運ぶほうが楽。背を向けていると、前へ運ぶには向きを変える手間がかかる）
       const mom = m.pOn ? MOM * (0.4 + 0.6 * (sp > 5 ? 1 : sp / 5)) * (dist > 0.1 ? (m.fcx[i] * ex + m.fcy[i] * ey) / dist : -1)
         : sp > 1.5 ? MOM * (sp > 5 ? 1 : sp / 5) * (dist > 0.1 ? (vx[i] * ex + vy[i] * ey) / (sp * dist) : -1) : 0;
-      const V = K_DRIB * (keep * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xt(dfx, dfy) * prsF(pd) * wv * latM(ap, dfx, dfy), shtF, aw, wv * latM(ap, dfx, dfy), fnI), vh, HL - fx, DEEP.GC) + KEEP + RELIEF * (press - pd)) - (1 - keep) * lossV) + mom - (li < 0 ? 0 : CARRY_COST + CARRY_M * dist + tired);
+      const V = K_DRIB * (keep * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xt(dfx, dfy) * prsF(pd) * wv * latM(ap, dfx, dfy), shtF, aw, wv * latM(ap, dfx, dfy), fnI), vh, HL - fx, GAIN_KC) + KEEP + RELIEF * (press - pd)) - (1 - keep) * lossV) + mom - (li < 0 ? 0 : CARRY_COST + CARRY_M * dist + tired);
       const ob = obw > 0 && li >= 0 && dfx > fx ? OWNB.K * obw * clamp((dfx - fx) / 10, 0, 1) * openAhead(m, k, x, y, dx, dy, aw) * keep : 0; // v67: 自陣深くの持ち出し
       cb(V + ob, dx, dy, pace, dist, li < 0 ? 7 : u, keep);
     }
@@ -502,7 +502,7 @@ function kick(m, i, dx, dy, v0, vz, sigAng, sigSpd, tg, cvq = 0, wpsi = 0) {
 const XG_PEN = 0.76; // ペナルティキックの xG（記録用。実測 0.765）
 // 試合の記録のシュートごとの xG（v40）。AI の見込み（shotQ。位置・圧力・コースの相手・シュート能力）を、このエンジンで実際に点になった割合に合わせた値（標準どうし 300試合・13,000本から等張回帰。tools/xgcal.js で作り直せる）。
 // 見込み（raw）はそのまま記録の最後（e[8]）にも残す。近い距離は GK が止めるので、見込みが高くても実際の得点率は約0.14 で頭打ち。エンジンを変えたら tools/xgcal.js で測り直す。
-const XG_CAL = [[0,0],[0.008,0.009],[0.012,0.026],[0.017,0.033],[0.029,0.034],[0.041,0.047],[0.065,0.075],[0.088,0.105],[0.093,0.124],[0.096,0.175],[0.103,0.181],[0.116,0.185],[0.129,0.219],[0.14,0.261],[0.209,0.264],[1,0.264]]; // v72: 作り直し（300試合・種 1〜）。v66: 作り直し（300試合・種 1〜。tools/xgcal.js と同じ条件）。v65: 段B のあとで作り直し（300試合・種 1〜。tools/xgcal.js）。v64: 段3 のあとで作り直し（150試合）。v49: 300試合の等張回帰
+const XG_CAL = [[0,0],[0.005,0.011],[0.009,0.028],[0.011,0.033],[0.025,0.039],[0.063,0.055],[0.075,0.117],[0.08,0.133],[0.086,0.177],[0.09,0.211],[0.096,0.223],[0.108,0.246],[0.119,0.309],[0.132,0.327],[0.207,0.345],[1,0.345]]; // v72: 作り直し（300試合・種 1〜。自陣深くの安全第一のあと）。v66: 作り直し（300試合・種 1〜。tools/xgcal.js と同じ条件）。v65: 段B のあとで作り直し（300試合・種 1〜。tools/xgcal.js）。v64: 段3 のあとで作り直し（150試合）。v49: 300試合の等張回帰
 function xgCal(r) {
   for (let q = 1; q < XG_CAL.length; q++) if (r <= XG_CAL[q][0]) { const a = XG_CAL[q - 1], b = XG_CAL[q]; return a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); }
   return XG_CAL[XG_CAL.length - 1][1];
@@ -539,7 +539,7 @@ export function aimPlan(c, aim, kind) {
   const ax = HL * dir, ay = (col === 0 ? 1 : col === 2 ? -1 : 0) * SH_CX * dir, D = Math.sqrt((ax - c.x) * (ax - c.x) + (ay - c.y) * (ay - c.y));
   const v0 = (clamp(16 + SHT_V + c.sht, 18 + SHT_V, 32 + SHT_V) + SHT_VF * clamp((D - SHT_VD0) / SHT_VDW, 0, 1)) * SH_KM[kind], zt = SH_Z[row];
   const vz = solveVz(D, v0, 0, 12, zt, c.kr, c.wd);
-  const sigA = DEEP.SG * Math.max(0.045, 0.45 - 0.018 * (c.sht + (c.fin || 0))) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
+  const sigA = SHT_SG * Math.max(0.045, 0.45 - 0.018 * (c.sht + (c.fin || 0))) * (1 + 0.35 * c.press) * (1 - SHT_FREE * clamp(1 - c.press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * c.oE * SH_KS[kind];
   return { ax, ay, D, v0, vz, sigA, sigS: 0.06, sdz: (c.hi ? SHT_HVZ : 1.8) * (1 - SHT_FREEZ * clamp(1 - c.press / 0.35, 0, 1)), zt };
 }
 export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して種類別の最良を m.cq に書くだけ（実行しない・状態を変えない） // ot（ワンタッチ。brain.js の onTouch から {pf, vb, bz}）があるときは、止めずに蹴るほうが良ければ蹴って true を返す（ボールの扱いの記録も済ませる）。そうでなければ false（このあと onTouch が止める）
@@ -651,7 +651,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     }
     let xtv = xt(dfx, dfy), lp = D > 26 ? ap.longPen - ap.longBon : 0;
     if (lu > 0) { const sb = lu * clamp((dfx - line + 8) / 8, 0, 1); xtv *= 1 + LURE_X * sb; lp *= 1 - sb; } // 擬似カウンター: ライン裏への行き先を高く、長いパスの減点を外す
-    let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy), cross ? CRX_H * 0.4 * finOf(m, j) : finOf(m, j)), vh0, HL - fx, DEEP.GP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
+    let V = K_PASS * (p * (gainCap(zoneCap(m, k, dir, dfx, dfy, pd, xtv * prsF(pd) * wv * latM(ap, dfx, dfy), cross ? CRX_H * (0.4 + 0.06 * (0.6 * ab[B + AB.HED] + 0.4 * ab[B + AB.SHT])) : 0.4 + 0.06 * ab[B + AB.SHT], aw, wv * latM(ap, dfx, dfy), cross ? CRX_H * 0.4 * finOf(m, j) : finOf(m, j)), vh0, HL - fx, GAIN_KP) + KEEP) - (1 - p) * (lw * xt(-dfx, dfy) + KEEP)) + 0.012 * ap.reliefK * press * p - lp + (cross ? CRX_B : 0) + (D < 14 ? ap.shortB : 0) + (dfx < fx - 3 ? ap.backB : 0) - ap.passCost + PRG_B * Math.max(0, 2 * wv - 1) * p * prsF(pd) * clamp((dfx - fx - PRG_G0) / PRG_GW, 0, 1) * clamp(1 - (fx - PRG_Z0) / (PRG_Z1 - PRG_Z0), 0, 1);
     if ((trI & TRAIT_BIT.playmaker) && !cross && !gk && (sp === SP.NONE || sp === SP.FK)) V += K_TR_PM * p * clamp((dfx - fx - 6) / 14, 0, 1) * (space ? 1 : clamp((dfx - line + 6) / 6, 0, 1)); // キラーパス（B90）: 裏・前方への決定的なパスを選びやすい（成功見込み p を掛ける＝通らないパスは選ばない）
     const rw = cross ? 0 : riskW(fx);
     if (rw > 0) { // v72: 見込み p に出ていない失敗の分 xf を足し、中央は重く
@@ -664,7 +664,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
       }
       const pen = RISK_K * rw * kw * (1 - p + xf) * deepDec(ab[A + AB.DEC]);
       if (pen < dpN) dpN = pen;
-      V -= pen * (1 - clamp((dfx - line + 8) / 8, 0, 1) * (DEEP.ON && lu <= 0 ? DEEP.EX : 1));
+      V -= pen * (1 - clamp((dfx - line + 8) / 8, 0, 1) * (DEEP.ON && lu <= 0 ? DEEP.EL * clamp((LURE_L0 - line) / LURE_W, 0, 1) : 1));
     } // v71: 自陣深くは、失うおそれのあるパスを避ける（裏へのパスは対象外）
     if (obw > 0 && !cross && dfx > fx) V += OWNB.K * obw * clamp((dfx - fx) / 12, 0, 1) * openAhead(m, k, x, y, dx, dy, aw) * p * (1 - clamp(pd, 0, 1)); // v67: 自陣深くの持ち出し（前へ・前に相手がいない向き）
     if (!cross) V += swB(dy) * p * (1 - clamp(pd, 0, 1)); // サイドチェンジ（B90 2回目）: 空いた逆サイドへの展開を選びやすい（成功見込み p・受ける所の空き具合を掛ける）
@@ -712,7 +712,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
 
     // --- シュート ---
     if (!gk && (sp === SP.NONE || sp === SP.DFK)) { // 直接フリーキックからは撃てる
-      const dgx = HL - fx, shMin = DEEP.MIN * (inS > 0 ? 1 - 0.4 * inS : 1) * ((trI & TRAIT_BIT.long_shot) ? 0.5 : 1); // 撃つ位置の下限（シュート優先・ミドルを狙うは遠くから撃つ）
+      const dgx = HL - fx, shMin = SHOT_MIN * (inS > 0 ? 1 - 0.4 * inS : 1) * ((trI & TRAIT_BIT.long_shot) ? 0.5 : 1); // 撃つ位置の下限（シュート優先・ミドルを狙うは遠くから撃つ）
       const dfk = sp === SP.DFK; // 直接フリーキック: 足切りなし・撃つ価値は実測の得点率（v41）
       if (dgx > 0.3 && dgx < (dfk ? DFK_MAXD : 32)) {
         const shtF = 0.4 + 0.06 * (shtA + fin), raw = xgAt(dgx, fy) * shtF; // raw = 位置と能力だけの見込み
@@ -721,7 +721,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
         if (dfk) { // 直接FK: 角度の形（正面＝1）× 距離ごとの得点率 × 能力 × 相手・圧力の織り込み。そこへフリーで撃てる加点 DFK_B
           const dd = Math.sqrt(dgx * dgx + fy * fy), pf = fkConv(dd) * (xgAt(dgx, fy) / xgAt(dgx, 0)) * shtF * (raw > 0 ? xg0 / raw : 0);
           sb = stBon(false, true); consider((pf + DFK_B) * ap.shtK * (1 + K_IN_SH * inS), 1, -1, HL * dir, 0); sb = 0;
-        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || shotQ(m, k, dir, fx, fy, press, shtF, null) >= DEEP.QB * m.lvQ)) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
+        } else if ((raw >= shMin && (isOT || dgx > SHOT_QD || shotQ(m, k, dir, fx, fy, press, shtF, null) >= SHOT_QB * m.lvQ)) || sp === SP.PEN) { sb = stBon(false, true); if (cq) cqP = xgCal(clamp(xg0, 0, 0.95)); consider(xg * ap.shtK * (1 + K_IN_SH * inS) + ((trI & TRAIT_BIT.long_shot) ? K_TR_LS * clamp((dgx - 16) / 10, 0, 1) : 0) + xtA(fx, fy) * clamp((xg0 - SHOT_A0) / SHOT_AW, 0, 1) + SHOT_B * clamp(raw / SHOT_BX, 0, 1), 1, -1, HL * dir, 0); sb = 0; } // shtK: 指示 リスク（冒険するほど撃つ。標準 1）
       }
     }
 
@@ -806,7 +806,7 @@ export function decide(m, i, ot, peek) { // peek（B29）: 候補を採点して
     if (wz > 0) vz += wz * (solveVz(D, v0, 0.5, 12, SHT_ZT, m.kr, m.wdD ? m.wdD[dir > 0 ? 1 : 0] : null) - vz);
     vz += normal4(seed, t, i, 34) * (F[F_B + 2] > 0.9 ? SHT_HVZ : 1.8) * (sp === SP.DFK || sp === SP.PEN ? 1 : 1 - SHT_FREEZ * clamp(1 - press / 0.35, 0, 1)); // 頭・胸の高さからのシュート（ヘディング・ボレー）は上下の誤差を小さく（バーを越える・地面に叩きつけるのが多すぎた）
     if (vz < 0) vz = 0;
-    kick(m, i, ax, ay, v0, vz, DEEP.SG * Math.max(0.045, 0.45 - 0.018 * (sht + fin)) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
+    kick(m, i, ax, ay, v0, vz, SHT_SG * Math.max(0.045, 0.45 - 0.018 * (sht + fin)) * (1 + 0.35 * press) * (1 - SHT_FREE * clamp(1 - press / 0.35, 0, 1)) * clamp(D / 18, 0.6, 1.4) * oE, 0.06, 36, sp === SP.DFK ? sht : 0);
     }
     N[I.SHOTS + k]++; N[I.SHOTK] = k; N[I.SHOTT] = t; N[I.SHOTD] = sp === SP.DFK ? 0 : D; // 直接FK は v41 で別に合わせてある（GKB の対象外）
     if (sp === SP.NONE || sp === SP.FK || sp === SP.DFK) setOffsideMask(m, i, k); // v45: シュートも対象（こぼれ球をオフサイドの位置の味方が触れたら反則）

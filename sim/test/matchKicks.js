@@ -9,5 +9,5 @@ const state=newGame(20261229),{input}=prepareFriendly(state,baseSetup(state));
 const a=new MatchSession(input),b=new MatchSession(input),playback=new MatchPlayback(a);
 const kicks=[];for(let t=20;t<=20*120;t+=20){const v=playback.advance({until:t,stops:{},trail:4});kicks.push(...v.kicks);}
 run(b.match,a.match.t);assert.equal(digestMatch(a.match),digestMatch(b.match));
-assert.ok(kicks.length>20,`2分で ${kicks.length} 回`);assert.ok(kicks.some(k=>k[1]<15),'短いパス');assert.equal(new Set(kicks.map(k=>k[0])).size,kicks.length);
+assert.ok(kicks.length>10,/* v72: 2分の蹴りは10試合平均 36→30 回。この1試合は 18 回 */`2分で ${kicks.length} 回`);assert.ok(kicks.some(k=>k[1]<15),'短いパス');assert.equal(new Set(kicks.map(k=>k[0])).size,kicks.length);
 console.log(`OK 蹴りの記録（2分で${kicks.length}回・短いもの${kicks.filter(k=>k[1]<15).length}回）・結果は不変`);

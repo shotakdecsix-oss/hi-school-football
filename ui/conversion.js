@@ -4,7 +4,7 @@ import {coachAction} from '../sim/clubActivities.js';
 import {injured} from '../sim/injuries.js';
 import {POSITIONS,primaryPosition} from '../sim/players.js';
 import {POSITION_TICKS_PER_LEVEL,individualRestPlayers,menuForDay,sessions} from '../sim/training.js';
-import {CONVERSION_GOAL,CONVERSION_SESSIONS,CONVERSION_UNIT,isConversionPosition,conversionOutlook,
+import {CONVERSION_GOAL,CONVERSION_SESSIONS,isConversionPosition,conversionOutlook,
   conversionPlayer,conversionPreference,conversionRetirementRisk,conversionSessionsUsed,conversionStartReason,stopConversion} from '../sim/conversion.js';
 
 export const conversionPositionLabel=pos=>({LB:'左SB',RB:'右SB',LW:'左WG',RW:'右WG'})[pos]||pos;
@@ -31,15 +31,15 @@ export function ConversionPanel({state,player,busy,onChange,onConfirm}) {
   const active=conversionPlayer(state);
   const content=()=>{
     if(conversion){
-      const {position,progress}=conversion;
+      const {position}=conversion;
       const {aptitude,weeks}=conversionOutlook(player,position),used=conversionSessionsUsed(player,day);
       const ticks=player.play.positionExperience?.[position]??0;
       const pause=pausedReason(state,player,used);
       return html`<p><strong>${conversionPositionLabel(position)} ${aptitude}/20 → 目標${CONVERSION_GOAL}</strong></p>
-        <p>今週の練習 ${used}/${CONVERSION_SESSIONS}コマ · 練習の端数 ${Math.floor(progress*100/CONVERSION_UNIT)}% · 実出場 あと${Math.ceil((POSITION_TICKS_PER_LEVEL-ticks)/1200)}分で+1</p>
-        <p>目安 あと${weeks}週（週4コマ、実出場の追加なし）</p>
+        <p><span aria-label=${`今週の練習 ${used}/${CONVERSION_SESSIONS}コマ`}>今週 ${'●'.repeat(used)}${'○'.repeat(CONVERSION_SESSIONS-used)}</span> · 次の+1まで 出場あと${Math.ceil((POSITION_TICKS_PER_LEVEL-ticks)/1200)}分</p>
+        <p>あと約${weeks}週</p>
         ${pause?html`<p>${pause}</p>`:null}
-        ${conversionRetirementRisk(state,player,weeks)?html`<p>引退までに習得が間に合わない可能性があります。</p>`:null}
+        ${conversionRetirementRisk(state,player,weeks)?html`<p>⚠ 引退に間に合わないかも</p>`:null}
         <button disabled=${busy} onClick=${async()=>{
           if(await onConfirm('指導を中止しますか？ 上がった適性と実出場経験は残ります。'))
             await onChange(s=>stopConversion(s,player.id));
@@ -55,12 +55,12 @@ export function ConversionPanel({state,player,busy,onChange,onConfirm}) {
         return html`<option key=${p} value=${p} disabled=${ready}>${conversionPositionLabel(p)} ${n}/20${ready?' · 起用可能':wb?' · WBでも起用を検討':''}</option>`;
       })}
       </select></label>
-      <p>適性 ${aptitude} → ${CONVERSION_GOAL} · ${distanceLabel[distance]}位置 · 約${weeks}週（週4コマ、実出場の追加なし）</p>
-      ${conversionRetirementRisk(state,player,weeks)?html`<p>引退までに習得が間に合わない可能性があります。</p>`:null}
+      <p>適性 ${aptitude} → ${CONVERSION_GOAL} · ${distanceLabel[distance]}位置 · 約${weeks}週</p>
+      ${conversionRetirementRisk(state,player,weeks)?html`<p>⚠ 引退に間に合わないかも</p>`:null}
       <p><strong>${preference.label}</strong> 「${preference.said}」</p>
-      <p>開始に今日の行動1枠。対象コマの能力練習の25%を振り替えます。</p>
+      <p>能力練習の25%を回す</p>
       ${reason?html`<p>${reason}${active&&active.id!==player.id?html`（<${PlayerLabel} player=${active}/>）`:null}</p>`:null}
-      <button disabled=${busy||!!reason} onClick=${()=>onChange(s=>coachAction(s,'conversion',player.id,pos))}>コンバート指導を始める</button>`;
+      <button aria-label="コンバート指導を始める（今日の行動を1回使う）" disabled=${busy||!!reason} onClick=${()=>onChange(s=>coachAction(s,'conversion',player.id,pos))}>コンバート指導を始める ●</button>`;
   };
   return html`<section class="conversion-panel" aria-label="コンバート個人指導">
     <h3>${conversion?'コンバート指導中':'コンバート個人指導'}</h3>

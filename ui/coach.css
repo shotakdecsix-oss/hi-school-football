@@ -1122,10 +1122,10 @@ button,select {font-size:var(--font-caption);}
 
 .zone-key {display:inline-block;width:9px;height:9px;vertical-align:middle;border:1px solid currentColor;}
 .zone-key-selected {background:#54c3ff;border-color:#0b5d80;}
-.zone-key-actual {border:1px dashed currentColor;background:transparent;}
+.zone-key-actual {border:1px dashed #fff;background:#285e3d;}
 .zone-key-empty {background:repeating-linear-gradient(135deg,#885b60 0 1px,#f4eee4 1px 3px);}
 .zone-key-one {background:#285e3d;}
-.zone-key-many {background:#ad5e26;}
+.zone-key-many {background:linear-gradient(90deg,#88701e 50%,#ad5e26 50%);}
 .zone-key-help summary {min-width:44px;min-height:44px;text-align:center;}
 
 .ten-zones>header .role-q>summary span {color:inherit;border-color:currentColor;}

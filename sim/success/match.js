@@ -277,7 +277,8 @@ export function receivedFeeds(input, day, times) {
 // 決定的場面の選択（おまかせ以外）の良し悪し（B29）。同じ入力をもう一度進めて、選んだ時刻と CHOICE.window 秒後の主人公の統計の差を見る
 // （パスの成功・ボールを失った、は記録に無いため。receivedFeeds と同じやり方。選択が無ければ計算しない）。戻り値 [{ t, choice, out: 1|0|-1 }]
 const CHOICE_KEYS = ['goals', 'ast', 'shots', 'sot', 'pas', 'pasOk', 'disp', 'fouled'];
-export function choiceOutcomes(input, day) {
+// facts（任意の Map）を渡すと、時刻 → 統計の増え＋saved（本人のシュートを相手 GK が止めた）を入れる。戻り値と採点は変えない
+export function choiceOutcomes(input, day, facts) {
   const picks = input.changes.filter((c) => c.type === 'choice' && c.k === 0 && c.choice !== 'auto').sort((a, b) => a.t - b.t);
   if (!picks.length) return [];
   const span = CHOICE.window * HZ, times = [...new Set(picks.flatMap((c) => [c.t, c.t + span]))].sort((a, b) => a - b);
@@ -289,8 +290,20 @@ export function choiceOutcomes(input, day) {
   }
   return picks.map((c) => {
     const a = rows.get(c.t), b = rows.get(c.t + span);
-    return { t: c.t, choice: c.choice, out: choiceOutcome(Object.fromEntries(CHOICE_KEYS.map((k) => [k, b[k] - a[k]]))) };
+    const d = Object.fromEntries(CHOICE_KEYS.map((k) => [k, b[k] - a[k]]));
+    facts?.set(c.t, { ...d, saved: keeperSaved(replay.match.log, c.slot, c.t, c.t + span) });
+    return { t: c.t, choice: c.choice, out: choiceOutcome(d) };
   });
+}
+// (from, to] の自チーム持ち場 slot のシュートのうち、次のシュートより先に相手 GK のセーブが記録されたものがあるか
+export function keeperSaved(log, slot, from, to) {
+  let mine = false;
+  for (const e of log) {
+    if (e[0] <= from || e[0] > to) continue;
+    if (e[1] === EVENT.SHOT) mine = e[2] === 0 && e[3] === slot;
+    else if (mine && e[1] === EVENT.SAVE && e[2] === 1) return true;
+  }
+  return false;
 }
 // 要求・練習の成果・採点。成果は、意識している場面（試合前の focus）だけ。
 function judgeHero(prepared, match) {

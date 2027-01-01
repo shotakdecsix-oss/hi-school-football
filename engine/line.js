@@ -105,8 +105,8 @@ export function followLine(m, press) {
 
 // ---- 見込み（choiceEval から。状態は変えない）----
 // 線に沿って走る選手 i を 0.1 秒刻みで進め、かかる時間と、相手の近くにどれだけさらされるか（相手は今の勢いを 0.6 秒先まで見込む）を数える。
-// 運び切る見込み = exp(−(KT − KS×(能力−10))×秒 − KF×さらされた量)。係数は約 1400 場面の線（約1.1万本。相手を避けた線を含む）を実際に運んだ結果に合わせた（動きを変えたら合わせ直す。ずれは試験「line: 見込み」が見る）
-export const LP = { KT: 0.106, KS: 0.0147, KF: 0.478, R: 4, T0: 0.16, T1: 1.23, D0: 0.375, D1: 0.19 };
+// 運び切る見込み = exp(−(KT − KS×(能力−10))×秒 − KF×f/(1+f/2))。f=さらされた量。係数は約 1400 場面の線（約1.1万本。相手を避けた線を含む）を実際に運んだ結果に合わせた（動きを変えたら合わせ直す。ずれは試験「line: 見込み」が見る）
+export const LP = { KT: 0.097, KS: 0.0149, KF: 0.685, R: 4, T0: 0.16, T1: 1.23, D0: 0.375, D1: 0.19 };
 function runThrough(m, i, len) {
   at(0.5); const ux = Q[0] - PX[0], uy = Q[1] - PY[0], ul = sqrt(ux * ux + uy * uy) || 1, o0 = m.team[i] === 0 ? 11 : 0, cap = runCap(m.vmax[i], m.vmax0[i], m.lvB, 1), H = 0.1;
   let v = Math.max(0, (m.vx[i] * ux + m.vy[i] * uy) / ul), s = 0, t = 0, f = 0;
@@ -123,6 +123,6 @@ function runThrough(m, i, len) {
 }
 // 戻り: keep=線の終わりまで運び切る見込み（0〜1。奪われる・こぼす・反則などで途中で終わるのは「運び切れない」に数える）・x,y=着く点・dist=線の長さ・sec=かかる秒・dev=線からの横ズレの目安（平均 m）
 export function lineEval(m, i, path, press) {
-  const len = load(path), [t, f] = runThrough(m, i, len), z = Math.max(0.02, LP.KT - LP.KS * (skill(m, i) - 10)) * t + LP.KF * f;
+  const len = load(path), [t, f] = runThrough(m, i, len), z = Math.max(0.02, LP.KT - LP.KS * (skill(m, i) - 10)) * t + LP.KF * f / (1 + 0.5 * f);
   return { keep: exp(-z), x: PX[PN - 1], y: PY[PN - 1], dist: len, sec: LP.T0 + LP.T1 * t, dev: LP.D0 + LP.D1 * devW(m, i, press) };
 }

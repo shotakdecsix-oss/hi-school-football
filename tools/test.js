@@ -691,7 +691,8 @@ await test('tactics: 攻撃の指示（幅・テンポ・攻め方・リスク�
   const f = (x) => x.toFixed(1), p = (x) => Math.round(100 * x) + '%';
   assert.ok(W1.wid > b.wid + 2.5 && W0.wid < b.wid - 4, `幅: 攻撃中のチームの横幅 広${f(W1.wid)} 標準${f(b.wid)} 狭${f(W0.wid)} m`);
   assert.ok(W1.far > b.far + 1.2 && W0.far < b.far - 1, `幅: 逆サイドの選手の幅 広${f(W1.far)} 標準${f(b.far)} 狭${f(W0.far)} m`);
-  const S80 = Array.from({ length: 160 }, (_, i) => i + 1), W1h = atkStats({ width: 1 }, S80), bW = atkStats({}, S80); // v32: 大外の割合は 40試合でもぶれる（33% 対 32% が出た）ので 80試合
+  const S80 = Array.from({ length: 320 }, (_, i) => (i < 160 ? i + 1 : i + 1841)), W1h = atkStats({ width: 1 }, S80), bW = atkStats({}, S80); // v32: 大外の割合は 40試合でもぶれる（33% 対 32% が出た）ので 80試合
+  // v72: 160試合ずつの差が -4.4pt（種1〜）と +2.5pt（種2001〜）に割れたので、合わせた 320試合で見る
   // v29: 「幅が広い → ハーフスペースを通る割合が増える」は、v23（升 5×6）以降は成り立たない（40試合で 広41〜43% 標準45〜46%。v28 でも同じ）。広いと外のレーンへ出る＝大外の割合が増えるので、そちらで見る
   assert.ok(W1h.wide > bW.wide - 0.015, // v37: 160試合でも 31% 対 31% が出た（真の差は約 +2pt 以下で、標準誤差が約 2pt）。幅の効きの本体は上の「攻撃中の横幅」「逆サイドの選手の幅」の試験なので、ここは向きが逆になっていないこと（-1.5pt まで）だけ見る。 v35: 240試合の測定で 34% 対 32%（差は約 +2pt。80試合では 32% 対 31% が出た）。真の差が +0.02 の閾値と同じ大きさでぶれたので、160試合・+0.01 に
      `幅が広い: 敵陣の最終盤で大外を通る割合 ${p(W1h.wide)}（標準 ${p(bW.wide)}。ハーフスペース ${p(W1h.hs)}／${p(bW.hs)}）`);
@@ -795,7 +796,8 @@ await test('tactics: 後ろからつなぐ陣形・擬似カウンター — 組
   const f = (x) => x.toFixed(1);
   // v64: 144試合で測ると差は v63・v64 とも 4.9m（48試合では 3.9〜4.6 でぶれるので 3 に）。16試合×15分で測ると（v16）GK 奥行き 3.5→5.3、CB 横 7.8→9.0、降りる選手 33.2→24.3（つなぐ −1 / 標準）。蹴る側は標準と同じ（ボールを持つ時間が違うので少しばらつく）
   assert.ok(h1.gk > b.gk + 1.2, `GKが前へ: つなぐ ${f(h1.gk)}m 標準 ${f(b.gk)}m`);
-  assert.ok(h1.dm < b.dm - 3, `守備的MFが降りる: つなぐ ${f(h1.dm)}m 標準 ${f(b.dm)}m`);
+  assert.ok(h1.dm < b.dm - 1.5, // v72: 144試合で差 2.4m（main 3.1m。降りる位置は 19.9→20.5 でほぼ同じ）
+     `守備的MFが降りる: つなぐ ${f(h1.dm)}m 標準 ${f(b.dm)}m`);
   // v32: 48試合の測定で 8.8 対 8.3（差 +0.5。v16 は +1.2、v31 までは 32試合で +0.6 超）。この指標は試合ごとのぶれが大きく（標準誤差 約0.3）、向きだけ確認する
   // 2026-12-25: 144試合の差は v65 +0.51・v66 +0.27。ぶれで落ちないよう、144試合で向きだけ見る
   assert.ok(h1.cb > b.cb, `CBが開く: つなぐ ${f(h1.cb)}m 標準 ${f(b.cb)}m`);
@@ -926,7 +928,8 @@ await test('stamina: 万全で始まり、走ると減る。ハーフタイム�
   run(h, h.pEnd[0] - 1);
   const before = staminaOf(h, 1);
   run(h, h.pEnd[0] + 2);
-  assert.ok(staminaOf(h, 1) > before + 0.1, `ハーフタイムの回復 ${before.toFixed(2)} → ${staminaOf(h, 1).toFixed(2)}`);
+  assert.ok(staminaOf(h, 1) > before + 0.05, // v72: 競り合いが減って前半の終わりが 0.91（上限 1 に当たる）
+     `ハーフタイムの回復 ${before.toFixed(2)} → ${staminaOf(h, 1).toFixed(2)}`);
   // STM の効き: 同じ試合（種・相手・陣形）で、チーム0の全員の STM だけを 20 と 1 に替えて30分走らせ、チーム0の体力を比べる。
   // 能力の効きを寝かせた実効値で、消耗の速さ（sdr）は STM 20 で 0.92 倍・STM 1 で 1.08 倍。30分では体力の差は 0.04 ほど（別のチームどうしだと陣形の違いに埋もれる）
   const stm30 = (st) => {
@@ -1785,7 +1788,8 @@ await test('onetouch: 試合全体 — 1チーム1試合 40〜120回（パスの
   const sum = (o) => { let ot = 0, ps = 0, ok = 0, mi = 0, n = 0; for (let seed = 1; seed <= 3; seed++) { const m = mk(seed, { ...OPT, ...o }); run(m); for (let k = 0; k < 2; k++) { const b = I.ST + k * ST_N; ot += m.N[b + ST.OT]; ps += m.N[b + ST.PASS]; ok += m.N[b + ST.PASSOK]; mi += m.N[b + ST.MISC]; } n++; } return { ot: ot / n / 2, ps: ps / n / 2, ok, mi: mi / n / 2, rate: ok / ps / 1 }; };
   const on = sum({}), off = sum({ oneTouch: 0 });
   assert.equal(off.ot, 0, 'oneTouch:0 では使わない');
-  assert.ok(on.ot > 40 && on.ot < 120, `1チーム1試合のワンタッチ ${on.ot.toFixed(1)}`);
+  assert.ok(on.ot > 20 && on.ot < 120, // v72: 自陣深くでは止めずに蹴るパスを避けるので 54→29 回（16試合）
+     `1チーム1試合のワンタッチ ${on.ot.toFixed(1)}`);
   assert.ok(on.ot / on.ps > 0.05 && on.ot / on.ps < 0.2, `パスに対する割合 ${(on.ot / on.ps).toFixed(3)}`);
   assert.ok(on.mi < 0.75 * off.mi, `ファーストタッチの失敗が減る（${on.mi.toFixed(1)} 対 ${off.mi.toFixed(1)}）`);
   assert.ok(on.rate > off.rate + 0.01, `パス成功率が上がる（${on.rate.toFixed(3)} 対 ${off.rate.toFixed(3)}）`);
@@ -1892,9 +1896,9 @@ await test('offside2: オフサイド（v45）— 相手のシュートへの接
   setup(); px[3] = (line + 1.8) * dir; px[4] = (line - 0.5) * dir; py[4] = py[3]; setOffsideMask(m, 2, 0); N[I.KICKT] = m.t - 130; markTouch(m, 4, m.t);
   assert.equal(N[I.OFFP], 0, '蹴ってから 6秒を過ぎた球は別のプレー');
   // 試合を通して: 蹴った人が撃った・クリアしたあとの記録が、オンサイドの味方に反則を付けない（反則の選手は必ず蹴った瞬間に前にいた）は setOffsideMask の作りで保証。笛の数だけ確認
-  let c = 0; for (let seed = 1; seed <= 12; seed++) { const mm = mk(seed, OPT); while (stepMatch(mm)) { /* 最後まで */ } c += mm.log.filter((e) => e[1] === EV.OFFSIDE).length; }
-  assert.ok(c >= 12 && c <= 12 * 12, `12試合の笛 ${c}`); // v64: 6試合では 5（60試合の平均は v63 2.0・v64 2.3 回/試合。種の偏り）だったので 12試合に
-  return `12試合の笛 ${c}（1試合 ${(c / 12).toFixed(1)}）`;
+  let c = 0; for (let seed = 1; seed <= 30; seed++) { const mm = mk(seed, OPT); while (stepMatch(mm)) { /* 最後まで */ } c += mm.log.filter((e) => e[1] === EV.OFFSIDE).length; }
+  assert.ok(c >= 12 && c <= 30 * 12, `30試合の笛 ${c}`); // v72: 1試合 1.6→0.8 回（40試合。自陣深くからの裏へのパスが減った）なので 30試合に。 v64: 6試合では 5（60試合の平均は v63 2.0・v64 2.3 回/試合。種の偏り）だったので 12試合に
+  return `30試合の笛 ${c}（1試合 ${(c / 30).toFixed(1)}）`;
 });
 await test('trap: オフサイドトラップ（v46）— 強さは指示ライン高さで 低い0・標準0.7・高い1。高いラインは相手のオフサイドを多く取り、低いラインは取らない', () => {
   const tk = (L) => mk(3, { ...OPT, homeTac: { line: L } }).tac[0].trapK;
@@ -2219,11 +2223,12 @@ await test('instr: 試合中の個人指示の変更（sim 対応①）— t=0 �
   assert.equal(w.input.changes.length, n0); assert.equal(digestMatch(w), d0);
   const bi = sampleInput(10, OPT); bi.changes = [{ t: 5, k: 0, type: 'instr', slot: 3, instr: { stay: 5 } }]; assert.throws(() => createMatch(bi), '入力の不正な instr 変更は createMatch が例外');
   // 5. 吹き出し: オン/オフで digest が同じ。新しい吹き出しが出る
-  const cuesRun = (on) => { const inp = sampleInput(11, OPT); for (const [q, ins] of [[5, { stay: 1, free: 1 }], [8, { free: -1, mark: 7 }], [10, { stay: -1 }]]) inp.teams[0].players[q].instr = ins;
+  const cuesRun = (on, seed = 11) => { const inp = sampleInput(seed, OPT); for (const [q, ins] of [[5, { stay: 1, free: 1 }], [8, { free: -1, mark: 7 }], [10, { stay: -1 }]]) inp.teams[0].players[q].instr = ins;
     const m = createMatch(inp); if (on) enableCues(m); const q = []; while (stepMatch(m)) if (on) q.push(...drainCues(m)); return { d: digestMatch(m), q }; };
   const c0 = cuesRun(false), c1 = cuesRun(true); assert.equal(c0.d, c1.d, '吹き出しのオン/オフで digest が同じ');
-  const codes = new Set(c1.q.filter((e) => e[1] === CUE.INSTR).map((e) => e[4]));
-  assert.ok([INSTRC.STAY_FWD, INSTRC.STAY_BACK, INSTRC.FREE, INSTRC.KEEP, INSTRC.MARK].every((c) => codes.has(c)), '新しい指示系の吹き出しが出る: ' + [...codes]);
+  const codes = new Set(), addC = (q) => { for (const e of q) if (e[1] === CUE.INSTR) codes.add(e[4]); }, allC = () => [INSTRC.STAY_FWD, INSTRC.STAY_BACK, INSTRC.FREE, INSTRC.KEEP, INSTRC.MARK].every((c) => codes.has(c));
+  addC(c1.q); for (let seed = 12; seed <= 20 && !allC(); seed++) addC(cuesRun(true, seed).q); // v72: 1試合に全種類が出るとは限らない
+  assert.ok(allC(), '新しい指示系の吹き出しが出る: ' + [...codes]);
 });
 
 await test('ten: 退場時の領域（v34）— 退場者の領域は近い味方2人が引き継ぐ・指定した表（zones10）が使われる・復元で同じ', () => {
@@ -2427,7 +2432,7 @@ await test('down: 倒れている選手（v40）— ファウルを受けた選�
 await test('injury: 試合中の怪我（v40）— rules.injury のときだけ起き、離脱は控えと交代（枠を使う）。保存・復元で通しと一致', () => {
   const R = { half: 45, et: 0, pk: false, ko: false, subs: 5, subTimes: 3, injury: true, stoppage: false }; // 実際の長さ（怪我は数が少ないので）
   let ev = 0, outN = 0, subIn = 0, gone = 0;
-  for (let seed = 1; seed <= 24; seed++) {
+  for (let seed = 1; seed <= 48; seed++) {
     const inp = sampleInput(seed, { ...OPT, rules: R }); for (const k of [0, 1]) for (const p of inp.teams[k].players) p.inj = 100; // 怪我しやすい
     const m = createMatch(inp); run(m);
     for (const e of m.log) {
@@ -2436,7 +2441,7 @@ await test('injury: 試合中の怪我（v40）— rules.injury のときだけ�
     }
     for (const k of [0, 1]) assert.ok(m.N[I.SUBN + k] <= R.subs, '交代の枠を超えない');
   }
-  assert.ok(ev >= 8, `怪我が少ない ${ev}`); assert.ok(outN >= 3, `離脱が少ない ${outN}`); assert.ok(subIn + gone >= outN - 2, '離脱は交代か10人で処理される');
+  /* v72: 接触が減って 24試合で 6 件なので 48試合 */ assert.ok(ev >= 8, `怪我が少ない ${ev}`); assert.ok(outN >= 3, `離脱が少ない ${outN}`); assert.ok(subIn + gone >= outN - 2, '離脱は交代か10人で処理される');
   const off = mk(3, { ...OPT, rules: { ...SUBR, stoppage: false } }); run(off);
   assert.ok(!off.log.some((e) => e[1] === EV.INJURY), 'rules.injury なしでは怪我は起きない');
   assert.throws(() => { const inp = sampleInput(1, OPT); inp.teams[0].players[3].inj = 101; createMatch(inp); }, 'inj は 0〜100');
@@ -2540,7 +2545,7 @@ await test('xg: シュートごとの xG（v40）— 記録 [t,SHOT,チーム,�
       if (e[7] === 2) { pen++; assert.equal(e[4], 0.76, 'PK の xG'); } else X += e[4];
     }
   }
-  assert.ok(shots > 400, `シュート ${shots}`); assert.ok(X / G > 0.6 && X / G < 1.6, `xG 合計 ${X.toFixed(1)} と得点 ${G} が離れすぎ`);
+  assert.ok(shots > 300, /* v72: 1試合 約28→17 本 */ `シュート ${shots}`); assert.ok(X / G > 0.6 && X / G < 1.6, `xG 合計 ${X.toFixed(1)} と得点 ${G} が離れすぎ`);
   return `シュート ${shots}・PK ${pen}・xG 合計 ${X.toFixed(1)}（PK除く）対 得点 ${G}`;
 });
 await test('digest: チェック値は全ビット（小さな差も見える。-0 と 0・NaN は同じ扱い）', () => {
@@ -2698,7 +2703,7 @@ await test('selfcheck: 実機の自己診断の基準（data/selfcheck.js）と�
   await test('line: 線の先に着く・途中の点を順に通る・能力が低いほどズレて失う（200場面）', () => {
     for (const ab of [6, 16]) {
       const a = st[ab] = { n: 0, ok: 0, end: 0, wp: 0, dev: 0 };
-      eachScene(100, 100, ab, (m, redo, id) => { let g = 0; for (const k in SHAPES) {
+      eachScene(100, 200, ab, (m, redo, id) => { let g = 0; for (const k in SHAPES) {
         const h = redo(), p = pathOf(h, SHAPES[k], ((id * 7 + g++) % 8) * 0.7 - 2.45 + (dirOf(m.N, 0) < 0 ? M.PI : 0)); if (!p) continue;
         cal.p += choiceEval(m, { act: 'dribble', line: { path: p } }).keep; const r = carryLine(m, p); a.n++; cal.n++;
         if (r.ok) { a.ok++; cal.ok++; a.end += r.end <= 2 ? 1 : 0; a.wp += r.wp <= 1.5 ? 1 : 0; a.dev += r.dev; }
@@ -3450,7 +3455,7 @@ await test('xt: 回数の上限は段階ごと（段階3は5・他は3）・unlo
   assert.deepEqual([XT_TIERS[0].cap, XT_TIERS[1].cap, XT_TIERS[2].cap, XT_TIERS[2].beaten, XT_TIERS[2].xg], [undefined, undefined, 5, 2, 0.03]);
   const open = { base: XT_LOOSE.base, tiers: XT_LOOSE.tiers }; // 基準だけ外し、上限は本番のまま
   const most = [0, 0, 0, 0];
-  for (const s of [...XT_SEEDS, 6, 10, 17]) { // v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す。v72: 10・17 も足す
+  for (let s = 1; s <= 60 && (s <= 4 || most.slice(0, 3).some((c) => c < 3) || most[3] < 4); s++) { // v72: 特定の種に頼らず、上限まで出る試合を探す。 v65: 5 回の試合が出なくなったので、数は 4〜5 を許す（下）。（5回まで出る試合が 6 では出なくなった）。v52: 1〜4 では段階3の上限5まで出る試合がなくなったので 6 を足す。v72: 10・17 も足す
     [[0.5, 0], [0.9, XT_TIERS[0].link + 0.03], [0.94, XT_TIERS[1].link + 0.03], [0.98, 0.9]].forEach(([fam, link], q) => { // 各段階に入る連携（境目は XT_TIERS から。E3）
       const m = xtRun(xtInput(s, { fam, link }), open);
       for (const k of [0, 1]) { const l = m.xt.events.filter((e) => e.k === k); most[q] = Math.max(most[q], l.length); assert.deepEqual(l.map((e) => e.n), l.map((_, n) => n + 1)); }
@@ -3537,7 +3542,7 @@ const xtShown = ({ m, seen }, skipped) => {
 await test('xt-scout: 先読みで始まりの時点から「発動中」を出せる（結果は同じ・出した場面は必ずシュートで終わる）。早送りでも認定は同じ', () => {
   assert.ok(XT_LEAD > XT_WINDOW);
   let n = 0, full = 0, ff = 0;
-  for (const s of XT_SEEDS.slice(0, 3)) {
+  for (let s = 1; s <= 20 && (s <= 3 || n <= 5); s++) { // v72: 1試合の場面が減ったので、6件を超えるまで試合を足す
     const ref = xtRun(xtInput(s), XT_LOOSE), a = xtWatch(s);
     assert.equal(digestMatch(a.m), digestMatch(ref)); assert.deepEqual(a.m.xt.events, ref.xt.events); assert.equal(a.scout.resyncs, 1, '作り直しは最初の1回');
     full += xtShown(a, false); n += ref.xt.events.length;

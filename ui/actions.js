@@ -60,7 +60,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
     <div class="screen-body action-panel"><${CampCallout} state=${state} busy=${busy} onChange=${onChange} onNotice=${setNotice}/><section class="scout-action"><h3><${LineIcon} name="target"/> 偵察</h3>
       ${fixture?html`<p>${shortDate(fixture.day)} · ${schoolDisplayName(state,opponentId(state,fixture))}</p>
         ${report?html`<details><summary>偵察結果を見る</summary><${OpponentInfo} state=${state} fixture=${fixture}/></details>`:html`<button aria-label=${freeOpponentScout(state)?'偵察する（行動は使わない）':'偵察する（行動を1回使う）'} disabled=${busy||used&&!freeOpponentScout(state)} onClick=${()=>onChange(s=>scoutOpponent(s,fixture.id))}>偵察する${freeOpponentScout(state)?'':' ●'}</button>
-        <p>注目選手の能力の目安が試合まで見られます。</p>`}`:html`<p>相手はまだ未定</p>`}
+        `}`:html`<p>相手はまだ未定</p>`}
     </section><section><h3>選手と話す</h3>
       <label>選手 <select value=${player?.id||''} onChange=${e=>{setSelected(e.currentTarget.value);setNotice('');}}>
         ${roster.map(p=>html`<option value=${p.id}>${playerLabelText(p, typeReference)} · ${p.grade}年 ${primaryPosition(p)} · ${starsLabel(ratings[p.id].stars)}${isBirthday(p,day)?' · 誕生日':concerns(p)?' · '+dissatisfactionLabel(concerns(p)):''}</option>`)}
@@ -72,9 +72,9 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       </div></div><${MoodReadout} player=${player} day=${day} boost=${teamMoodBoostOf(state)}/>`:null}
       ${player?html`<${PlayerActions} key=${player.id} player=${player} state=${state} busy=${busy} onChange=${onChange}/>`:null}
       ${player?html`<details><summary>やり取りの履歴</summary><${InteractionHistory} player=${player}/></details>`:null}
-    </section>${day<dayFromDate(2026,7,20)?null:html`<section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿'} <${ScreenHelp} topic="合宿" lines=${['3日間の集中練習。いつもより大きく伸び、全日参加した5〜6人には飛躍の機会があります。']}/></h3>
-      <p>開始日 ${campPeriods(day)} · 各季1回。試合のない3日間を選びます。</p>
-      <button disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める</button>
+    </section>${day<dayFromDate(2026,7,20)?null:html`<section><h3><${LineIcon} name="camp"/> ${campWindow(state.clock.day)?campName(state.clock.day):'合宿'} <${ScreenHelp} topic="合宿" lines=${['合宿は各季1回、試合のない3日間を選びます。','3日間の集中練習。いつもより大きく伸び、全日参加した5〜6人には飛躍の機会があります。']}/></h3>
+      <p>開始日 ${campPeriods(day)}</p>
+      <button aria-label=${`${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める（行動を1回使う）`} disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める ●</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:campWindow(day)?reason:null}</p>
     </section>`}${day<dayFromDate(2026,10,1)?null:html`<section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>

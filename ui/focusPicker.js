@@ -22,7 +22,7 @@ export function FocusPicker({player,busy,onChange}) {
   return html`<section class="individual-rest-settings"><label>個人の重点テーマ <select aria-label="個人の重点テーマ" value=${player.play.focus||''} disabled=${busy} onChange=${e=>{
     const value=e.currentTarget.value||null;
     onChange(s=>setPlayerFocus(s,player.id,value));
-  }}><${FocusOptions} player=${player}/></select></label><small>通常練習に参加すると、選んだ能力が伸びやすくなります。</small></section>`;
+  }}><${FocusOptions} player=${player}/></select></label></section>`;
 }
 export function TeamFocusPicker({busy,onChange}) {
   const [theme,setTheme]=useState(null);

@@ -16,9 +16,11 @@ function TraitOutlook({player}) {
   const rows=traitOutlook(player).slice(0,6);
   if(!rows.length)return null;
   const min=Math.floor((player.play.traitProgress?.matchTicks||0)/1200);
-  return html`<section class="trait-outlook"><h4>覚える候補</h4><p>練習の累計が多い候補ほど選ばれやすくなります。覚える回数は増えません。</p>
-    <ul>${rows.map(r=>html`<li key=${r.id} class=${r.ready?'ready':''}><b>${TRAITS.find(t=>t.id===r.id).name}</b><span>${r.menus.map(m=>MENUS[m]?.name??m).join('・')} ${r.count}コマ${r.ready?' · 抽選の対象':''}</span></li>`)}</ul>
-    <small>対象になる条件: 練習24コマと試合出場90分（今 ${min}分）、または練習80コマ（一部の特性は出場が必須）。抽選は月1回。</small></section>`;
+  return html`<section class="trait-outlook"><h4>覚える候補</h4>
+    <ul>${rows.map(r=>{
+      const minutes=r.id==='captain'?360:90,old=!isNewTrait(r.id);
+      return html`<li key=${r.id} class=${r.ready?'ready':''}><details><summary><b>${TRAITS.find(t=>t.id===r.id).name}</b><span>${Math.min(r.count,24)}/24コマ · ${Math.min(min,minutes)}/${minutes}分 ${r.ready?html`<span aria-label="抽選の対象">✓</span>`:null}</span><meter min=${0} max=${24} value=${Math.min(r.count,24)} aria-label=${`練習 ${r.count}/24コマ`}/><meter min=${0} max=${minutes} value=${Math.min(min,minutes)} aria-label=${`試合出場 ${min}/${minutes}分`}/></summary><small>対象練習: ${r.menus.map(m=>MENUS[m]?.name??m).join('・')}。累計 ${r.count}コマ、出場 ${min}分。${old?`出場が足りなくても練習80コマで対象になります（${r.count}/80）。`:''}</small></details></li>`;
+    })}</ul></section>`;
 }
 export function TraitDetails({player,state=null,source=true}) {
   const ids=player.play.traits||[],history=player.play.traitProgress?.history||[];

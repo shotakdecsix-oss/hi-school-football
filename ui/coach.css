@@ -1109,6 +1109,9 @@ button,select {font-size:var(--font-caption);}
 .goal-options .newteam-options button { width: auto; flex: 0 0 auto; }
 .trait-outlook ul {list-style:none;margin:0;padding:0;}
 .trait-outlook li {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--t7,#49615a);}
+.trait-outlook li>details {width:100%}
+.trait-outlook li summary {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;cursor:pointer}
+.trait-outlook li summary meter {width:48px}
 .trait-outlook li.ready b::before {content:'● ';color:#1d6b45;}
 .trait-outlook p,.trait-outlook small {font-size:var(--font-caption);}
 

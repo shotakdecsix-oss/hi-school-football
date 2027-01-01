@@ -1,12 +1,12 @@
 {
- "name": "line1c",
+ "name": "line1d",
  "runs": [
   {
    "id": "fid6-0",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    136000,
+    400,
+    206000,
     6
    ],
    "attemptMinutes": 60
@@ -15,8 +15,8 @@
    "id": "fid6-1",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    136400,
+    400,
+    206400,
     6
    ],
    "attemptMinutes": 60
@@ -25,8 +25,8 @@
    "id": "fid11-0",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    141000,
+    400,
+    211000,
     11
    ],
    "attemptMinutes": 60
@@ -35,8 +35,8 @@
    "id": "fid11-1",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    141400,
+    400,
+    211400,
     11
    ],
    "attemptMinutes": 60
@@ -45,8 +45,8 @@
    "id": "fid16-0",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    146000,
+    400,
+    216000,
     16
    ],
    "attemptMinutes": 60
@@ -55,227 +55,11 @@
    "id": "fid16-1",
    "tool": "tools/linefid.mjs",
    "args": [
-    300,
-    146400,
+    400,
+    216400,
     16
    ],
    "attemptMinutes": 60
-  },
-  {
-   "id": "g1-0",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150000,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-0",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150000,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-1",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150200,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-1",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150200,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-2",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150400,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-2",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150400,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-3",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150600,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-3",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150600,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-4",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150800,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-4",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    150800,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-5",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151000,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-5",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151000,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-6",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151200,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-6",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151200,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
-  },
-  {
-   "id": "g1-7",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151400,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90
-  },
-  {
-   "id": "g2-7",
-   "tool": "tools/linegoal.mjs",
-   "args": [
-    300,
-    151400,
-    2,
-    11,
-    30
-   ],
-   "attemptMinutes": 90,
-   "env": {
-    "CHAIN": "1"
-   }
   }
  ]
 }

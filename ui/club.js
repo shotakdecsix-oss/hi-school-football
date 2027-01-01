@@ -71,8 +71,8 @@ function StoryGoals({state}) {
         <${LineIcon} name=${STORY_ICON[x.kind]||'target'}/><span class="story-name">${storyShort(state,x)}</span><span class="story-tier" aria-hidden="true">${'★'.repeat(tier)}</span>
         <i class="story-gauge" aria-hidden="true"><b style=${{width:`${Math.round(storyRatio(x,r)*100)}%`}}></b></i><em class="story-mark" aria-hidden="true">${STORY_MARK[r.status]||'●'}</em></summary>
         <div class="story-detail"><header><b>${extraTitle(state,x)}</b><${StatusBadge} status=${r.status}/></header><p>${r.text}</p>
-          <small>対象期間: ${dateLabel(x.startDay)}〜${dateLabel(x.deadlineDay)} ／ 根拠: ${r.reason||'試合・練習の記録'} ／ 次に確認: ${NEXT_CHECK[x.kind]}</small>
-          ${r.status==='achieved'?html`<small>達成は確定です（年度末まで取り消されません）。</small>`:r.status==='onTrack'?html`<small>達成圏内です。確定ではありません。</small>`:null}</div></details></li>`;})}</ul></section>`;
+          <small>期限: 〜${dateLabel(x.deadlineDay)}</small>
+          </div></details></li>`;})}</ul></section>`;
 }
 function extraTitle(state,x) {
   if(x.kind==='seniors')return '3年生全員が公式戦に出る';
@@ -88,7 +88,7 @@ function ClubGoals({state,busy,onChange}) {
   const team=html`<${NewTeamGoal} state=${state} busy=${busy} onChange=${onChange}/>`;
   // 引退後は4月用の選択肢を出さない（敗退した大会が入るため）。選び直しのボタンも出さない
   if(hideMissed&&!club.length)return html`<div class="goal-options">${team}<${StoryGoals} state=${state}/></div>`;
-  if(!club.length||editing&&!hideMissed)return html`<div class="goal-options">${team}<h2><${LineIcon} name="target"/> 今季の部目標を選ぶ（結果の目標・学校）</h2><div>
+  if(!club.length||editing&&!hideMissed)return html`<div class="goal-options">${team}<h2><${LineIcon} name="target"/> 今季の目標を選ぶ</h2><div>
     ${[...goalOptions(state),...reachOptions(state)].map(o=>html`<article class="soft-card"><h3>${o.label}</h3>
       ${o.targets.map(t=>html`<p>${shortComp(state.comps[t.comp])} ${t.kind==='rank'?`${t.value}位以内`:t.kind==='reach'?`ベスト${t.value}`:`${t.value}勝`}</p>`)}
       <button disabled=${busy} onClick=${async()=>{if(await onChange(s=>chooseGoal(s,o.level)))setEditing(false);}}>この目標にする</button>
@@ -132,7 +132,7 @@ function KitSettings({state,busy,onChange}) {
   };
   const pv=matchKits([kit,{main:'#3b7bf0',alt:'#ffffff'}],0)[0],pa=matchKits([{main:kit.alt,alt:kit.main,mainShorts:kit.altShorts,mainSocks:kit.altSocks,mainPat:kit.altPat,mainSub:kit.altSub},{main:'#3b7bf0',alt:'#ffffff'}],0)[0];
   const chip=(k,t)=>html`<span class="kit-chip"><span class="kit-shirt" style=${`background:${k.pat?(k.pat==='h'?`repeating-linear-gradient(180deg,${k.shirt} 0 .25rem,${k.sub} .25rem .5rem)`:k.pat==='v'?`repeating-linear-gradient(90deg,${k.shirt} 0 .3rem,${k.sub} .3rem .6rem)`:`linear-gradient(90deg,${k.shirt} 50%,${k.sub} 50%)`):k.shirt}`}></span><span class="kit-shorts" style=${`background:${k.shorts}`}></span><span class="kit-socks"><i style=${`background:${k.socks}`}></i><i style=${`background:${k.socks}`}></i></span><small>${t}</small></span>`;
-  return html`<div class="kit-settings"><p class="muted">両校のシャツの色が近いときは、アウェー側が着替えます。</p>
+  return html`<div class="kit-settings">
     <details><summary>定番の配色</summary><div class="kit-presets">
       ${KIT_PRESETS.map(p=>html`<button type="button" class=${pend===p.name?'kit-confirm':''} disabled=${busy} onClick=${()=>{if(pend===p.name){setPend(null);preset(p.kit);}else setPend(p.name);}}>${pend===p.name?'もう一度押すと置き換え':p.name}</button>`)}</div></details>
     <div class="kit-editor">
@@ -181,5 +181,5 @@ ${tab==='実績'?html`<${HonorsTab} state=${state}/>`:null}
 ${tab==='卒業生'?html`<${LabelHelpLink}/><div class="match-tabs" aria-label="卒業生の絞り込み">${[[false,'全員'],[true,'プロ入り']].map(([v,t])=>html`<button key=${t} aria-pressed=${proOnly===v} onClick=${()=>setProOnly(v)}>${t}</button>`)}</div><${GraduateCards} state=${state} players=${items} onSelect=${setGraduate}/>${!items.length?html`<p class="empty-state">${proOnly?'プロ入りした卒業生はまだいません。':'卒業生はまだいません。'}</p>`:null}`:null}
 ${tab==='勧誘結果'?html`<div class="fixture-pages">${items.map(r=>html`<${RecruitResult} key=${r.year} state=${state} r=${r}/>` )}</div>`:null}
 ${tab==='年度'?html`<div class="fixture-pages">${items.map(r=>html`<article class="compact-fixture soft-card"><b>${r.year}年度</b><span>当時の部員 ${r.squad.length}人${r.captain&&state.persons[r.captain]?` · 主将 ${state.persons[r.captain].name.join(' ')}`:''}</span><button onClick=${()=>setSelected(r.year)}>振り返り</button>${r.squad.length?html`<details class="season-numbers"><summary>背番号</summary><small>${r.squad.slice().sort((a,b)=>a[1]-b[1]).map(([id,no])=>`${no} ${state.persons[id]?.name.join(' ')??''}`).join(' ／ ')}</small></details>`:null}</article>`)}</div>`:null}
-${['年度','勧誘結果'].includes(tab)&&!items.length?html`<p class="empty-state"><${LineIcon} name=${CLUB_ICONS[tab]}/> 年度を終えると、ここに記録が残ります。</p>`:null}</div></section>`;
+${['年度','勧誘結果'].includes(tab)&&!items.length?html`<p class="empty-state"><${LineIcon} name=${CLUB_ICONS[tab]}/> まだなし</p>`:null}</div></section>`;
 }

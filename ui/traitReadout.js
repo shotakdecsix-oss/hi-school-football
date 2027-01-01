@@ -24,7 +24,7 @@ export function TraitDetails({player,state=null,source=true}) {
   const ids=player.play.traits||[],history=player.play.traitProgress?.history||[];
   const future=isActivePlayer(player)?futureWeaponTraits(player):[];
   return html`<section class="trait-details">${source?html`<h3>プレースキル ${ids.length}/4</h3>`:null}
-    ${ids.length?ids.map(id=>{const t=TRAITS.find(t=>t.id===id),entry=history.find(e=>e.trait===id);if(!t)return null;return html`<article class=${NEGATIVE_TRAITS.includes(id)?'trait-negative':''}><h4>${NEGATIVE_TRAITS.includes(id)?'短所 · ':''}${t.name}</h4><p title=${source?null:traitDescription(t)}>${source?traitDescription(t):traitDescription(t).replace(/（[^）]*）/g,'')}</p>${source?html`<small>${entry?`${dateLabel(entry.day)} · ${gainReason(entry,state,player.id)}`:'もともとの持ち味'}</small>`:null}</article>`;}):html`<p>現在、スキルはありません。関連する練習や出場の経験から表れることがあります。</p>`}
+    ${ids.length?ids.map(id=>{const t=TRAITS.find(t=>t.id===id),entry=history.find(e=>e.trait===id);if(!t)return null;return html`<article class=${NEGATIVE_TRAITS.includes(id)?'trait-negative':''}><h4>${NEGATIVE_TRAITS.includes(id)?'短所 · ':''}${t.name}</h4><p title=${source?null:traitDescription(t)}>${source?traitDescription(t):traitDescription(t).replace(/（[^）]*）/g,'')}</p>${source?html`<small>${entry?`${dateLabel(entry.day)} · ${gainReason(entry,state,player.id)}`:'もともとの持ち味'}</small>`:null}</article>`;}):html`<p>まだなし</p>`}
     ${source&&isActivePlayer(player)?html`<${TraitOutlook} player=${player}/>`:null}
     ${future.length?html`<p class="future-weapon"><b>${future.map(id=>`未来の${TRAITS.find(t=>t.id===id).name}`).join(' ／ ')}</b><br/><small>発現に必要な能力に近づいています。</small></p>`:null}
   </section>`;

@@ -29,5 +29,5 @@ export function TeamFocusPicker({busy,onChange}) {
   const [confirmed,setConfirmed]=useState(false);
   return html`<section class="individual-rest-settings"><label>全選手の重点テーマ <select value=${theme??'?'} disabled=${busy} onChange=${e=>{setTheme(e.currentTarget.value);setConfirmed(false);}}>
     <option value="?" disabled>テーマを選択</option><${FocusOptions}/>
-  </select></label><button disabled=${busy||theme===null} onClick=${async()=>{if(await onChange(s=>setTeamFocus(s,theme||null)))setConfirmed(true);}}>全員に適用</button><small>${confirmed?'現役選手全員に適用しました。':'現役選手全員の個別設定を更新します。'}</small></section>`;
+  </select></label><button disabled=${busy||theme===null} onClick=${async()=>{if(await onChange(s=>setTeamFocus(s,theme||null)))setConfirmed(true);}}>全員に適用</button><small>${confirmed?'現役選手全員に適用しました。':'⚠ 全員の個別設定を上書き'}</small></section>`;
 }

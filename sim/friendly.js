@@ -1,4 +1,5 @@
 import { orderCheck } from '../engine/order.js';
+import { lineBad } from '../engine/line.js';
 import {INVITATION_GROUP_RULES,INVITATION_RANK_RULES} from './invitationCup.js';
 import {copyState} from './cold.js';
 import { prefCode } from './prefs.js';
@@ -507,6 +508,7 @@ const SHOT_KIND = ['normal', 'power', 'place'], PASS_KIND = ['foot', 'space', 'l
 function validChoiceChange(c) {
   if (!(Number.isInteger(c.slot) && c.slot >= 1 && c.slot <= 10 && ['shot', 'pass', 'dribble', 'auto'].includes(c.choice))) return false;
   if (c.push !== undefined && c.push !== 1) return false;
+  if (c.line !== undefined) return c.aim === undefined && c.kind === undefined && lineBad(c.choice, c.line) === null; // 引いた線（検査はエンジンと同じ関数）
   if (c.aim === undefined && c.kind === undefined) return true;
   if (c.choice === 'auto') return false;
   if (c.aim !== undefined && !Number.isInteger(c.aim)) return false;

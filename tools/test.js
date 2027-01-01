@@ -1784,15 +1784,16 @@ await test('onetouch: 圧力の強い受け手・空中のボール・ゴール�
   assert.ok(air.ot > 0, `空中のボールは、止めずに蹴る（ヘディング・ボレー）ことがある（${air.ot}）`);
   return `圧力あり ${press.ot.toFixed(2)}（シュート ${press.shot.toFixed(2)}）・圧力なし ${free.ot.toFixed(2)}・ゴール近く ${goal.ot.toFixed(2)}（シュート ${goal.shot.toFixed(2)}）・空中 ${air.ot.toFixed(2)}（シュート ${air.shot.toFixed(2)}）`;
 });
-await test('onetouch: 試合全体 — 1チーム1試合 40〜120回（パスの 5〜20%）で、ファーストタッチの失敗が減り、パスの成功率が上がる。oneTouch:0 は ST.OT が 0', () => {
-  const sum = (o) => { let ot = 0, ps = 0, ok = 0, mi = 0, n = 0; for (let seed = 1; seed <= 3; seed++) { const m = mk(seed, { ...OPT, ...o }); run(m); for (let k = 0; k < 2; k++) { const b = I.ST + k * ST_N; ot += m.N[b + ST.OT]; ps += m.N[b + ST.PASS]; ok += m.N[b + ST.PASSOK]; mi += m.N[b + ST.MISC]; } n++; } return { ot: ot / n / 2, ps: ps / n / 2, ok, mi: mi / n / 2, rate: ok / ps / 1 }; };
+await test('onetouch: 試合全体 — 1チーム1試合 20〜120回（パスの 5〜20%）で、ファーストタッチの失敗が減り、パスの成功率が上がる。oneTouch:0 は ST.OT が 0', () => {
+  const sum = (o) => { let ot = 0, ps = 0, ok = 0, mi = 0, n = 0; for (let seed = 1; seed <= 12; seed++) { const m = mk(seed, { ...OPT, ...o }); run(m); for (let k = 0; k < 2; k++) { const b = I.ST + k * ST_N; ot += m.N[b + ST.OT]; ps += m.N[b + ST.PASS]; ok += m.N[b + ST.PASSOK]; mi += m.N[b + ST.MISC]; } n++; } return { ot: ot / n / 2, ps: ps / n / 2, ok, mi: mi / n / 2, rate: ok / ps / 1 }; };
   const on = sum({}), off = sum({ oneTouch: 0 });
   assert.equal(off.ot, 0, 'oneTouch:0 では使わない');
   assert.ok(on.ot > 20 && on.ot < 120, // v72: 自陣深くでは止めずに蹴るパスを避けるので 54→29 回（16試合）
      `1チーム1試合のワンタッチ ${on.ot.toFixed(1)}`);
   assert.ok(on.ot / on.ps > 0.05 && on.ot / on.ps < 0.2, `パスに対する割合 ${(on.ot / on.ps).toFixed(3)}`);
   assert.ok(on.mi < 0.75 * off.mi, `ファーストタッチの失敗が減る（${on.mi.toFixed(1)} 対 ${off.mi.toFixed(1)}）`);
-  assert.ok(on.rate > off.rate + 0.01, `パス成功率が上がる（${on.rate.toFixed(3)} 対 ${off.rate.toFixed(3)}）`);
+  assert.ok(on.rate > off.rate + 0.002, // v72: 止めて出すパスが確実になり、差は約 +1.0pt（24試合）に縮んだので向きを見る
+     `パス成功率が上がる（${on.rate.toFixed(3)} 対 ${off.rate.toFixed(3)}）`);
   return `1チーム1試合: ワンタッチ ${on.ot.toFixed(1)}（パスの ${(100 * on.ot / on.ps).toFixed(0)}%）・タッチ失敗 ${on.mi.toFixed(1)}（なし ${off.mi.toFixed(1)}）・パス成功率 ${(100 * on.rate).toFixed(1)}%（なし ${(100 * off.rate).toFixed(1)}%）`;
 });
 await test('cross: サイドの深い位置からゴール前の味方へ、浮き球のクロスを上げる。中央・ゴールから遠いときは上げない', () => {

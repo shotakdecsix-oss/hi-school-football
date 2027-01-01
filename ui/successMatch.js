@@ -127,7 +127,12 @@ const SPEEDS = [1, 2, 5, 10, 30, 60];
 // 観戦（live）の間は結果が無いので、主人公の吹き出しは届いた吹き出し（エンジンの [t, 種類, チーム, 持ち場, コード, 補助]）から作る
 const liveCues = (v, t) => { const slot = heroState(v.input, v.events, t).slot; return { hero: { cues: v.cues.filter((c) => c[2] === 0 && c[3] === slot).map((c) => [c[0], c[1], c[4], c[5]]) } }; };
 const HERO_LABEL = { on: '★ 出場中', bench: '★ ベンチ', off: '★ 出場終了' };
-export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crowd }) {
+// 「もう一度」は key を変えて画面ごと作り直す（proMatch.js と同じ）
+export function MatchView(props) {
+  const [attempt, setAttempt] = useState(0);
+  return html`<${Match} key=${attempt} ...${props} intro=${attempt ? null : props.intro} onRetry=${() => setAttempt((n) => n + 1)}/>`;
+}
+function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd }) {
   const [vs, setVs] = useState(() => intro ?? null); // 試合前のVS紹介（出るのは開いたときの1回。出ている間は試合を進めない）
   const vsView = vs ? html`<${VsIntro} info=${vs} onDone=${() => setVs(null)}/>` : null;
   const [choiceOn, setChoiceSetting] = useChoiceSetting(), [play, setPlay] = useState(choiceOn), useLive = first !== 'skip', start = first;
@@ -143,7 +148,6 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   const [atk, setAtk] = usePreference('match.attack', 'on', { valid: (v) => v === 'on' || v === 'off' }), atkArrow = useRef(null);
   const client = useRef(null), previewClient = useRef(null), previewSeq = useRef(0), chosenPending = useRef(null), choicePause = useRef(false), choicePauseTimer = useRef(null), alive = useRef(true), scenes = useRef([]), scene = useRef(0), sent = useRef(false), retry = useRef(0);
   const [segmentRevision, refreshSegment] = useState(0);
-  const [attempt, setAttempt] = useState(0);
   const [panel, setPanel] = useState('実況'), [statsOpen, setStatsOpen] = useState(false);
   const [liveInstr, setLiveInstr] = useState(prepared.instr ?? null);
   // 観戦・ハイライトの試合は、決定的場面で止めて選ばせる（B29）。live の間は結果が無く、試合の終わりに確定する。スキップすると、以後はおまかせ
@@ -155,7 +159,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   }});
   const finish = (r) => { if (!sent.current) { sent.current = true; onFinish(r); } };
   useEffect(() => {
-    alive.current = true; client.current = new Client(); previewClient.current = new Client(); setError('');
+    alive.current = true; client.current = new Client(); previewClient.current = new Client();
     (async () => {
       try {
         setHold(null); setResult(null); setLive(useLive); setMode(start); segFruits.current = []; plan.current = null; rp.current = { idx: 0, state: 'enter', e: 0, last: 0 };
@@ -176,7 +180,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       } catch (e) { if (alive.current) setError(e.message); }
     })();
     return () => { alive.current = false; client.current.close(); previewClient.current.close(); clearTimeout(choicePauseTimer.current); };
-  }, [attempt]);
+  }, []);
   // ハイライト: いま（from）から次の決定的場面（無ければ試合終了）までの見せ場を先読みする。chosen: from で選んだ場面の時刻
   async function loadSegment(from, chosen) {
     previewSeq.current++; chosenPending.current = null;
@@ -200,6 +204,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   const runningRef = useRef(running), replayWas = useRef(false); runningRef.current = running;
   const onReplay = (on) => { if (on) { replayWas.current = runningRef.current; setRunning(false); } else if (replayWas.current) { replayWas.current = false; setRunning(true); } };
   // 他のアプリへ移っている間は止める
+  useEffect(() => { if (error) setRunning(false); }, [error]); // エラー画面の裏で進行を繰り返さない
   useEffect(() => { const pause = () => { if (document.hidden) setRunning(false); }; document.addEventListener('visibilitychange', pause); return () => document.removeEventListener('visibilitychange', pause); }, []);
   useEffect(() => {
     if (!running || vs || !view || view.finished || hold || segBusy || !result && !live) return;
@@ -345,7 +350,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   }, [entered]);
   // 得点の全画面表示と重なる間は待ってから出す
   useEffect(() => { if (!entry || goals.length) return; const t = setTimeout(() => setEntry(''), 3500); return () => clearTimeout(t); }, [entry, goals.length]);
-  if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${() => setAttempt((n) => n + 1)}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
+  if (error) return html`<div class="sx-body"><p class="sx-error" role="alert">${error}</p><button onClick=${onRetry}>もう一度</button><button onClick=${onBack}>試合前に戻る</button></div>`;
   useKickoffFx(effects, { running, view, names: fxCtx.current?.names, off: !fxCtx.current || mode === 'replay' });
   if (!view || !result && !live) return html`${vsView}<div class="sx-body sx-wait"><p role="status">試合を計算しています…</p><button onClick=${onBack}>試合前に戻る</button></div>`;
   const kits = matchKits(prepared.kits ?? [schoolKit(null, 'success-own'), schoolKit(null, prepared.opponent)], prepared.fixture.isHome ? 0 : 1);

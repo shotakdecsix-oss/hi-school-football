@@ -638,7 +638,7 @@ dialog .coach-help-body {color:var(--game-ink)}
 /* 明るいテーマで、暗い地の上に濃い文字が乗る所（試合画面の上の得点・時計、試合後データ）。向きは問わない */
 .match-screen .match-score {color:#f6f1e3}
 .stats-dialog:not(.national-stats-dialog) .stats-body {color:#fff}
-.stats-dialog:not(.national-stats-dialog) .stats-body :is(.stats-team tbody th,.stats-pos,.muted) {color:#bdcdc3}
+.stats-dialog:not(.national-stats-dialog) .stats-body :is(.stats-team tbody th,.muted) {color:#bdcdc3}
 
 /* 縦向きの個別画面（SHO 2026-12-31）。横向きは変えない */
 @media (orientation:portrait) {

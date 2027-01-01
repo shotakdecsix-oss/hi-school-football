@@ -27,7 +27,6 @@ export function DepthScreen({state}) {
   const d=depth[pos];
   const best=Math.max(0,...[...d.fit,...d.candidates].map(r=>r.eff??r.ability*(.8+r.apt/100)));
   return html`<section class="depth-screen">
-    <p class="depth-lead">各ポジションの選手層（適性${DEPTH.APT_OK}以上の選手の能力と人数から算出）。タップで選手一覧。</p>
     <div class="depth-pitch" role="group" aria-label="ポジション別の選手層">
       <div class="pitch-markings"></div><span class="attack-direction">攻める向き →</span>
       ${Object.values(depth).map(x=>html`<${Spot} key=${x.pos} d=${x} selected=${x.pos===pos} onClick=${()=>{setPos(x.pos);setWing(false);}}/>`)}
@@ -36,7 +35,7 @@ export function DepthScreen({state}) {
     <div class="depth-detail">
       <h3>${wing?(pos==='LB'?'左WB（LB基準）':'右WB（RB基準）'):NAMES[pos]} <small>${d.stage} · 厚さ ${d.score.toFixed(1)} · 適任 ${d.count}人（先発${d.need}＋控え${DEPTH.BACKUP}）</small></h3>
       ${d.fit.length?html`<ol>${d.fit.map((r,i)=>html`<${Row} key=${r.id} r=${r} best=${best} note=${r.out?'':i<d.need?'先発候補':i<d.need+DEPTH.BACKUP?'控え':''}/>`)}</ol>`:html`<p class="depth-empty">適任の選手がいません。</p>`}
-      <h4>コンバート候補 <small>適性は${DEPTH.APT_OK}未満だが能力が高い</small></h4>
+      <h4>コンバート候補</h4>
       ${d.candidates.length?html`<ol>${d.candidates.map(r=>html`<${Row} key=${r.id} r=${r} best=${best}/>`)}</ol>`:html`<p class="depth-empty">候補はいません。</p>`}
     </div>
   </section>`;

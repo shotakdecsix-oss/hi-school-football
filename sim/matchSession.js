@@ -206,7 +206,7 @@ export class MatchSession {
     let until=t+(slow?Math.min(speed,chanceSpeed):step);
     if(!slow && this.chance!==null && this.chance-lead>t)until=Math.min(until,this.chance-lead);
     const v=advance(Math.min(until,target>t?target:Infinity),stops,trail);
-    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed,...this.coming(slow?this.preview.log:null,v.frame.t)};
+    return {...v,chance:slow,watchSpeed:slow?Math.min(speed,chanceSpeed):speed,...this.coming(slow?this.preview?.log:null,v.frame.t)};
   }
   // 画面の演出用: 3秒以内に打たれる決定機を知らせる { coming: [tick, チーム, 選手] }。表示だけで、events には混ぜない
   coming(log, t) {

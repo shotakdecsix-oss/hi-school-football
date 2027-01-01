@@ -5,16 +5,17 @@
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { HL, HW, GOAL_HW, GOAL_H, PA_D, PA_HW, GA_D, GA_HW } from '../engine/consts.js';
 import { attackSign } from '../render/attackdir.js';
-import { DrawLayer, orbitCam, aimOfLine, passFromLine, dribbleFromLine } from './drawShot.js';
+import { DrawLayer, orbitCam, fitPassCam, aimOfLine, passFromLine, dribbleFromLine } from './drawShot.js';
 
 const KIND = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', other: 'クリアなど' };
 const pct = (p) => `${Math.round(p * 100)}%`;
 const goalDist = (x, y, gx) => Math.round(Math.sqrt((gx - x) * (gx - x) + y * y));
 export const SHOT_KINDS = [['normal', 'ふつう'], ['power', '強く'], ['place', '丁寧に']];
 export const PASS_KIND_NAME = { foot: '足元', space: 'スペースへ', lob: '浮き球' };
-export const DRIBBLE_DIRS = ['前', '前左', '前右', '左', '右', '後左', '後右'];
-// ゴールの6分割（撃つ側から見る。aim = 行×3+列。行 0=下・1=上、列 0=左・1=中・2=右）。表示は上段（3〜5）が先
-export const SHOT_CELLS = [[3, '左上'], [4, '中上'], [5, '右上'], [0, '左下'], [1, '中下'], [2, '右下']];
+// 名前は画面で見た左右（撃つ側から見て y×攻める向き が正の側が右）
+export const DRIBBLE_DIRS = ['前', '前右', '前左', '右', '左', '後右', '後左'];
+// ゴールの6分割（撃つ側から見る。aim = 行×3+列。行 0=下・1=上、列 0=右・1=中・2=左）。表示は上段（3〜5）が先
+export const SHOT_CELLS = [[3, '右上'], [4, '中上'], [5, '左上'], [0, '右下'], [1, '中下'], [2, '左下']];
 // 升の角をピッチ座標で返す。aimOfLine と同じ左右・2D の上下判定を使う。
 export function shotCellPoints(aim, gs, is3d) {
   const gx = gs * HL, third = 2 * GOAL_HW / 3, c = aim % 3, r = aim >= 3 ? 1 : 0;
@@ -24,6 +25,15 @@ export function shotCellPoints(aim, gs, is3d) {
   return [[a, y(u), 0], [a, y(u + third), 0], [b, y(u + third), 0], [b, y(u), 0]];
 }
 
+
+// 選んだあとに出す結果の言葉。採点（r.out）は変えず、記録から分かる事実があればそれを書く
+export function choiceResultText(r) {
+  const f = r.fact ?? {};
+  if (f.goals > 0) return 'ゴール！';
+  if (f.ast > 0) return 'アシスト！';
+  if (f.sot > 0) return f.saved ? '枠内！ GKが止めた' : '枠内！';
+  return r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし';
+}
 
 // 画面に出す1段目の候補の一覧（DOM に触らない。試験からも使う）。half: いまの区間（攻める向き）。players: 自チームの持ち場ごとの選手（名前）
 export function choiceOptions(hold, half, players = []) {
@@ -90,7 +100,7 @@ const NAME = { shot: 'シュート', pass: 'パス', dribble: 'ドリブル', pr
 const MOVE_DUR = 160; // 守備の指示が効く長さ（tick。約8秒）
 const nearest = (list, s, end) => list.map((o) => { const p = s.screen(o.x, o.y, 1); return p ? { o, d: Math.sqrt((p[0] - end.x) ** 2 + (p[1] - end.y) ** 2) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d)[0];
 
-export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPick }) {
+export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPick, is3d = true }) {
   const gs = attackSign(half) || 1, hero = { x: hold.x, y: hold.y }, gx = gs * HL, defense = !!hold.defense;
   const [step, setStep] = useState(null);
   // 視点: 主人公の後ろ、攻めるゴールの方向から始める。指で回転・拡大
@@ -99,12 +109,20 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const at = (i) => ({ i, x: frame.xy[2 * i], y: frame.xy[2 * i + 1] });
   const targets = defense ? [] : passTargets(hold).map((t) => ({ ...t, ...at(t.to) })), dirs = defense ? [] : dribbleDirs(hold);
   const ball = { x: frame.ball[0], y: frame.ball[1] };
+  // パス: 候補の味方が2人以上画面の外なら、入るように視点を引く。選び直すと元の視点に戻す
+  const back = useRef(null);
+  const choose = (a) => {
+    const r = a === 'pass' && is3d ? document.querySelector('.match-pitch .pitch3d canvas')?.getBoundingClientRect() : null;
+    if (r?.height) { const next = fitPassCam(hero, cam, targets, r.width / r.height); if (next !== cam) { back.current = cam; setCam(next); } }
+    setStep(a);
+  };
+  const reselect = () => { if (back.current) { setCam(back.current); back.current = null; } setStep(null); };
   const foes = defense ? Array.from({ length: 10 }, (_, k) => k + 12).filter((i) => i !== frame.own).map(at) : [];
   const bestKind = (t, want) => (t.kinds.some((k) => k.kind === want) ? want : t.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind);
   // 線の終点 → プレー。決められなければ false（引き直し）
   const onLine = (end, speed, s, preview = false) => {
     if (busy) return false;
-    const done = (c) => { if (preview) return c; const detail = c.act === 'shot' ? SHOT_CELLS.find(([i]) => i === c.aim)?.[1] : c.act === 'pass' ? (players[c.aim]?.name ?? '') : c.act === 'dribble' ? DRIBBLE_DIRS[c.aim] : ''; onPick(c, `${NAME[step]}${detail ? '：' + detail : ''}`); return true; };
+    const done = (c) => { if (preview) return c; const detail = c.act === 'shot' ? SHOT_CELLS.find(([i]) => i === c.aim)?.[1] : c.act === 'pass' ? (players[c.aim]?.name ?? '') : c.act === 'dribble' ? DRIBBLE_DIRS[c.aim] : ''; onPick(c, `${NAME[step]}${detail ? '：' + detail : ''}`, orbitCam(hero, cam)); return true; };
     if (step === 'shot') {
       const g = s.goal ? s.goal(end.x, end.y, gx) : null, p = g ? null : s.ground(end.x, end.y);
       const y = g ? g.y : p?.y, h = g ? g.h : p && Math.abs(p.x - gx) <= 6 ? ((p.x - gx) * gs > 1 ? GOAL_H * 0.75 : GOAL_H * 0.25) : -9;
@@ -115,7 +133,8 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
     if (step === 'pass') {
       const near = nearest(targets, s, end);
       if (near && near.d <= 45) return done({ act: 'pass', aim: near.o.to, kind: bestKind(near.o, speed === 'fast' ? 'lob' : 'foot') });
-      const pick = passFromLine({ x: p.x * gs, y: -p.y * gs }, targets.map((t) => ({ ...t, ...miniPoint(gs, t.x, t.y) })), speed === 'fast');
+      // 画面の外の味方は、芝へ引いただけでは選ばない
+      const pick = passFromLine({ x: p.x * gs, y: -p.y * gs }, targets.filter((t) => s.inView(t.x, t.y)).map((t) => ({ ...t, ...miniPoint(gs, t.x, t.y) })), speed === 'fast');
       return pick ? done({ act: 'pass', ...pick }) : false;
     }
     if (step === 'dribble') {
@@ -142,7 +161,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   const title = defense ? '守備の場面' : hold.push ? '指示' : `決定的場面 ${hold.n}/${hold.max}`;
   return html`${layer}<div class="sx-choice sx-choice2" role="dialog" aria-label=${title} style=${DRAW_PANEL}>
     ${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}
-    ${step ? html`<p class="sx-who"><b>${NAME[step]}</b>：${HINT[step]}</p><div class="sx-aim-actions"><button disabled=${busy} onClick=${() => setStep(null)}>選び直す</button></div>` :
-      html`<p class="sx-who"><b>${title}</b><br/><small>指で視点を動かせます${defense ? '・守備は成否のみ（選択の採点は攻撃のみ）' : '・選択の採点あり'}</small></p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${acts.map((a) => html`<button class="primary" disabled=${busy} onClick=${() => setStep(a)}>${NAME[a]}</button>`)}<button disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div>`}</div>`;
+    ${step ? html`<p class="sx-who"><b>${NAME[step]}</b>：${HINT[step]}</p><div class="sx-aim-actions"><button disabled=${busy} onClick=${reselect}>選び直す</button></div>` :
+      html`<p class="sx-who"><b>${title}</b><br/><small>${is3d ? '指で視点を動かせます・' : ''}${defense ? '守備は成否のみ（選択の採点は攻撃のみ）' : '選択の採点あり'}</small></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${acts.map((a) => html`<button class="primary" disabled=${busy} onClick=${() => choose(a)}>${NAME[a]}</button>`)}<button disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div>`}</div>`;
 }

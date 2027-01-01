@@ -21,17 +21,17 @@ export function PlayerActions({player,state,busy,onChange,onConversion}) {
   }
   return html`<div class="player-actions">
     <div class="mood-actions">
-      ${[['meeting','意欲と調子を上げる'],['listen','一番大きな不満を和らげる'],['challenge','7日間の練習効果。不満がある選手は意欲が一気に高まることも']].map(([kind,help])=>{
+      ${[['meeting','意欲↑ 調子↑'],['listen','不満↓'],['challenge',onConversion?'練習↑（7日）':'7日間の練習効果。不満がある選手は意欲が一気に高まることも']].map(([kind,help])=>{
         const why=moodActionReason(player,kind,day);
-        return html`<div><button disabled=${busy||used||!!why} onClick=${()=>act(kind)}>${ACTIONS[kind]}</button><small>${why||help}</small></div>`;
+        return html`<div><button aria-label=${`${ACTIONS[kind]}（行動を1回使う）`} disabled=${busy||used||!!why} onClick=${()=>act(kind)}>${ACTIONS[kind]} ●</button><small>${why||help}</small></div>`;
       })}
     </div>
-    ${isBirthday(player,day)?html`<button disabled=${busy||used} onClick=${()=>act('birthday')}>誕生日を祝う</button>`:null}
+    ${isBirthday(player,day)?html`<button aria-label="誕生日を祝う（行動を1回使う）" disabled=${busy||used} onClick=${()=>act('birthday')}>誕生日を祝う ●</button>`:null}
     <div class="instruction-actions"><label>指導する能力 <select value=${ability} onChange=${e=>setChosen(+e.currentTarget.value)}>
       ${abilities.map(key=>html`<option value=${AB[key]}>${ABILITY_LABELS[key]} · ${(player.play.ab[AB[key]]/10).toFixed(1)}</option>`)}
-    </select></label><button disabled=${busy||used||!!instruction||injured(player,day)} onClick=${()=>act('instruction')}>個別指導</button></div>
-    <small>${instruction||'指導した能力は、7日間の練習で伸びやすくなります。'}</small>
-    ${onConversion&&primaryPosition(player)!=='GK'?html`<div class="instruction-actions"><button onClick=${onConversion}>コンバート指導を開く</button></div>`:null}
+    </select></label><button aria-label="個別指導（行動を1回使う）" disabled=${busy||used||!!instruction||injured(player,day)} onClick=${()=>act('instruction')}>個別指導 ●</button></div>
+    <small>${instruction||'伸び↑（7日）'}</small>
+    ${onConversion&&primaryPosition(player)!=='GK'?html`<div class="instruction-actions"><button onClick=${onConversion}>コンバート指導 ›</button></div>`:null}
     ${notice?html`<p role="status">${notice}</p>`:null}
   </div>`;
 }

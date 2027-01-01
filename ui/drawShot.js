@@ -23,7 +23,7 @@ export const FAST_FIELD = 1.25; // 縮図の幅の何倍/秒より速ければ�
 export function passFromLine(end, mates, fast) {
   let best = null, bd = 1e9;
   for (const t of mates) { // スペースへのパスは味方より前を狙うので、前側（終点が右）の距離は半分に数える
-    const d = dist(end, t) * (end.x > t.x ? 0.5 : 1); if (d < bd) { bd = d; best = t; }
+    const d = dist(end, t) * (end.x > t.x ? 0.7 : 1); if (d < bd) { bd = d; best = t; }
   }
   if (!best || bd > 12) return null;
   const want = fast ? 'lob' : dist(end, best) <= 4 ? 'foot' : 'space', has = (k) => best.kinds.some((q) => q.kind === k);
@@ -40,16 +40,45 @@ export function dribbleFromLine(hero, end, dirs) {
 // 試合画面の座標の窓口。3D は view3d、2D はピッチの SVG（真上から）。どちらも client 座標を使う
 export function surface(el) {
   const v = window.view3d, cv = el.closest('.match-pitch')?.querySelector('.pitch3d canvas');
-  if (v && cv) return { is3d: true, ground: (x, y) => v.pickPlane(x, y), goal: (x, y, gx) => v.pickPlane(x, y, gx), screen: (x, y, h) => v.screenAt(x, y, h), cam: (c) => v.setDrawCam(c) };
+  const inside = (box, p) => { if (!p) return false; const r = box.getBoundingClientRect(); return p[0] >= r.left && p[0] <= r.right && p[1] >= r.top && p[1] <= r.bottom; };
+  if (v && cv) return { is3d: true, inView: (x, y) => inside(cv, v.screenAt(x, y, 1)), ground: (x, y) => v.pickPlane(x, y), goal: (x, y, gx) => v.pickPlane(x, y, gx), screen: (x, y, h) => v.screenAt(x, y, h), cam: (c) => v.setDrawCam(c) };
   const svg = el.closest('.match-pitch')?.querySelector(':scope > svg[viewBox]');
   if (!svg) return null;
   const m = svg.getScreenCTM(), inv = m.inverse();
-  return { is3d: false, ground: (x, y) => ({ x: x * inv.a + y * inv.c + inv.e, y: x * inv.b + y * inv.d + inv.f }), goal: null, screen: (x, y) => [x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f], cam: () => {} };
+  return { is3d: false, inView: (x, y) => inside(svg, [x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f]), ground: (x, y) => ({ x: x * inv.a + y * inv.c + inv.e, y: x * inv.b + y * inv.d + inv.f }), goal: null, screen: (x, y) => [x * m.a + y * m.c + m.e, x * m.b + y * m.d + m.f], cam: () => {} };
 }
 // 主人公のまわりを回るカメラ。yaw: 見る向き（ピッチの座標の角度）、pitch: 見下ろす角度、dist: 離れる距離
 export function orbitCam(hero, { yaw, pitch, dist }) {
   const ux = Math.cos(yaw), uy = Math.sin(yaw), tx = hero.x + ux * 4, ty = hero.y + uy * 4, flat = Math.cos(pitch) * dist;
   return { px: tx - ux * flat, py: Math.sin(pitch) * dist + 0.5, pz: ty - uy * flat, lx: tx, ly: 0.5, lz: ty, fov: 52 };
+}
+// カメラ c（orbitCam の形）で、ピッチの点 (x, y)・高さ h が画面（縦横比 aspect）の中に入るか。端の余白は名札のぶん
+export function inCam(c, x, y, aspect, h = 1) {
+  const f = [c.lx - c.px, c.ly - c.py, c.lz - c.pz], fl = Math.hypot(...f), rl = Math.hypot(f[0], f[2]) || 1;
+  const d = [x - c.px, h - c.py, y - c.pz], n = f.map((v) => v / fl), r = [-f[2] / rl, 0, f[0] / rl];
+  const u = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]];
+  const dot = (a) => a[0] * d[0] + a[1] * d[1] + a[2] * d[2], z = dot(n), t = Math.tan((c.fov * Math.PI) / 360) * z;
+  return z > 0 && Math.abs(dot(r)) <= t * aspect * 0.9 && Math.abs(dot(u)) <= t * 0.85;
+}
+// パスの候補が2人以上画面の外なら、主人公を残したまま、いちばん多く入る所まで引いて見下ろす。足りていれば view をそのまま返す
+export function fitPassCam(hero, view, mates, aspect) {
+  const out = (v) => { const c = orbitCam(hero, v); return inCam(c, hero.x, hero.y, aspect) ? mates.filter((t) => !inCam(c, t.x, t.y, aspect)).length : Infinity; };
+  let best = view, n = out(view);
+  if (n < 2) return view;
+  for (let i = 1; i <= 20 && n > 0; i++) {
+    const k = i / 20, v = { yaw: view.yaw, pitch: view.pitch + Math.max(0, 1.2 - view.pitch) * k, dist: view.dist + Math.max(0, 100 - view.dist) * k }, m = out(v);
+    if (m < n) { best = v; n = m; }
+  }
+  return best;
+}
+// 線を引いたあと、結果が出るまで同じ視点を保つ（3D のみ。2D では何もしない）
+export function HoldCam({ cam }) {
+  useEffect(() => {
+    const set = () => window.view3d?.setDrawCam(cam);
+    set(); const t = setInterval(set, 150);
+    return () => { clearInterval(t); window.view3d?.setDrawCam(null); };
+  }, [cam]);
+  return null;
 }
 // 操作中のカメラ: 主人公の後ろ back m・高さ up m から、向き（ux,uy）の ahead m 先を見る
 export function behindCam(hero, ux, uy, back, up, ahead, fov) {

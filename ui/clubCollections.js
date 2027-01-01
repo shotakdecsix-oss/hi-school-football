@@ -21,5 +21,5 @@ export function RecruitResult({state,r}) {
   const players=r.joined.map(id=>state.persons[id]).filter(Boolean),scores=players.map(roleScore),mean=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length/10:null;
   const counts=Object.fromEntries([...('SABCDEFG')].map(k=>[k,0]));for(const score of scores)counts[highSchoolRank(score)]++;
   return html`<article class="compact-fixture soft-card"><b>${r.year}年度</b><span>声かけ ${r.invited.length}人 · 入部 ${r.joined.length}人 · 他の進路 ${r.declined.length}人</span>
-    ${scores.length?html`<details><summary>入部者の現在能力 · 平均 ${mean.toFixed(1)}</summary><div class="recruit-distribution">${Object.entries(counts).map(([rank,n])=>html`<span><b>${rank}</b><i><em style=${{width:n/scores.length*100+'%'}}/></i>${n}</span>`)}</div><small>卒業後を含む現在の能力。入部時点の値は記録されていません。</small></details>`:null}</article>`;
+    ${scores.length?html`<details><summary>入部者の現在能力 · 平均 ${mean.toFixed(1)}</summary><div class="recruit-distribution">${Object.entries(counts).map(([rank,n])=>html`<span><b>${rank}</b><i><em style=${{width:n/scores.length*100+'%'}}/></i>${n}</span>`)}</div><details><summary>能力の記録</summary><small>卒業後を含む現在の能力。入部時点の値は記録されていません。</small></details></details>`:null}</article>`;
 }

@@ -26,7 +26,7 @@ export function WeeklyGrowth({state,report}) {
     ${byPlayer.size?html`<details class="hs-growth-all"><summary>全員の変化を見る（${byPlayer.size}人）</summary><div class="growth-chips">${[...byPlayer].map(([id,rows])=>html`
       <article key=${id}><header><${Portrait} player=${state.persons[id]}/><b><${PlayerLabel} player=${state.persons[id]} grade=${true} snapshot=${playerSnapshots[id]}/></b></header>
         ${rows.map(([k,before,after])=>html`<span key=${k}>${labels[k]} ${arrows(id,k)}</span>`)}
-      </article>`)}</div></details>`:html`<p>この週は能力の変化がありませんでした。</p>`}
+      </article>`)}</div></details>`:html`<p>変化なし</p>`}
   </section>`;
 }
 export function GrowthPeriod({state,through}) {
@@ -38,6 +38,6 @@ export function GrowthPeriod({state,through}) {
   return html`<div class="growth-period"><div class="match-tabs">${[[1,'短期（1ヶ月）'],[3,'中期（3ヶ月）'],[12,'長期（1年）']].map(([n,name])=>
     html`<button aria-pressed=${n===months} onClick=${()=>setMonths(n)}>${name}</button>`)}</div>
     <small>${dateLabel(from)}〜${dateLabel(through)}</small>
-    ${changes.length?html`<${GrowthList} state=${state} changes=${changes}/>`:html`<p>この期間に記録された成長はまだありません。</p>`}
+    ${changes.length?html`<${GrowthList} state=${state} changes=${changes}/>`:html`<p>まだなし</p>`}
   </div>`;
 }

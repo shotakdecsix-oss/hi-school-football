@@ -1,3 +1,4 @@
+import {ScreenHelp} from './coachHelp.js';
 import {html,useState,useEffect,useRef} from './vendor/preact-htm.js';
 import {PlayerLabel} from './playerLabel.js';
 import {expandStats,displayStats} from '../sim/matchStats.js';
@@ -17,7 +18,7 @@ const TEAM_ROWS = [
   ['前進パス', s => s.fwd],
   ['シュート', s => s.shots],
   ['枠内シュート', s => s.sot],
-  ['xG（得点見込み）', s => s.xg, n => n.toFixed(2)],
+  ['xG', s => s.xg, n => n.toFixed(2)],
   ['クロス', s => s.cross],
   ['コーナー', s => s.corners],
   ['フリーキック', s => s.fk],
@@ -37,12 +38,12 @@ function TeamTable({stats, names, rows = TEAM_ROWS, note = true}) {
       const [a, b] = poss ? get(A, B, stats) : [get(A), get(B)], total = a + b, ratio = total > 0 ? a / total : .5;
       return html`<tr><td class="stats-val">${fmt(a, A)}</td><th scope="row"><span>${label}</span><i class="stats-bar" aria-hidden="true"><b style=${`width:${(ratio * 100).toFixed(1)}%`}></b></i></th><td class="stats-val">${fmt(b, B)}</td></tr>`;
     })}
-  </tbody></table>${note?html`<p class="muted stats-note">走行距離・スプリントは、チーム・選手どうしの比較に使ってください（エンジンの水準は現実より多めです）。</p>`:null}`;
+  </tbody></table>`;
 }
 
 // ピッチ図（105m×68m）に滞在時間の濃淡。heat は 20列×13行の秒数（列0＝そのチームの自陣ゴール側。右へ攻める）。
 export function HeatPitch({heat, label}) {
-  if (!heat) return html`<p class="muted">この選手のヒートマップは記録がありません</p>`;
+  if (!heat) return html`<p class="muted">記録なし</p>`;
   const W = 20, H = 13, cw = 105 / W, ch = 68 / H, mx = Math.max(...heat) || 1;
   const cells = heat.map((v, i) => v > 0 ? html`<rect x=${(i % W) * cw} y=${Math.floor(i / W) * ch} width=${cw + .02} height=${ch + .02} fill="#ff7a2f" fill-opacity=${(.08 + .87 * Math.sqrt(v / mx)).toFixed(2)}/>` : null);
   return html`<figure class="stats-heat-fig"><svg viewBox="-1 -1 107 70" role="img" aria-label=${`${label}の出没ゾーン`} preserveAspectRatio="xMidYMid meet">
@@ -82,7 +83,7 @@ export function MatchStatsDialog({stats: compact, input, names, persons, sides =
   return html`<dialog ref=${ref} class=${'stats-dialog'+(nationIds?' national-stats-dialog':'')} aria-label="試合後データ" onCancel=${onClose}>
     ${nationIds?html`<div class="national-stats-score">${nationIds.map((id,i)=>html`<span><${NationFlag} id=${id} name=${names[i]}/> ${names[i]}</span>`)}
       <strong>${score?.join(' - ')}</strong></div>`:null}
-    <div class="dialog-heading"><h2 tabIndex="-1" autofocus>試合後データ</h2><div class="match-tabs">${['チーム', '選手'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t === 'チーム' ? 'チーム比較' : '選手別'}</button>`)}</div><button onClick=${onClose}>閉じる</button></div>
+    <div class="dialog-heading"><h2 tabIndex="-1" autofocus>試合後データ</h2><${ScreenHelp} topic="試合後データ"/><div class="match-tabs">${['チーム', '選手'].map(t => html`<button aria-pressed=${tab === t} onClick=${() => setTab(t)}>${t === 'チーム' ? 'チーム比較' : '選手別'}</button>`)}</div><button onClick=${onClose}>閉じる</button></div>
     ${tab === 'チーム' ? html`<div class="stats-body"><${TeamTable} stats=${stats} names=${names}/></div>` : html`<div class="stats-body stats-split">
       <div class="stats-left"><div class="match-tabs stats-teamtabs">${names.map((n, i) => html`<button aria-pressed=${k === i} onClick=${() => { setK(i); setSel('team'); }}>${sides[i]} ${n}</button>`)}</div>
         <${PlayerTable} stats=${stats} input=${input} k=${k} persons=${persons} selected=${sel} onSelect=${setSel}/></div>
@@ -92,7 +93,7 @@ export function MatchStatsDialog({stats: compact, input, names, persons, sides =
 
 // 試合中のスタッツパネル（観戦を止めない）。チーム比較は左右のバー、選手は自校だけ（並び替え可）、選手を選ぶとヒートマップ。
 // 集計は試合開始から常に動いている（MatchSession が最初に有効にする）ので、開いた時点でも「ここまでの全部」が出る。
-const LIVE_LABELS = ['保持率', 'シュート', 'xG（得点見込み）', 'パス（成功）', 'ファウル', 'コーナー', 'オフサイド'];
+const LIVE_LABELS = ['保持率', 'シュート', 'xG', 'パス（成功）', 'ファウル', 'コーナー', 'オフサイド'];
 const LIVE_ROWS = LIVE_LABELS.map(l => TEAM_ROWS.find(r => r[0] === l));
 const SORTS = {pos: ['出場順', null], dist: ['走行', r => r.dist], pas: ['パス', r => r.pas], shots: ['シュート', r => r.shots], tkl: ['タックル', r => r.tkl]};
 export function MatchTacticReadout({input, events, ownStats, tick, finished=true}) {
@@ -103,10 +104,10 @@ export function MatchTacticReadout({input, events, ownStats, tick, finished=true
     press?.power>0?'強め':press?.power<0?'弱め':null,
   ].filter(Boolean).join('・');
   return html`<section class="match-tactic-readout" aria-label="チーム指示と試合記録">
-    <h3>チーム指示と試合記録</h3>
-    ${line.map(({height,ticks})=>html`<div key=${height}><b>ライン ${height>0?'高め':'低め'}</b> · 指示中の相手オフサイド ${ticks.length}回
+    <h3>指示の成果</h3>
+    ${line.map(({height,ticks})=>html`<div key=${height}><b>ライン ${height>0?'高め':'低め'}</b> · 奪ったオフサイド ${ticks.length}回
       ${ticks.length?html`<small>（${ticks.length>3?'直近 ':''}${ticks.slice(-3).map(t=>matchTimeLabel(input.rules,events,t)).join('、')}）</small>`:null}</div>`)}
-    ${press?html`<div><b>プレス（${pressLabel}）</b> · ${press.tackles===null||press.interceptions===null?'集計なし':html`成功タックル ${press.tackles}回 ／ インターセプト ${press.interceptions}回 <small>（${finished?'試合全体':'試合開始からここまで'}）</small>`}</div>`:null}
+    ${press?html`<div><b>プレス（${pressLabel}）</b> · ${press.tackles===null||press.interceptions===null?'集計なし':html`成功タックル ${press.tackles}回 ／ インターセプト ${press.interceptions}回`}</div>`:null}
   </section>`;
 }
 
@@ -125,10 +126,10 @@ export function LiveStats({load, tick, finished, input, names, persons, events})
   return html`<div class="live-stats">
     ${events?html`<${MatchTacticReadout} input=${input} events=${events} ownStats=${data.teams[0].stats} tick=${tick} finished=${finished}/>`:null}
     <${TeamTable} stats=${data} names=${names} rows=${LIVE_ROWS} note=${false}/>
-    <p class="muted stats-note">試合開始からの集計です。${finished ? '（試合終了）' : ''}</p>
+
     <div class="live-sort" role="group" aria-label="選手の並び替え">${Object.entries(SORTS).map(([k, [label]]) => html`<button aria-pressed=${sort === k} onClick=${() => setSort(k)}>${label}</button>`)}</div>
     <div class="stats-scroll"><table class="stats-players live-players" aria-label="自校の選手"><thead><tr><th>選手</th><th>走行<small>km</small></th><th>パス<small>成功/本</small></th><th>シュート</th><th>タックル<small>成功/回</small></th></tr></thead><tbody>
       ${rows.map(r => html`<tr class=${sel === r.id ? 'selected' : ''}><th scope="row"><button aria-pressed=${sel === r.id} onClick=${() => setSel(sel === r.id ? null : r.id)}><span class="stats-pos">${r.pos}</span> ${r.src?.no ?? ''} ${r.src?.name ?? ''}</button></th><td>${km(r.dist)}</td><td>${r.pasOk}/${r.pas}</td><td>${r.shots}</td><td>${r.tklW}/${r.tkl}</td></tr>`)}
     </tbody></table></div>
-    ${chosen ? html`<${HeatPitch} heat=${chosen.heat} label=${`${chosen.src?.no ?? ''} ${chosen.src?.name ?? ''}　${Math.round(chosen.min)}分`}/>` : html`<p class="muted">選手をタップするとヒートマップが出ます</p>`}</div>`;
+    ${chosen ? html`<${HeatPitch} heat=${chosen.heat} label=${`${chosen.src?.no ?? ''} ${chosen.src?.name ?? ''}　${Math.round(chosen.min)}分`}/>` : html`<p class="muted">選手を押すと動いた範囲</p>`}</div>`;
 }

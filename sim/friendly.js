@@ -1,4 +1,6 @@
 import { orderCheck } from '../engine/order.js';
+import { lineBad } from '../engine/line.js';
+import {INVITATION_GROUP_RULES,INVITATION_RANK_RULES} from './invitationCup.js';
 import {copyState} from './cold.js';
 import { prefCode } from './prefs.js';
 import { TRAITS, MAX_TRAITS } from '../data/traits.js';
@@ -429,7 +431,7 @@ export function matchRecord(result) {
 // 天候・風は任意項目（無い記録は無いまま＝従来と同じ再生）
 const weatherFields = input => ({ ...(input.weather !== undefined ? { weather: input.weather } : {}), ...(input.wind !== undefined ? { wind: [...input.wind] } : {}) });
 export function validRules(rules) {
-  return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
+  return !!rules && (rules.injury===undefined||typeof rules.injury==='boolean') && [...Object.values(RULES),...NATIONAL_RULES,INVITATION_GROUP_RULES,INVITATION_RANK_RULES].some(r => ['half','et','pk','ko','subs','subTimes'].every(k => r[k] === rules[k]));
 }
 export function replayInput(record) {
   const input = record?.own?.input;
@@ -506,6 +508,7 @@ const SHOT_KIND = ['normal', 'power', 'place'], PASS_KIND = ['foot', 'space', 'l
 function validChoiceChange(c) {
   if (!(Number.isInteger(c.slot) && c.slot >= 1 && c.slot <= 10 && ['shot', 'pass', 'dribble', 'auto'].includes(c.choice))) return false;
   if (c.push !== undefined && c.push !== 1) return false;
+  if (c.line !== undefined) return c.aim === undefined && c.kind === undefined && lineBad(c.choice, c.line) === null; // 引いた線（検査はエンジンと同じ関数）
   if (c.aim === undefined && c.kind === undefined) return true;
   if (c.choice === 'auto') return false;
   if (c.aim !== undefined && !Number.isInteger(c.aim)) return false;

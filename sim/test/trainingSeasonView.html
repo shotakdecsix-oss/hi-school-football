@@ -1,0 +1,21 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>鍛錬期の画面確認</title>
+<link rel="stylesheet" href="../../ui/game.css"><link rel="stylesheet" href="../../ui/coach.css"><link rel="stylesheet" href="../../ui/players.css"><link rel="stylesheet" href="../../ui/matches.css">
+<div id="app"></div><pre id="result" style="position:fixed;bottom:0;left:0;font-size:10px;margin:0">RUNNING</pre>
+<script>window.addEventListener("error", e => document.querySelector("#result").textContent = "ERROR " + e.message); window.addEventListener("unhandledrejection", e => document.querySelector("#result").textContent = "ERROR " + e.reason);</script><script type="module">
+import {html,render} from '../../ui/vendor/preact-htm.js';
+import {TrainingScreen} from '../../ui/training.js';
+import {ReportScreen} from '../../ui/seasonReview.js';
+import {newGame} from '../state.js';
+import {dayFromDate} from '../clock.js';
+import {chooseSeasonFocus,finishSeasonTraining} from '../trainingSeason.js';
+let state=newGame(7);state.clock.day=dayFromDate(2026,7,25);
+const onChange=async fn=>{state=fn(state);draw();return true;};
+const reportMode=new URLSearchParams(location.search).has('report');
+if(reportMode){state=chooseSeasonFocus(state,'running');state.clock.day=dayFromDate(2026,9,1);finishSeasonTraining(state,state.clock.day-1);}
+function draw(){render(reportMode?html`<${ReportScreen} state=${state} report=${state.inbox.find(e=>e.kind==='trainingSeason')} busy=${false} onAcknowledge=${()=>{}}/>`:html`<${TrainingScreen} state=${state} busy=${false} onChange=${onChange}/>` ,document.querySelector('#app'));}
+draw();
+await new Promise(r=>setTimeout(r,200));
+if(!reportMode){[...document.querySelectorAll('button')].find(b=>b.textContent.includes('鍛錬期の重点を選ぶ'))?.click();await new Promise(r=>setTimeout(r,150));}
+const text=document.querySelector('#app').textContent,ok=reportMode?text.includes('能力の増加合計'):text.includes('守備・球際');
+document.querySelector('#result').textContent=`${ok?'PASS':'FAIL'} ${innerWidth}x${innerHeight} overflow=${document.documentElement.scrollWidth>innerWidth+1}`;
+</script></html>

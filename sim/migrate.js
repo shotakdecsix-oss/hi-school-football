@@ -85,6 +85,18 @@ export const MIGRATIONS = {
     if (s.club.training?.ratingModel === 31) s.club.training.ratingModel = 32;
     s.meta.schemaVersion = 32;
     return s;
+  },
+  // 版33: 鍛錬期の重点・成長報告。旧セーブには記録を捏造せず、未選択として扱う。
+  32(s) {
+    if (s.club.training?.ratingModel === 32) s.club.training.ratingModel = 33;
+    s.meta.schemaVersion = 33;
+    return s;
+  },
+  // 版34: 招待杯の大会・順位・前年の優勝記録。旧セーブは記録なしのまま。
+  33(s) {
+    if (s.club.training?.ratingModel === 33) s.club.training.ratingModel = 34;
+    s.meta.schemaVersion = 34;
+    return s;
   }
 };
 export const readableSchema = (version, current) => Number.isSafeInteger(version) && version >= MIN_SCHEMA && version <= current;

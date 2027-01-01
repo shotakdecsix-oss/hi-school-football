@@ -1,3 +1,4 @@
+import {LineIcon} from './lineIcon.js';
 import {html} from './vendor/preact-htm.js';
 import {PlayerLabel,LabelHelpLink} from './playerLabel.js';
 import {previewOpponent,opponentId} from '../sim/competitions.js';
@@ -36,12 +37,11 @@ export function OpponentInfo({state,fixture}) {
   const info=previewOpponent(state,fixture),opp=opponentId(state,fixture),rv=rivalOf(state),isRv=rv?.id===opp;
   const report=opponentScoutReport(state,fixture);
   return html`<section class="opponent-info" aria-label="対戦相手の情報">
-    <h3>対戦相手の情報${isRv?html` <span class="rival-badge">ライバル</span>`:null}</h3>
-    ${isRv?html`<p class="rival-note">直近2年度の接戦・再戦・番狂わせの記録から決まったライバルです。</p><${RivalAce} state=${state} fixture=${fixture} school=${opp} ace=${info.notable[0]}/>`:null}
+    <h3>相手の戦い方${isRv?html` <details class="rival-badge"><summary>ライバル</summary><p>直近2年度の接戦・再戦・番狂わせの記録から決まったライバルです。</p></details>`:null}</h3>
+    ${isRv?html`<${RivalAce} state=${state} fixture=${fixture} school=${opp} ace=${info.notable[0]}/>`:null}
     <p class="opponent-tactics"><b>陣形</b> ${info.formation} <b>スタイル</b> ${info.styleName}</p>
     <p class="opponent-instr"><b>主な指示</b> ${info.notes.length?info.notes.map(n=>html`<span class="opponent-instr-item">${n.name}：${n.text}</span>`):'すべて標準'}</p>
-    <small class="muted">${report?'偵察済み · 高校年代を基準にした能力の目安です。':'「行動」で偵察すると、注目選手の能力の目安がわかります。'}</small>
-    <h4>注目選手（能力が高い3人）</h4>
+    <h4>注目選手 <small class="muted">${report?'✓ 偵察済み':html`<${LineIcon} name="lock"/> 偵察で能力が見える`}</small></h4>
     <ol class="opponent-notable">${info.notable.map(p=>{
       const player=opponentPlayer(p);
       return html`<li key=${p.slot}><b>${p.pos}</b> <${PlayerLabel} player=${player} name=${`${p.no} ${p.name}`} noForm=${true}/>

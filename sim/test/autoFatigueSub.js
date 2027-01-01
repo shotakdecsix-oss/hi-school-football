@@ -41,7 +41,7 @@ for (const limit of AUTO_SUB_LIMITS.filter(Boolean)) {
   if (subs.length) anySub = true;
 }
 assert.ok(anySub, 'しきい値を上げればどこかで自動交代が起きる');
-// 指定分まで計算でも同じ仕組み（途中で止めて残りを計算しても再現できる）
+// 指定分まで飛ばすでも同じ仕組み（途中で止めて残りを計算しても再現できる）
 { const a = await finish(.6, input, 70), replay = new MatchSession(a.v.input).advance(Infinity, {});
   assert.equal(key(replay), key(a.v), '指定分まで→終了まで でも記録から再現できる'); }
 // B182: 監督の予約で入った選手は、体力が切れても自動交代で替えない（記録からの再現も一致）

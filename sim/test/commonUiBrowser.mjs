@@ -113,9 +113,9 @@ try{
     await wait('document.body.innerText.includes("予約")&&!!document.querySelector(".live-lineup-dialog[open]")');
     await click('.live-lineup-shell > .match-tabs > button:last-child');await wait('document.querySelector(".live-lineup-dialog").innerText.includes("中断")');
     await clickText('閉じる');await wait('!document.querySelector(".live-lineup-dialog[open]")');
-    await click('.bar-more');await clickText('指定分まで計算');await wait('!!document.querySelector("dialog[aria-label=指定分まで計算][open]")');
-    await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで計算] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');
-    await wait('!document.querySelector("dialog[aria-label=指定分まで計算][open]")');await sleep(1500);
+    await click('.bar-more');await clickText('指定分まで飛ばす');await wait('!!document.querySelector("dialog[aria-label=指定分まで飛ばす][open]")');
+    await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで飛ばす] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');
+    await wait('!document.querySelector("dialog[aria-label=指定分まで飛ばす][open]")');await sleep(1500);
     await wait('document.querySelector(".hud-score time").textContent.includes("50:")');
     await wait('!!document.querySelector(".bar-finish:not(:disabled)")');await click('.bar-finish');await wait('!!document.querySelector(".bar-finish.confirm:not(:disabled)")');await click('.bar-finish.confirm');await wait('!!document.querySelector(".sx-fulltime")');
     await clickText('次へ');await sleep(1000);
@@ -126,8 +126,8 @@ try{
     await wait('!!document.querySelector(".sx.pro .bar-nav")');await clickText('先発');await wait('document.body.innerText.includes("プリセット")');
     await clickText('🏠 ホーム');await clickText('試合を観戦');await wait('!!document.querySelector(".match-hud")');
     await sleep(3000);await capture('league-match-after');
-    const calculate=async()=>{await click('.bar-more');await clickText('指定分まで計算');await wait('!!document.querySelector("dialog[aria-label=指定分まで計算][open]")');
-      await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで計算] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');
+    const calculate=async()=>{await click('.bar-more');await clickText('指定分まで飛ばす');await wait('!!document.querySelector("dialog[aria-label=指定分まで飛ばす][open]")');
+      await evaluate('(()=>{const f=document.querySelector("dialog[aria-label=指定分まで飛ばす] form"),s=f.querySelector("select");s.value=Array.from(s.options).find(o=>+o.value>45).value;f.requestSubmit();})()');
       await wait('document.querySelector(".hud-score time")?.textContent.includes("50:")');};
     await calculate();await click('.bar-finish');await click('.bar-finish.confirm');await wait('!!document.querySelector(".sx-fulltime")');
     await navigate('/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await clickText('このクラブに入団する');

@@ -13,7 +13,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const until=async(fn)=>{for(let i=0;i<450;i++){if(fn())return;await wait(100);}throw Error('待機時間超過');};
 try {
  render(html`<${MatchScreen} session=${session} persons=${state.persons} onFinish=${()=>{}} onClose=${()=>{}}/>`,document.querySelector('#app'));
- // 観戦（再開）では負傷で止まって選ばせる。「終了まで計算」はCPUに任せるので止まらない（SHO指摘24。下の `finish` で確認）。
+ // 観戦（再開）では負傷で止まって選ばせる。「最後まで飛ばす」はCPUに任せるので止まらない（SHO指摘24。下の `finish` で確認）。
  const btn=re=>[...document.querySelectorAll('button')].find(b=>re.test(b.textContent.trim())&&!b.disabled);
  const watchBtn=()=>btn(/(再開|試合開始)$/);
  await until(()=>btn(/(再開|試合開始|止める)$/));
@@ -21,7 +21,7 @@ try {
   await until(()=>btn(/終了まで/));btn(/終了まで/).click();await wait(200);(document.querySelector('dialog[open] button[type=submit]')||btn(/終了まで/))?.click(); // 確認してから実行（B114）
   await until(()=>document.body.textContent.includes('試合終了'));await wait(500);
   if(document.querySelector('.injury-choice,.live-lineup-dialog[open]'))throw Error('終了までなのに負傷・退場で止まった');
-  document.querySelector('#result').textContent='PASS 終了まで計算はCPUに任せる';
+  document.querySelector('#result').textContent='PASS 最後まで飛ばすはCPUに任せる';
  }else{
  {const sp=document.querySelector('select[aria-label="再生速度"]');if(sp){sp.value='0';sp.dispatchEvent(new Event('change',{bubbles:true}));}} // 負傷までの観戦を速く
  if(watchBtn())watchBtn().click(); // すでに観戦中（止める）なら何もしない

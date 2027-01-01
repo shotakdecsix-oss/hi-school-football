@@ -63,7 +63,7 @@ function fakeIdb() {
   };
   return { open, stores, writes: () => writes, snapshot: () => structuredClone(stores) };
 }
-for (const version of [SCHEMA_VERSION, 22, 21]) {
+for (const version of [SCHEMA_VERSION, 33, 32, 22, 21]) {
   const idb = fakeIdb(), store = createStore(idb), { s, id } = graduate();
   await store.save(s, 'manual1');
   if (version < SCHEMA_VERSION) { // 保存先の中身を古い版の形にする
@@ -80,6 +80,14 @@ for (const version of [SCHEMA_VERSION, 22, 21]) {
   // load は従来どおり: 古い版は退避を書く。結果は peek と同じ
   assert.deepEqual(await store.load('manual1'), got);
   assert.equal(idb.stores.get('chunks').rows.has(JSON.stringify(['manual1', 'backup', version])), version < SCHEMA_VERSION);
+  if(version===33){
+    const backup=idb.stores.get('chunks').rows.get(JSON.stringify(['manual1','backup',33])).value;
+    const original=before.get('chunks').rows;
+    for(const chunk of backup.chunks)assert.deepEqual(chunk.value,original.get(JSON.stringify(chunk.key)).value);
+    await store.save(got.state,'manual1');
+    assert.deepEqual((await store.load('manual1')).state,got.state);
+    assert.deepEqual(idb.stores.get('chunks').rows.get(JSON.stringify(['manual1','backup',33])).value,backup);
+  }
 }
 // 4. peek も、読めないときは前の日の保存へ戻って知らせる。版違い・空の枠はエラー
 {

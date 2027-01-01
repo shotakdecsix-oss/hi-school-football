@@ -36,7 +36,8 @@ import { SuccessIcon } from './successIcons.js';
 import { describeWeather } from '../sim/weather.js';
 import { highlights, heroBubble, timedFruits, starView, heroState } from './successHighlight.js';
 import { STATUS_NAMES, STYLE_TEXT, ability } from './successText.js';
-import { ChoicePanel } from './successChoice.js';
+import { ChoicePanel, choiceResultText } from './successChoice.js';
+import { HoldCam } from './drawShot.js';
 import { replayPlan, shownRating } from '../sim/success/replay.js';
 import { SceneIcon, RatingHud, BeatCard, MatchChoice, useChoiceSetting, followBox } from './successReplay.js';
 
@@ -264,6 +265,9 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     client.current.send('result').then((r) => { if (alive.current) setResult(r); }).catch((e) => { if (alive.current) setError(e.message); });
   }, [live, view?.finished, result]);
   const defWatch = useRef(null), [outcome, setOutcome] = useState(''); // 守備で選んだあと、奪えたかを出す
+  // 線を引いたあと、結果が出るまで引いた時の視点（3D）を保つ。結果が出ない時も 10 秒で戻す
+  const [keepCam, setKeepCam] = useState(null);
+  useEffect(() => { if (!keepCam) return; const id = setTimeout(() => setKeepCam(null), 10000); return () => clearTimeout(id); }, [keepCam]);
   useEffect(() => { if (!outcome) return; const id = setTimeout(() => setOutcome(''), 3500); return () => clearTimeout(id); }, [outcome]);
   useEffect(() => {
     const w = defWatch.current; if (!w || !view) return;
@@ -271,7 +275,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (t <= w.t) return;
     const conceded = view.events.some((e) => e[1] === EVENT.GOAL && e[2] === 1 && e[0] > w.t);
     if (conceded) setOutcome('失点…（守備は成否のみ）'); else if (own >= 0 && own < 11) setOutcome('味方がボールを奪った！（守備は成否のみ）'); else if (t >= w.t + 100) setOutcome('奪えなかった（守備は成否のみ）'); else return;
-    defWatch.current = null;
+    defWatch.current = null; setKeepCam(null);
   }, [view]);
   const choicePending = useRef([]), choiceLoading = useRef(false);
   useEffect(() => {
@@ -279,10 +283,10 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     if (!next || !view || choiceLoading.current || (!view.finished && view.frame.t < next + CHOICE.window * HZ)) return;
     choiceLoading.current = true;
     previewClient.current.send('choiceOutcome', { t: next, input: view.input, day: prepared.day }).then((r) => {
-      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setOutcome(`${r.out > 0 ? '成功！' : r.out < 0 ? '失敗…' : '結果なし'}　攻撃の選択採点 ${sign}${r.delta.toFixed(2)}`); choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); }
+      if (alive.current && r) { const sign = r.delta > 0 ? '+' : ''; setKeepCam(null); setOutcome(`${choiceResultText(r)}　攻撃の選択採点 ${sign}${r.delta.toFixed(2)}`); choicePause.current = true; clearTimeout(choicePauseTimer.current); choicePauseTimer.current = setTimeout(() => { choicePause.current = false; if (alive.current) refreshSegment((n) => n + 1); }, 2000); }
     }).catch((e) => { if (alive.current) setError(e.message); }).finally(() => { choicePending.current.shift(); choiceLoading.current = false; if (alive.current) refreshSegment((n) => n + 1); });
   }, [view]);
-  const pick = async (choice, selectedLabel) => {
+  const pick = async (choice, selectedLabel, camera) => {
     setBusy(true); setHoldError('');
     try {
       const t = hold.t;
@@ -302,7 +306,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       }
       if (hold.defense && choice !== 'auto') defWatch.current = { t };
       if (!hold.defense && choice !== 'auto') choicePending.current.push(t);
-      if (alive.current) { if (selectedLabel) setOutcome(selectedLabel); setHold(null); setRunning(true); }
+      if (alive.current) { if (selectedLabel) setOutcome(selectedLabel); setKeepCam(mode3d && camera ? camera : null); setHold(null); setRunning(true); }
     }
     catch (e) { if (alive.current) setHoldError(e.message); }
     finally { if (alive.current) setBusy(false); }
@@ -323,7 +327,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
     try {
       const r = await client.current.send('rest');
       if (!alive.current) return;
-      setLive(false); setHold(null); finish(r);
+      setLive(false); setHold(null); setKeepCam(null); finish(r);
     } catch (e) { if (alive.current) setError(e.message); }
     finally { if (alive.current) setBusy(false); }
   };
@@ -380,7 +384,7 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
   const reportButton = html`<button class="primary" disabled=${!result} onClick=${() => finish(result)}>${result ? '試合後レポートへ' : '集計中…'}</button>`;
   const openLog = () => { setRunning(false); setPanel('実況'); setSide(true); };
   const statsButton = done && view.stats ? html`<button onClick=${() => setStatsOpen(true)}>試合後データ</button>` : null;
-  return html`${vsView}<div class=${`match-screen sx-match${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
+  return html`${vsView}<div class=${`match-screen sx-match${hold && !done ? ' sx-holding' : ''}${max ? ' pitch-max' : ''}${max && side ? ' side-open' : ''}${panel === 'スタッツ' ? ' stats-open' : ''}${max && bare ? ' bare' : ''}`}>
     <${GoalOverlay} goal=${goals[0]} persons=${persons} colors=${colors} onSkip=${()=>setGoals(q=>q.slice(1))}/>
     <${MatchEffects} effects=${effects} names=${names} colors=${colors} speed=${speed} load=${() => client.current.send('stats')}/>
     <header class="match-score"><span class="match-title" title=${title}>${title}</span><${NamedScore} names=${names} score=${f.score} colors=${colors}/><span class="match-clock">${clock}</span>${badge}${mode === 'replay' ? null : speedSelect}</header>
@@ -399,7 +403,8 @@ export function MatchView({ prepared, mode: first, intro, onFinish, onBack, crow
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
-      ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick}/>` : null}
+      ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} is3d=${mode3d}/>` : null}
+      ${keepCam && !hold && !done && !goals.length ? html`<${HoldCam} cam=${keepCam}/>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${plan.current ? html`<p class="sx-final-rate"><${SceneIcon} kind="total" size=${18}/> 採点 <b>${result?.judge.rating?.toFixed(1)}</b>${Math.abs(plan.current.rest) > 0.04 ? html` <small>（総合 ${plan.current.rest > 0 ? '▲+' : '▼'}${plan.current.rest.toFixed(1)}）</small>` : null}</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}
       <div class="match-tabs">${['実況', 'スタッツ', '指示'].filter((p) => mode !== 'replay' || p !== '指示').map((p) => html`<button aria-pressed=${panel === p} onClick=${() => setPanel(p)}>${p}</button>`)}</div>

@@ -234,3 +234,5 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 .library-phase-caption { grid-column: 1 / -1; font-size: 11px; }
 
 .library-use .library-feature { max-height: 3em; overflow-y: auto; }
+.update-banner { position: fixed; z-index: 70; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 4px 6px 4px 14px; border-radius: 999px; background: #10221af2; color: #f2f7f4; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px #0008; }
+.update-banner button { margin: 0; }

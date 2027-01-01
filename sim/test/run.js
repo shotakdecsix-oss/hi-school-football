@@ -255,6 +255,7 @@ await import('./retirementScene.js');
 await import('./autumn.js'); // B219 引退後の山場
 await import('./cutIn.js');
 await import('./matchFx.js');
+await import('./matchWorkerView.js');
 await import('./managerPerks.js');
 await import('./newTeamGoal.js');
 await import('./graduation.js');

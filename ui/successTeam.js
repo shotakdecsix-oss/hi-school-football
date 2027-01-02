@@ -1,8 +1,9 @@
-import {PlayerCard,usePlayerPreview,PlayerPreviewDialog} from './playerCard.js';
+import {PlayerList} from './playerCard.js';
+import {PlayerDetail} from './playerDetail.js';
 // チーム情報の画面（B60）: 監督のスタイルと好み・チームの戦力・他の選手。読むだけで、状態は変えない。
 // キャンプ（successCamp.js）と週の画面（successWeek.js）のタブから開く。
 import { ClubMark } from './clubMark.js';
-import { html } from './vendor/preact-htm.js';
+import { html, useState } from './vendor/preact-htm.js';
 import { STYLE_WEIGHT, STYLE_FIT, ROLES } from '../sim/success/consts.js';
 import { SCENES } from '../sim/success/scenes.js';
 import { styleFit } from '../sim/success/style.js';
@@ -19,13 +20,14 @@ const likes = (style) => Object.entries(STYLE_WEIGHT[style] ?? {});
 const names = (list) => list.map(([id]) => SCENES[id].name).join('・');
 
 export function TeamInfo({ state }) {
-  const quick=usePlayerPreview();
+  const [picked, setPicked] = useState(null);
   const { club, manager, hero, league } = state, mine = manager.style, own = ownIndex(state);
   const strengths = league.clubs.map((_, i) => clubStrength(state, i)), rank = 1 + strengths.filter((s) => s > strengths[own]).length;
   const liked = likes(mine).filter(([, w]) => w > 1), disliked = likes(mine).filter(([, w]) => w === 0), fit = styleFit(hero, mine);
   const order = (p) => POSITIONS.indexOf(p.play.mainPosition);
   const players = squad(state).sort((a, b) => order(a) - order(b) || overall(b) - overall(a));
-  return html`<div class="sx-body sx-two sx-team"><div>
+  const player = players.find(p => p.id === picked) ?? players.find(p => p.id === hero.id) ?? players[0];
+  const information = html`<div class="player-team-info">
       <section class="card">
         <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2><${ClubMark} name=${club.name}/>${club.name}</h2></header>
         <p>${LEVEL_NAMES[club.level]} ・ あなたの立場：${ROLES[club.role].name}</p>
@@ -39,8 +41,7 @@ export function TeamInfo({ state }) {
         <p class="sx-team-request">今季の要求：<strong>${SCENES[manager.seasonRequest].name}</strong><br/><small class="muted">${REQUEST_TEXT[manager.seasonRequest]}</small></p>
         <p>あなたのスタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}
           <br/><small class="muted">${fit === 0 ? '標準は評価に効きません。' : `監督との${fit > 0 ? '一致' : '不一致'}で評価の初期値 ${signed(fit)}（一致 +${STYLE_FIT.same}・不一致 ${STYLE_FIT.diff}）。`}</small></p></section></div>
-    <section class="card"><header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="player"/></span><h2>選手（${players.length}人）</h2></header>
-      <table class="sx-table sx-squad"><thead><tr><th>番号</th><th>名前</th><th>位置</th><th>年齢</th><th>総合</th></tr></thead>
-        <tbody>${players.map((p) => html`<tr key=${p.id} ...${quick.bind(p,{level:ability(overall(p))})} class=${p.id === hero.id ? 'own-row' : ''}><td>${p.play.no}</td><td><${PlayerCard} player=${p} number="" position="" compact=${true} conditions=${false}/></td><td><span class="sx-position">${p.play.mainPosition}</span></td><td>${heroAge(p, state.clock.day)}</td>
-          <td class=${abilityValueClass(overall(p) / 10)}>${ability(overall(p))}</td></tr>`)}</tbody></table></section><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
+    `;
+  return html`<div class="sx-body sx-team"><${PlayerList} players=${players} selected=${player?.id} onSelect=${setPicked} level=${p=>ability(overall(p))} wide=${{name:'9em'}} columns=${[{label:'年齢',wide:'2.5em',value:p=>heroAge(p,state.clock.day)}]} scrollTo=${hero.id} rowClass=${p=>p.id===hero.id?'player-list-own':''} previewProps=${p=>({level:ability(overall(p))})}
+    extra=${p=>p.id===hero.id ? html`<span title="主人公">★</span>` : null} detail=${html`${information}${player ? html`<${PlayerDetail} player=${player} meta=${`${player.play.mainPosition} ・ ${heroAge(player,state.clock.day)}歳${player.id===hero.id?' ・ 主人公':''}`}/>` : null}`}/></div>`;
 }

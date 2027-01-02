@@ -1,9 +1,9 @@
-/* 選手の詳細（代表・J 共通）。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。
+/* 選手の詳細。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。 */
 /* 高校の画面（game.html）は pro.css・national.css を読まないので、重ね表示の土台をここでも置く（弱い指定） */
 :where(.pro-overlay) { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; background: #000a; }
 :where(.pd) .nat-radar { display: flex; justify-content: center; align-items: center; gap: 8px; }
 :where(.pd) .candidate-radar { max-width: 100%; }
-   :where() はスキンが無い画面（J）向けの下地で、スキンがあればそちらが勝つ。 */
+/* :where() はスキンが無い画面向けの下地。 */
 :where(.pd) .nat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 :where(.pd) .ability-bar { display: grid; grid-template-columns: 44px minmax(24px, 1fr) 24px; align-items: center; gap: 3px; min-height: 23px; font-size: var(--font-small); }
 :where(.pd) .bar-track { display: block; height: 6px; background: var(--game-line, #e8f2e21f); border-radius: 3px; overflow: hidden; }
@@ -47,3 +47,96 @@
 .pro-roster tbody tr { cursor: pointer; }
 .sx .pro-roster tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
 .sx .pro-roster .pd-name { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+
+/* 一覧と詳細の共通配置 */
+.player-list-layout { display:grid; grid-template-columns:minmax(240px, 42%) minmax(0, 1fr); gap:8px; min-height:0; height:100%; }
+.player-list-side { display:flex; flex-direction:column; min-height:0; }
+.player-list-rows, .player-list-detail { overflow:auto; min-height:0; }
+.player-list-rows { flex:1; }
+.player-list-head, .player-list-row { display:grid; grid-template-columns:var(--player-columns); align-items:center; gap:3px; }
+.player-list-head { font-size:11px; padding:0 4px; }
+.player-list-side .player-list-row { width:100%; min-height:40px; padding:2px 4px; margin:0; text-align:left; }
+.player-list-name { display:flex; align-items:center; min-width:0; gap:3px; }
+.player-list-name b { white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
+.player-list-row meter { width:100%; }
+.player-list-row[aria-pressed="true"] { outline:2px solid var(--accent, #ffd23f); outline-offset:-2px; }
+@media (orientation:portrait) { .player-list-layout { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(180px, 40%) minmax(0,1fr); } }
+
+/* 一覧の追加列は枠内でスクロールする。 */
+.pd-abil > * { min-width:0; }
+.player-list-layout, .player-list-side, .player-list-detail { min-width:0; }
+.player-list-rows { overflow:auto; }
+.player-list-head, .player-list-side .player-list-row { width:max-content; min-width:100%; box-sizing:border-box; }
+.player-list-name b { min-width:0; }
+.player-list-controls { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.player-list-controls input[type=search] { min-width:0; width:9em; }
+.player-list-side { position:relative; z-index:6; }
+.player-list-controls { position:relative; }
+.player-list-controls details[open] > div { position:absolute; z-index:10; top:100%; right:0; min-width:240px; max-height:50vh; overflow:auto; background:var(--surface-raised, #26332b); padding:8px; }
+.nat .player-list-layout { padding:4px 6px; flex:1; }
+
+.sx .player-list-side .player-list-row { grid-template-columns:var(--player-columns); gap:3px; }
+.pd .pd-col .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; }
+.player-list-name > :not(.player-list-text) { flex-shrink:0; }
+.player-list-text { display:flex; flex:1; flex-direction:column; min-width:0; }
+.player-list-meta { display:flex; flex-wrap:wrap; align-items:center; column-gap:3px; font-size:10px; line-height:1.2; }
+.player-list-meta:empty { display:none; }
+
+/* 選手詳細の操作は行ごとに横へ流し、ボタンを折り返さない。 */
+.pd-bar { display:block; min-width:0; }
+.pd-tools { display:flex; align-items:center; gap:6px; min-width:0; max-width:100%; overflow-x:auto; white-space:nowrap; }
+.pd-tools > * { flex:none; }
+.pd-tools .nat-years, .pd-tools .nat-captain { flex:none; flex-wrap:nowrap; }
+.pd-tools form { display:flex; align-items:center; flex-wrap:nowrap; white-space:nowrap; }
+/* 一覧の横の詳細は欄の幅で列数を決める（重ね表示と縦画面は元の指定のまま）。 */
+.player-list-detail { container-type:inline-size; }
+@media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); } }
+@container (min-width:440px) { @media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:124px repeat(3,minmax(0,1fr)); } } }
+/* 4列が狭いときは能力の行を詰めて、長い名前（ポジショニングなど）を欄に収める。 */
+@container (min-width:440px) and (max-width:500px) { @media (orientation:landscape) { .player-list-detail .pd .pd-abil { column-gap:6px; } .player-list-detail .pd .pd-col .ability-bar { grid-template-columns:max-content minmax(3px,1fr) max-content; gap:2px; font-size:10px; } } }
+/* 重ね表示は幅があるので、操作とタブを1段に並べて能力を1画面に収める。 */
+@media (orientation:landscape) { .pro-overlay .pd-bar { display:flex; align-items:center; gap:8px; } .pro-overlay .pd-tools { flex:0 1 auto; max-width:60%; } .pro-overlay .pd-bar > .bar-tabs { flex:1 1 0; } }
+.pd, .pd > header { box-sizing:border-box; min-width:0; }
+/* 列幅の em は見出しと行で同じ物差しにし、固定部分の下は不透明にする。 */
+.player-list-head, .player-list-side .player-list-row { font-size:12px; line-height:1.25; }
+.player-list-head { position:sticky; top:0; z-index:4; border:1px solid transparent; padding:2px 4px; background:var(--game-paper,var(--surface,#26372e)); }
+.player-list-side .player-list-row { border-width:1px; }
+.player-list-fixed { position:sticky; left:0; z-index:2; background:inherit; box-sizing:border-box; }
+.player-list-head .player-list-fixed { z-index:5; background:var(--game-paper,var(--surface,#26372e)); }
+.player-list-name { overflow:hidden; }
+/* 絞り込みを行単位に揃える。 */
+.player-list-controls { flex-wrap:nowrap; min-width:0; }
+.player-list-controls > input { flex:1 1 7em; }
+.player-list-controls > details, .player-list-controls > small { flex:none; }
+.player-list-controls > small { white-space:nowrap; }
+.player-list-controls details[open] > div { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; box-sizing:border-box; width:min(300px,80vw); }
+.player-list-controls details[open] label { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
+.player-list-controls details[open] select { min-width:0; max-width:65%; }
+/* チーム情報は狭い詳細欄でもカードが互いに潰れない。 */
+.player-team-info { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
+.player-team-info > .card { min-width:0; overflow-wrap:anywhere; }
+.nat .player-list-side, .nat .player-list-detail { box-sizing:border-box; min-width:0; }
+
+.player-list-head button { box-sizing:border-box; width:100%; min-width:0; padding-inline:0; white-space:nowrap; }
+.player-list-controls summary { white-space:nowrap; }
+
+/* 高校以外の一覧は情報が少ないので幅を固定し、詳細に回す。 */
+@media (orientation:landscape) { .player-list-layout:not(.school-list) { grid-template-columns:minmax(0,310px) minmax(0,1fr); } }
+/* 列の幅は画面の向きで切り替える。横画面は主な列がスクロールなしで見えるように詰める。 */
+.player-list-layout { --player-columns:var(--player-columns-narrow); }
+@media (orientation:landscape) {
+  .player-list-layout { --player-columns:var(--player-columns-wide); }
+  .player-list-layout.school-list { grid-template-columns:minmax(240px,44%) minmax(0,1fr); }
+}
+/* 見出しの並べ替えは行と同じ左寄せ（面の大きいボタンにしない）。 */
+.player-list-side .player-list-head button { min-height:28px; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:transparent; color:inherit; font:inherit; text-align:left; justify-content:flex-start; }
+.player-list-side .player-list-head button.player-list-fixed { background:var(--game-paper,var(--surface,#26372e)); }
+/* サクセスの主人公の行。選択中は選択の色を優先する。 */
+.sx .player-list-side .player-list-row.player-list-own[aria-pressed="false"] { background:#dce8ff; color:#173e82; font-weight:800; }
+/* 選択中の行でもレベル枠は枠の文字色のまま（暗い配色は各テーマの指定が勝つ）。一覧の中のゲージは棒を短くする。 */
+:is(.shell,.sx) button.player-list-row[aria-pressed=true]:not(.mode-card):not(.player-pin) span.player-card-rank { color:#18489b; }
+.player-list-row .pro-gauge > i { width:36px; }
+@media (orientation:landscape) { .player-list-row .pro-gauge > i { width:24px; } }
+/* レーダーの下の軸ごとの数値と伸び。 */
+.pd .pd-axis { align-self:stretch; min-width:0; }
+.pd .pd-axis .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; gap:3px; min-height:0; font-size:11px; line-height:15px; white-space:nowrap; }

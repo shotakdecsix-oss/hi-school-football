@@ -3,6 +3,7 @@ import {html,useRef,useState} from './vendor/preact-htm.js';
 import {TitleCinema} from './titleCinema.js';
 import {LineIcon} from './lineIcon.js';
 import {MODE_ART, MODE_ART_CSS} from './titleModeArt.js';
+import {DataMove} from './dataMove.js';
 
 const MODES=[
   {key:'hs',name:'高校',kind:'チーム育成',tag:'青春・戦術',desc:'自校を育てて全国制覇を目指す',art:'hs'},
@@ -39,7 +40,7 @@ export function TitleModes({schoolHelp,actions,busy,saves}) {
       <div class="title-stage"><${TitleCinema}/></div>
       <div class="title-hero-copy"><h1>高校サッカー監督</h1>
         <span class="title-kicker">育成 × 戦術シミュレーション ・ KICK OFF TO NATIONALS</span></div>
-      <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>モード選択へ</button></div>
+      <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>モード選択へ</button><${DataMove} busy=${busy}/></div>
     </section>`:html`<section class="mode-select"><style>${MODE_ART_CSS}</style>
       <header><button onClick=${()=>setStage('title')}>‹ 戻る</button><h1>モード選択</h1></header>
       <div class="mode-grid" role="group" aria-label="モード">

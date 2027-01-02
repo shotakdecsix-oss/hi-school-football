@@ -332,6 +332,7 @@ await import('./nationOpponent.js'); // B23 段2
 await import('./nationalBand.js');
 await import('./schoolGrade.js');
 await import('./playerDetail.js'); // 代表・J 共通の選手詳細
+await import('./backup.js'); // データの引っ越し（全モードの書き出し・読み込み）
 await import('./pinLayout.js'); // ピッチの選手カードが重ならない
 await import('./trainingScene.js'); // 練習風景アニメーションの組み立て
 await import('./autoLineup.js'); // B135

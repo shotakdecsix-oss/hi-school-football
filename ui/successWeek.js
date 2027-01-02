@@ -1,3 +1,5 @@
+import { CupBracket } from './cupBracket.js';
+import { ScheduleList } from './scheduleList.js';
 import { StandingsTable } from './standingsTable.js';
 // 週の画面: 今週の練習（1 何を伸ばす → 2 効く練習 → 3 強さ）。上の行に節・相手・疲労・練習で使えるスキル。評価・要求の条件は「選手」タブ。
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
@@ -207,9 +209,9 @@ export function Cups({ state }) {
     const b = cupBracket(state, id), rows = b.stages.flatMap((st, i) => st.ties.filter((t) => t.own).map((t) => ({ stage: i, tie: t })));
     return html`<section class="card"><h2>${b.name}</h2>
       <p class="muted">${CUP_STAGES.length}回勝つと優勝（16クラブの1発勝負。同点は${CUPS[id].rules.et ? '延長・' : ''}PK）。${CUPS[id].rotate ? '若手・出番の少ない選手を多く使います。' : ''}${b.champion ? ' 優勝！' : b.out !== null ? ` ${CUP_STAGES[b.out]}で敗退。` : ''}</p>
-      <table class="sx-table"><tr><th>段階</th><th>日程</th><th>相手</th><th>結果</th></tr>
-        ${rows.map(({ stage, tie }) => html`<tr class=${tie.winner === own ? 'own-row' : ''}><td>${CUP_STAGES[stage]}</td><td>第${CUPS[id].weeks[stage] + 1}節の週</td><td>${name(tie.home === own ? tie.away : tie.home)}</td>
-          <td>${tie.score ? `${tie.winner === own ? '勝ち' : '負け'} ${tie.home === own ? tie.score[0] : tie.score[1]} - ${tie.home === own ? tie.score[1] : tie.score[0]}${tie.pk ? `（PK ${tie.home === own ? tie.pk[0] : tie.pk[1]} - ${tie.home === own ? tie.pk[1] : tie.pk[0]}）` : ''}` : '予定'}</td></tr>`)}</table></section>`;
+      <${CupBracket} own=${own} ownLabel="自クラブ" rounds=${b.stages.map(stage=>({label:stage.name,nodes:stage.ties.map(t=>({winner:t.winner,sides:[t.home,t.away].map((id,i)=>({id,name:name(id),score:t.score?`${t.score[i]}${t.pk?` (PK${t.pk[i]})`:''}`:''}))}))}))}/>
+      <${ScheduleList} containerTag="table" rowTag="tr" class="sx-table" header=${html`<tr><th>段階</th><th>日程</th><th>相手</th><th>結果</th></tr>`} rows=${rows.map(({ stage, tie }) => ({key:stage, class:tie.winner === own ? 'own-row' : '', content:html`<td>${CUP_STAGES[stage]}</td><td>第${CUPS[id].weeks[stage] + 1}節の週</td><td>${name(tie.home === own ? tie.away : tie.home)}</td>
+          <td>${tie.score ? `${tie.winner === own ? '勝ち' : '負け'} ${tie.home === own ? tie.score[0] : tie.score[1]} - ${tie.home === own ? tie.score[1] : tie.score[0]}${tie.pk ? `（PK ${tie.home === own ? tie.pk[0] : tie.pk[1]} - ${tie.home === own ? tie.pk[1] : tie.pk[0]}）` : ''}` : '予定'}</td>`}))}/></section>`;
   })}`;
 }
 // 上の行に出す節・相手と、カップ戦・代表の知らせ

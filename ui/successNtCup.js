@@ -1,4 +1,5 @@
 import { StandingsTable } from './standingsTable.js';
+import { CupBracket } from './cupBracket.js';
 // 代表の大会（B65 N-3）の画面: オフの「代表の大会」カード・試合前の画面・成績の履歴。state を変えない（操作は successApp.js）。
 import { html } from './vendor/preact-htm.js';
 import { NATIONS } from '../data/nations.js';
@@ -22,6 +23,7 @@ function CupView({ v, onPlay, onSkip }) {
     ${v.called ? html`<p>${v.first ? '初招集で' : ''}大会メンバーに招集されました。${v.active ? '' : v.hurt ? `試合中の怪我で離脱しました（日本は${label}）。` : `日本は${label}でした。`}</p>`
       : html`<p class="muted">今回は招集されていません（見るだけ）。日本は<strong>${label}</strong>。${champ ? `優勝は${name(champ)}。` : ''}</p>`}
     ${b.groups[b.jpnGroup] ? html`<${GroupTable} group=${b.groups[b.jpnGroup]}/>` : null}
+    <${CupBracket} own="jpn" ownLabel="日本" rounds=${b.stages.map(stage=>({label:stage.name,nodes:stage.ties.map(tie=>({winner:tie.winner,sides:[tie.a,tie.b].map((id,i)=>({id,name:name(id),score:tie.score?`${tie.score[i]}${tie.pk?` (PK${tie.pk[i]})`:''}`:''}))}))}))}/>
     <table class="sx-table"><tr><th>段階</th><th>相手</th><th>結果</th>${v.called ? html`<th>分</th><th>得点</th><th>採点</th>` : null}</tr>
       ${b.games.map((g, i) => { const h = v.res[i]; return html`<tr key=${g.k}><td>${g.stage}</td><td>${name(g.opp)}</td><td>${verdict(g)} ${res(g)}</td>
         ${v.called ? html`<td>${h?.min ?? 0}</td><td>${h?.goals ?? 0}</td><td>${h?.rating?.toFixed(1) ?? '−'}</td>` : null}</tr>`; })}</table>

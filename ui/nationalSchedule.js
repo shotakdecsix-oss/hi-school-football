@@ -1,5 +1,7 @@
 // B23: 代表の保存内容から、大会・日程の表示を組み立てる。
 import { StandingsTable } from './standingsTable.js';
+import { CupBracket } from './cupBracket.js';
+import { ScheduleList } from './scheduleList.js';
 import { html, useLayoutEffect, useMemo, useRef, useState } from './vendor/preact-htm.js';
 import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
@@ -37,20 +39,19 @@ function SchedulePlan({ state, plan, info, next, entry, busy, onPlay }) {
   return html`<div class="fixture-pages nat-calendar">${plan.map(({ year, steps }) => html`
     <section key=${year} ref=${year === (info?.year ?? plan.at(-1).year) ? active : null}>
       <h2>監督${seasonOf(state, year)}年目</h2>
-      <div class="nat-calendar-rows">${steps.map((step) => {
+      <${ScheduleList} class="nat-calendar-rows" rows=${steps.map((step) => {
         const current = step.index === info?.i;
         const past = step.index < state.cycle.step;
         const cup = step.kind === 'ac' || step.kind === 'wc';
         const status = current ? '開催中' : cup ? past && entry[step.kind] === true ? '終了' : entryLabel(entry[step.kind])
           : past ? '終了' : '未定';
-        return html`<article key=${step.index} class="compact-fixture soft-card" aria-current=${current ? 'step' : null}>
-          <span class="match-badge">${cup ? html`<${LineIcon} name="cups"/>` : '第' + (step.w + 1) + '枠'}</span>
+        return {key:step.index, class:'compact-fixture soft-card', current:current ? 'step' : null, period:html`<span class="match-badge">${cup ? html`<${LineIcon} name="cups"/>` : '第' + (step.w + 1) + '枠'}</span>`, content:html`
           <strong>${stepName(step)}</strong>
           ${current ? html`<span class="nat-current-match"><b>次の試合</b> ${next ? html`<${NationFlag} id=${next.opp} name=${next.name}/> ${next.name} · 第${next.k+1}戦` : '未定'}</span>` : null}
           <span class="nat-calendar-status">${status}</span>
           ${current && next ? html`<button disabled=${busy} onClick=${onPlay}>${callMade(state) ? '試合準備へ' : '招集へ'}</button>` : null}
-        </article>`;
-      })}</div>
+        `};
+      })}/>
     </section>`)}</div>`;
 }
 
@@ -84,17 +85,16 @@ function ScheduleResults({ state, run, games }) {
   const summaries = state.history.filter((h) => h.cycle !== state.cycle.no).slice().reverse();
   const cupKinds = ['ac', 'wc'].filter((kind) => run[kind] !== null);
   const friendly = run.fr.some(Boolean);
-  return html`<div class="fixture-pages">
-    ${games.map(({ step, game, foe, result, round }) => {
+  return html`<${ScheduleList} rows=${games.map(({ step, game, foe, result, round }) => {
       const [home, away] = result.score;
       const margin = home - away || (result.pk ? result.pk[0] - result.pk[1] : 0);
-      return html`<article key=${step.index + ':' + game} class="compact-fixture soft-card">
+      return {key:step.index + ':' + game, class:'compact-fixture soft-card', content:html`
         <span class="match-badge">${seasonOf(state, step.year)}年目</span>
         <span>${stepName(step)}${round ? ' · ' + round : ''}</span>
         <strong>${foe ?? '未定'}</strong>
         <span class="fixture-score"><${ResultMark} outcome=${margin > 0 ? 'win' : margin < 0 ? 'loss' : 'draw'}/> ${scoreLabel(result)}</span>
-      </article>`;
-    })}
+      `};
+    })}>
     ${friendly ? html`<article class="compact-fixture soft-card"><${LineIcon} name="ball"/><strong>今周期の親善試合</strong><span>${run.fr[0]}勝 ${run.fr[1]}分 ${run.fr[2]}敗</span></article>` : null}
     ${cupKinds.map((kind) => html`<article key=${kind} class="compact-fixture soft-card"><${LineIcon} name="cups"/><strong>${KIND_NAME[kind]}</strong><span>${resultLabel(run[kind])}</span></article>`)}
     ${summaries.map((h) => html`<article key=${h.cycle} class="compact-fixture soft-card nat-past-summary">
@@ -104,7 +104,7 @@ function ScheduleResults({ state, run, games }) {
       <span>アジア杯 ${h.ac === null ? '—' : resultLabel(h.ac)}</span><span>W杯 ${h.wc === null ? '—' : resultLabel(h.wc)}</span>
     </article>`)}
     ${!games.length && !friendly && !cupKinds.length && !summaries.length ? html`<p class="empty-state">まだ試合結果はありません</p>` : null}
-  </div>`;
+  </${ScheduleList}>`;
 }
 
 function Standings({ rows, label, pass }) {
@@ -120,13 +120,8 @@ function CupTable({ cup }) {
   return html`
     <h2>日本の組</h2>
     <${Standings} rows=${cup.groups[cup.jpnGroup].table} label="日本のグループ順位表"/>
-    ${cup.stages.map(({ name, ties }) => html`<section class="nat-cup-round" key=${name}>
-      <h2>${name}</h2>
-      ${ties.map((tie) => html`<article class="compact-fixture soft-card" key=${tie.a + ':' + tie.b}>
-        <strong><${NationFlag} id=${tie.a} name=${NAMES[tie.a]}/> ${NAMES[tie.a]} 対 <${NationFlag} id=${tie.b} name=${NAMES[tie.b]}/> ${NAMES[tie.b]}</strong><span>${scoreLabel(tie)}</span>
-      </article>`)}
-      ${cup.next?.stage === name ? html`<p class="nat-current-match">次の試合 · 日本 対 ${NAMES[cup.next.opp] ?? '未定'}</p>` : null}
-    </section>`)}`;
+    <${CupBracket} own="jpn" ownLabel="日本" rounds=${cup.stages.map(stage => ({label:stage.name,nodes:stage.ties.map(tie=>({winner:tie.winner,sides:[tie.a,tie.b].map((id,i)=>({id,name:html`<${NationFlag} id=${id} name=${NAMES[id]}/> ${NAMES[id]}`,score:tie.score?`${tie.score[i]}${tie.pk?` (PK${tie.pk[i]})`:''}`:''}))}))}))}/>
+    ${cup.next?.ko ? html`<p class="nat-current-match">次の試合 · 日本 対 ${NAMES[cup.next.opp] ?? '未定'}</p>` : null}`;
 }
 
 function CompetitionTable({ state, legacy, entry, q2, cup, run, selected, setSelected }) {

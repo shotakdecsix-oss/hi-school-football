@@ -1,0 +1,140 @@
+{
+ "name": "ck-v73",
+ "runs": [
+  {
+   "id": "goals-new",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "600",
+    "--seed",
+    "1"
+   ],
+   "shards": 3
+  },
+  {
+   "id": "goals-base",
+   "tool": "tools/batch.js",
+   "args": [
+    "--n",
+    "600",
+    "--seed",
+    "1"
+   ],
+   "shards": 3,
+   "ref": "main"
+  },
+  {
+   "id": "d1-new",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "1"
+   ],
+   "shards": 1
+  },
+  {
+   "id": "d1-base",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "1"
+   ],
+   "shards": 1,
+   "ref": "main"
+  },
+  {
+   "id": "d3-new",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "3"
+   ],
+   "shards": 1
+  },
+  {
+   "id": "d3-base",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "3"
+   ],
+   "shards": 1,
+   "ref": "main"
+  },
+  {
+   "id": "d5-new",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "5"
+   ],
+   "shards": 1
+  },
+  {
+   "id": "d5-base",
+   "tool": "tools/calib.js",
+   "args": [
+    "600",
+    "5"
+   ],
+   "shards": 1,
+   "ref": "main"
+  },
+  {
+   "id": "press-new",
+   "tool": "tools/wxpress.js",
+   "args": [
+    "96",
+    "1"
+   ],
+   "shards": 1
+  },
+  {
+   "id": "press-base",
+   "tool": "tools/wxpress.js",
+   "args": [
+    "96",
+    "1"
+   ],
+   "shards": 1,
+   "ref": "main"
+  },
+  {
+   "id": "style-new",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "shards": 3
+  },
+  {
+   "id": "style-base",
+   "tool": "tools/style.js",
+   "args": [
+    "--n",
+    "96"
+   ],
+   "shards": 3,
+   "ref": "main"
+  },
+  {
+   "id": "freeze-new",
+   "tool": "tools/freeze.js",
+   "args": [
+    "120"
+   ],
+   "shards": 2
+  },
+  {
+   "id": "freeze-base",
+   "tool": "tools/freeze.js",
+   "args": [
+    "120"
+   ],
+   "shards": 2,
+   "ref": "main"
+  }
+ ]
+}

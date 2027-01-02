@@ -109,3 +109,8 @@
 .suspended-dialog { max-width: min(360px, 92vw); font-size: 12px; }
 /* 控えは右の列の下。入りきらない分はこの列だけ縦スクロール */
 .bench-head { position: sticky; top: 0; z-index: 2; background: var(--game-paper, var(--surface-raised)); border-radius: 6px; padding-inline: 6px; }
+
+@media (max-width:600px) {
+  #app .shell .side-main .face-pin .fp-text .fp-stars {font-size:8px;letter-spacing:-1.5px;white-space:nowrap;}
+  .fp-foot {min-width:0;gap:0;}
+}

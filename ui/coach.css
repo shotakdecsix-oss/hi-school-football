@@ -1201,3 +1201,9 @@ button,select {font-size:var(--font-caption);}
 .tactic-presets .slot-head strong {min-width:0;overflow-wrap:anywhere;word-break:break-all;}
 .tactic-presets .library-entry strong {overflow:visible;white-space:normal;overflow-wrap:anywhere;word-break:break-all;}
 .tactic-presets .slot-tags {flex-wrap:wrap;}
+
+/* 行動の選手名・調子を札の幅で折り返す。 */
+.action-conversation > div {min-width:0;}
+.action-conversation .player-label {display:inline-flex;flex-wrap:wrap;max-width:100%;}
+.action-conversation .player-label-marks {flex-wrap:wrap;}
+.tactics-screen .style-grid button {padding:14px;min-width:0;overflow-wrap:anywhere;}

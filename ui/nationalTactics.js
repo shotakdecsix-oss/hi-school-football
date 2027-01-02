@@ -9,7 +9,8 @@ import { ScreenHelp } from './coachHelp.js';
 import { LineIcon } from './lineIcon.js';
 import { hasStartingEleven, validateSetup } from '../sim/friendly.js';
 import { ntView } from './nationalPlay.js';
-import { baseTactics, saveTactics, removeTactics } from '../sim/national/tactics.js';
+import { baseTactics, saveTactics, removeTactics, editTactics } from '../sim/national/tactics.js';
+import { NATIONAL_HISTORICAL_TACTICS } from '../data/nationalHistoricalTactics.js';
 import { activeCaptain } from '../sim/national/captain.js';
 import { squadPool } from '../sim/national/save.js';
 import { rosterIds } from '../sim/national/cycle.js';
@@ -33,7 +34,8 @@ export function BaseTactics({ state, busy, onSave, draft, onDraft }) {
     <${HeadRow}>
       <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</${HeadRow}>
     <${TacticsScreen} state=${view} busy=${busy} draft=${draft} onDraft=${onDraft}
-      onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
+      history=${NATIONAL_HISTORICAL_TACTICS}
+      onSave=${(setup) => run(() => saveTactics(view, setup))} onEdit=${(change) => run(() => editTactics(view, change))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }
 
 const TABS = [['スタメン', 'player'], ['当日指示', 'instr'], ['セットプレー', 'tech'], ['個人指示', 'target']];

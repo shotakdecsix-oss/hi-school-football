@@ -83,9 +83,9 @@ try{
         await clickText('背番号');await wait('!!document.querySelector(".shirt-grid")');await clickText('状態');
         await contains('戦術');await wait('!!document.querySelector(".tactics-screen")');
         await contains('スタイル');await contains('ゲーゲンプレス');await contains('枠1に保存');await wait('document.body.innerText.includes("保存しました")');
-        await contains('プリセット');await wait('!!document.querySelector(".slot-panel .formation-preview")');
+        await contains('戦術帳');await wait('!!document.querySelector(".slot-panel .formation-preview")');
         await navigate('/game.html');await clickText('モード選択へ');await clickText('続きから');
-        await wait('!!document.querySelector(".home-screen")');await contains('戦術');await contains('プリセット');
+        await wait('!!document.querySelector(".home-screen")');await contains('戦術');await contains('戦術帳');
         await wait('!!document.querySelector(".slot-panel .formation-preview")');
       }
       await navigate(prefix+'/success.html?go=new');await click('.sx-form button:not([type])');
@@ -123,7 +123,7 @@ try{
     console.log('代表 HUD・交代予約・指定分計算・試合結果を確認');
   }else if(mode==='otherMatches'){
     await navigate('/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
-    await wait('!!document.querySelector(".sx.pro .bar-nav")');await clickText('先発');await wait('document.body.innerText.includes("プリセット")');
+    await wait('!!document.querySelector(".sx.pro .bar-nav")');await clickText('先発');await wait('document.body.innerText.includes("戦術帳")');
     await clickText('🏠 ホーム');await clickText('試合を観戦');await wait('!!document.querySelector(".match-hud")');
     await sleep(3000);await capture('league-match-after');
     const calculate=async()=>{await click('.bar-more');await clickText('指定分まで飛ばす');await wait('!!document.querySelector("dialog[aria-label=指定分まで飛ばす][open]")');

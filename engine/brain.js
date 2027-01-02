@@ -761,6 +761,7 @@ export function think(m) {
   if (live && own < 0) predictBall(m);
   for (let k = 0; k < 2; k++) planTeam(m, k, P, own, live);
   if (N[I.SETP] > 0) setPieceTargets(m);
+  else if (CK_HOLD > 0 && live && own < 0 && N[I.CKF] > 0 && N[I.CKF] === N[I.KICKT] && m.t - N[I.CKF] < CK_HOLD) ckHold(m); // v73: コーナーの球が飛んでいる間
 }
 
 // ── 再開（スローイン・ゴールキック・コーナー）──
@@ -824,10 +825,69 @@ export function keepOut(sp, x, y, rx, ry) {
   return null;
 }
 // コーナーで攻撃側の選手が入る位置 [ゴールラインからの距離, 蹴る側へのずれ]
-const CORNER_SPOTS = [[5, 2.5], [9, 0.5], [6.5, -5], [14, -3], [4, -1.5], [12, 4]]; // v39: 4人→6人（コーナーの得点が減りすぎたため）
+const CORNER_SPOTS = [[5, 2.5], [9, 0.5], [6.5, -5], [11, -3.5], [4, -1.5], [12, 4]]; // v39: 4人→6人（コーナーの得点が減りすぎたため）。v73: 4人目を [14,-3]→[11,-3.5]（ファーの受け手が1人だけだった）
 // コーナーの守備の位置（v39）[ゴールラインからの距離, 蹴る側へのずれ]。ポスト2人・ゾーン。攻撃側の選手には、その位置からゴール側 CK_MARK_D m で付く
 const CK_DEF_POST = [[1.0, 3.0], [1.0, -3.0]], CK_DEF_ZONE = [[5.5, 0], [11, 1.5], [11, -4.5], [16.5, 0]], CK_MARK_D = 2.2, CK_MARK_N = 4, CK_ZONE_N = 2; // 付く人数の上限（攻撃6人のうち、ヘディングの強い順に4人。残りの2人はゾーン守備が見る）
 const CK_AX = new Float64Array(CORNER_SPOTS.length), CK_AY = new Float64Array(CORNER_SPOTS.length), CK_U = new Uint8Array(11); // 作業用（毎tick書き直す。状態ではない）
+// コーナーのゴール前の位置（攻撃6人・守備）。蹴る前（setPieceTargets）と、蹴った球が飛んでいる間（ckHold）が同じ式
+function cornerTargets(m, tk, rx, ry) {
+  const { N, px, tx, ty, pc, team, ab, usedO } = m, rt = team[tk];
+  let nAtt = 0;
+  // 攻撃側: ヘディングに強い6人がゴール前の決まった位置へ
+  const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
+  usedO.fill(0);
+  for (let n = 0; n < CORNER_SPOTS.length; n++) {
+    let a = -1, ba = -1e9;
+    for (let s = 1; s < 11; s++) {
+      const i = rt * 11 + s;
+      if (i === tk || usedO[i]) continue;
+      const sc = ab[i * NAB + AB.HED] + 0.5 * ab[i * NAB + AB.JMP] - 0.02 * Math.abs(px[i] - sx * (HL - 8));
+      if (sc > ba) { ba = sc; a = i; }
+    }
+    if (a < 0) break;
+    usedO[a] = 1;
+    tx[a] = sx * (HL - CORNER_SPOTS[n][0]); ty[a] = sy * CORNER_SPOTS[n][1]; pc[a] = 0.85;
+    CK_AX[n] = tx[a]; CK_AY[n] = ty[a]; nAtt = n + 1;
+  }
+  // 守備側（v39。SHO「CK守備が、ゴール前の相手選手にしか付いていない」）: 個人指示「前に残る」の選手以外は全員ゴール前の守備位置へ。
+  // 優先順に、ポスト2人 → 攻撃側の強い順に CK_MARK_N 人へ付く（ゴール側）→ ゾーン（6ヤード・エリア縁）。各位置へ、まだ空いている最寄りの選手を割り当てる。人数が足りなければ後ろの位置を空ける。
+  const d0 = (1 - rt) * 11;
+  let nd = 0;
+  for (let s = 1; s < 11; s++) { const i = d0 + s; CK_U[s] = (N[I.CARD + i] === 2 || m.ins[i * 4] > 0) ? 1 : 0; if (!CK_U[s]) nd++; }
+  const nMk = nAtt < CK_MARK_N ? nAtt : CK_MARK_N, nSp = CK_DEF_POST.length + nMk + CK_ZONE_N;
+  for (let q = 0; q < nSp && nd > 0; q++) {
+    let wx, wy;
+    if (q < CK_DEF_POST.length) { wx = sx * (HL - CK_DEF_POST[q][0]); wy = sy * CK_DEF_POST[q][1]; }
+    else if (q < CK_DEF_POST.length + nMk) { const n = q - CK_DEF_POST.length; wx = CK_AX[n] + sx * CK_MARK_D; wy = CK_AY[n]; }
+    else { const z = CK_DEF_ZONE[q - CK_DEF_POST.length - nMk]; wx = sx * (HL - z[0]); wy = sy * z[1]; }
+    let bi = -1, bd = 1e18;
+    for (let s = 1; s < 11; s++) { if (CK_U[s]) continue; const i = d0 + s, dx = px[i] - wx, dy = m.py[i] - wy, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; bi = s; } }
+    if (bi < 0) break;
+    CK_U[bi] = 1; nd--;
+    const i = d0 + bi; tx[i] = wx; ty[i] = wy; pc[i] = 0.9;
+  }
+}
+// v73: コーナーの浮き球が飛んでいて、まだ誰も触っていない間は、ゴール前の選手は位置を保ち（v72 は蹴った瞬間に通常の持ち場へ戻り、受け手以外がゴール前を離れた）、
+// 攻撃側の、着地点に近い CK_RUSH 人（受け手以外）が着地点へ詰める。追う・受ける役の選手と、ゴール前にいない選手は通常どおり。CK_HOLD=0 で v72
+const CK_HOLD = 60, CK_RUSH = 2, CK_BX = 20, CK_BY = 16; // 保つ最長の tick・詰める人数・対象（ゴールラインから CK_BX m・中央から CK_BY m 以内）
+const CK_TX = new Float64Array(NP), CK_TY = new Float64Array(NP), CK_PC0 = new Float64Array(NP); // 作業用
+function ckHold(m) {
+  const { F, N, px, py, tx, ty, pc, act, team, slot } = m, tk = N[I.TAKER], rx = F[F_R], ry = F[F_R + 1], sx = rx > 0 ? 1 : -1;
+  CK_TX.set(tx); CK_TY.set(ty); CK_PC0.set(pc);
+  cornerTargets(m, tk, rx, ry);
+  for (let i = 0; i < NP; i++) if (i === tk || act[i] === ACT.CHASE || act[i] === ACT.RECV || px[i] * sx <= HL - CK_BX || Math.abs(py[i]) >= CK_BY) { tx[i] = CK_TX[i]; ty[i] = CK_TY[i]; pc[i] = CK_PC0[i]; }
+  const lx = N[I.CKX] / 100, ly = N[I.CKY] / 100, j0 = team[tk] * 11;
+  for (let n = 0, used = 0; n < CK_RUSH; n++) {
+    let bi = -1, bd = 1e18;
+    for (let i = j0 + 1; i < j0 + 11; i++) {
+      if (i === tk || i === N[I.RECV] || (used & (1 << (i - j0))) || N[I.CARD + i] === 2 || slot[i] === 0) continue;
+      const d = (px[i] - lx) * (px[i] - lx) + (py[i] - ly) * (py[i] - ly);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (bi < 0) break;
+    used |= 1 << (bi - j0); tx[bi] = lx; ty[bi] = ly; pc[bi] = 1;
+  }
+}
 function setPieceTargets(m) {
   const { F, N, px, tx, ty, pc, team, ab, usedO } = m;
   const sp = N[I.SETP], tk = N[I.TAKER], rt = team[tk], rx = F[F_R], ry = F[F_R + 1];
@@ -836,40 +896,7 @@ function setPieceTargets(m) {
   const gkD = (1 - rt) * 11;
   let nAtt = 0;
   if (sp === SP.PEN) { const sx = rx > 0 ? 1 : -1; tx[gkD] = sx * (HL - 0.5); ty[gkD] = 0; pc[gkD] = 0.8; } // ペナルティ: 守るGKはゴールライン上
-  if (sp === SP.CORNER) { // 攻撃側: ヘディングに強い6人がゴール前の決まった位置へ
-    const sx = rx > 0 ? 1 : -1, sy = ry > 0 ? 1 : -1;
-    usedO.fill(0);
-    for (let n = 0; n < CORNER_SPOTS.length; n++) {
-      let a = -1, ba = -1e9;
-      for (let s = 1; s < 11; s++) {
-        const i = rt * 11 + s;
-        if (i === tk || usedO[i]) continue;
-        const sc = ab[i * NAB + AB.HED] + 0.5 * ab[i * NAB + AB.JMP] - 0.02 * Math.abs(px[i] - sx * (HL - 8));
-        if (sc > ba) { ba = sc; a = i; }
-      }
-      if (a < 0) break;
-      usedO[a] = 1;
-      tx[a] = sx * (HL - CORNER_SPOTS[n][0]); ty[a] = sy * CORNER_SPOTS[n][1]; pc[a] = 0.85;
-      CK_AX[n] = tx[a]; CK_AY[n] = ty[a]; nAtt = n + 1;
-    }
-    // 守備側（v39。SHO「CK守備が、ゴール前の相手選手にしか付いていない」）: 個人指示「前に残る」の選手以外は全員ゴール前の守備位置へ。
-    // 優先順に、ポスト2人 → 攻撃側の強い順に CK_MARK_N 人へ付く（ゴール側）→ ゾーン（6ヤード・エリア縁）。各位置へ、まだ空いている最寄りの選手を割り当てる。人数が足りなければ後ろの位置を空ける。
-    const d0 = (1 - rt) * 11;
-    let nd = 0;
-    for (let s = 1; s < 11; s++) { const i = d0 + s; CK_U[s] = (N[I.CARD + i] === 2 || m.ins[i * 4] > 0) ? 1 : 0; if (!CK_U[s]) nd++; }
-    const nMk = nAtt < CK_MARK_N ? nAtt : CK_MARK_N, nSp = CK_DEF_POST.length + nMk + CK_ZONE_N;
-    for (let q = 0; q < nSp && nd > 0; q++) {
-      let wx, wy;
-      if (q < CK_DEF_POST.length) { wx = sx * (HL - CK_DEF_POST[q][0]); wy = sy * CK_DEF_POST[q][1]; }
-      else if (q < CK_DEF_POST.length + nMk) { const n = q - CK_DEF_POST.length; wx = CK_AX[n] + sx * CK_MARK_D; wy = CK_AY[n]; }
-      else { const z = CK_DEF_ZONE[q - CK_DEF_POST.length - nMk]; wx = sx * (HL - z[0]); wy = sy * z[1]; }
-      let bi = -1, bd = 1e18;
-      for (let s = 1; s < 11; s++) { if (CK_U[s]) continue; const i = d0 + s, dx = px[i] - wx, dy = m.py[i] - wy, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; bi = s; } }
-      if (bi < 0) break;
-      CK_U[bi] = 1; nd--;
-      const i = d0 + bi; tx[i] = wx; ty[i] = wy; pc[i] = 0.9;
-    }
-  }
+  if (sp === SP.CORNER) cornerTargets(m, tk, rx, ry);
   for (let i = 0; i < NP; i++) { // 相手は規定の距離の外へ（ペナルティは、蹴る人と守るGK以外の全員）
     if (sp === SP.PEN ? (i === tk || i === gkD) : team[i] === rt) continue;
     const o = keepOut(sp, tx[i], ty[i], rx, ry);

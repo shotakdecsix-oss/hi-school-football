@@ -1,4 +1,4 @@
-import {PlayerCard,usePlayerPreview,PlayerPreviewDialog} from './playerCard.js';
+import {PlayerList} from './playerCard.js';
 // ホーム・名簿・順位表（戦術は proTactics.js）。
 import { html, useState } from './vendor/preact-htm.js';
 import { ROUNDS, divisionName, divisionOf } from '../sim/pro/consts.js';
@@ -69,13 +69,12 @@ export function Standings({ state }) {
     <section class="card pro-standings pro-scroll"><${Table} rows=${tableOf(state, level)} club=${state.club} level=${level} total=${tableOf(state, level).length}/></section></div>`;
 }
 export function Roster({ state }) {
-  const quick=usePlayerPreview(), [detail, setDetail] = useState(null);
+  const [picked, setPicked] = useState(null), player = state.players.find(p => p.id === picked) ?? state.players[0];
   const money = moneyOf(state);
   return html`<div class="sx-body pro-home">
     <div class="pro-strip"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/>
       <${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></div>
-    <section class="card pro-scroll"><table class="pro-table pro-roster"><thead><tr><th>番</th><th>名前</th><th>位置</th><th>齢</th><th>総合</th><th>年俸</th><th>残</th><th>得点</th></tr></thead>
-    <tbody>${state.players.map((p) => html`<tr ...${quick.bind(p)} onClick=${() => setDetail(p.id)} class=${p.origin ? 'own-row' : ''}><td data-label="番">${p.play.no}</td>
-      <td data-label="名前"><button type="button" class="pd-name" aria-label=${`${p.name.join(' ')}の詳細`}><${PlayerCard} player=${p} number="" position="" compact=${true} conditions=${false}/></button>${p.origin ? html` <span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}</td>
-      <td data-label="位置" title=${POSITION_NAMES[p.play.mainPosition]}><span class="pro-pos">${p.play.mainPosition}</span></td><td data-label="齢">${ageOn(p.born, 0)}</td><td data-label="総合"><${Ovr} p=${p}/></td><td data-label="年俸">${yen(salaryOf(state, p))}</td><td data-label="残">${Math.max(1, contractUntil(state, p) - state.season + 1)}</td><td data-label="得点">${p.play.season.g}</td></tr>`)}</tbody></table></section><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/>${detail ? html`<${ProDetail} state=${state} id=${detail} onClose=${() => setDetail(null)}/>` : null}</div>`;
+    <${PlayerList} players=${state.players} selected=${player?.id} onSelect=${setPicked} nameWidth="10em" levelWidth="5.5em" wide=${{name:'9em',level:'4.5em'}} level=${p => html`<${Ovr} p=${p}/>`} columns=${[{label:'年齢',wide:'2.5em',value:p=>ageOn(p.born,0)},{label:'年俸',width:'8em',wide:'5.5em',value:p=>yen(salaryOf(state,p))},{label:'契約残',wide:'3.5em',value:p=>Math.max(1,contractUntil(state,p)-state.season+1)},{label:'得点',wide:'2.5em',value:p=>p.play.season.g}]}
+      extra=${p => p.origin ? html`<span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}
+      detail=${player ? html`<${ProDetail} state=${state} id=${player.id} inline=${true}/>` : null}/></div>`;
 }

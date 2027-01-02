@@ -52,3 +52,24 @@ export function PlayerPreviewDialog({preview,onClose}) {
     <div class="preview-abilities">${values.map(v=>html`<div><span>${v.label}</span><i><b style=${{width:v.value*5+'%'}}/></i><strong>${highSchoolRank(v.value*10)} · ${v.value.toFixed(1)}</strong></div>`)}</div>
   </dialog>`;
 }
+
+// 一覧と詳細の共通の枠。表示値や追加情報は呼び出し側が渡す。
+export function PlayerList({players, selected, onSelect, number, position, level, extra, columns = [], detail, controls, className = "", rowClass = "", scrollTo = null, previewProps = null, onSort = null, sortKey = null, sortDirection = 1, sideClass = "", detailClass = "", nameWidth = "11em", formText = false, levelWidth = "3em", wide = {}}) {
+  const quick=usePlayerPreview(), listRef=useRef(null);
+  useEffect(()=>{if(scrollTo != null) listRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});},[scrollTo]);
+  const form = players.some(p => formPercent(p) !== null), hasFatigue = fatigueShown.on && players.some(p => Number.isFinite(p.play?.cond?.fatigue));
+  const grid = `2.5em ${nameWidth} 3em ${levelWidth}${form?(formText?' 4em':' 3em'):''}${hasFatigue?' 3.5em':''}${columns.map(c=>` ${c.width ?? '5em'}`).join('')}`;
+  // 横画面は列を詰める（縦画面は上の幅のまま）。並べ替えできる一覧は見出しの矢印の分を残す。
+  const narrowCell=onSort?'3em':'2.5em';
+  const wideGrid = `2em ${wide.name ?? nameWidth} ${narrowCell} ${wide.level ?? '2.5em'}${form?` ${wide.form ?? narrowCell}`:''}${hasFatigue?` ${narrowCell}`:''}${columns.map(c=>` ${c.wide ?? c.width ?? '5em'}`).join('')}`;
+  const heading=(label,key,cls="")=>onSort&&key?html`<button class=${cls} type="button" aria-label=${`${label}で並べ替え`} onClick=${()=>onSort(key)}>${label}${sortKey===key?(sortDirection===1?' ↑':' ↓'):''}</button>`:html`<span class=${cls}>${label}</span>`;
+  return html`<div class=${`player-list-layout ${className}`} style=${{'--player-columns-narrow':grid,'--player-columns-wide':wideGrid}}><div class=${`player-list-side ${sideClass}`}>${controls}
+    <div class="player-list-rows" ref=${listRef}><div class="player-list-head">${heading('番号',null)}${heading('名前','name','player-list-fixed')}${heading('位置','position')}${heading('総合',null)}${form?heading('調子','form'):null}${hasFatigue?heading('疲労','fatigue'):null}${columns.map(c=>heading(c.label,c.key))}</div>${players.map(p => {
+      const f=formPercent(p), fatigue=p.play?.cond?.fatigue;
+      return html`<button type="button" key=${p.id} class=${`player-list-row ${typeof rowClass==='function'?rowClass(p):rowClass}`} ...${quick.bind(p,previewProps?.(p) ?? {})} aria-pressed=${p.id===selected} onClick=${()=>onSelect(p.id)}>
+        <span>${number ? number(p) : p.play?.no}</span><span class="player-list-name player-list-fixed"><${Portrait} player=${p} size=${28}/><span class="player-list-text"><b>${Array.isArray(p.name)?p.name.join(' '):p.name}</b>${extra?html`<span class="player-list-meta">${extra(p)}</span>`:null}</span></span>
+        <span>${position ? position(p) : p.play?.mainPosition ?? primaryPosition(p)}</span><span>${level?.(p)}</span>
+        ${form?html`<span>${f!==null ? html`<span title=${'調子 '+f+'%'}>${formArrow(p)}${formText?`${f}%`:''}</span>` : null}</span>`:null}
+        ${hasFatigue?html`<span>${Number.isFinite(fatigue) ? html`<meter min="0" max="100" value=${fatigue} aria-label=${'疲労 '+Math.round(fatigue)+'%'}/>` : null}</span>`:null}${columns.map(c=>html`<span>${c.value(p)}</span>`)}</button>`;
+    })}</div></div><div class=${`player-list-detail ${detailClass}`}>${detail}</div><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
+}

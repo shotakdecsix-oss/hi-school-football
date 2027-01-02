@@ -1,50 +1,32 @@
 {
- "name": "ck-v73-d3",
+ "name": "ck-v73-app",
  "runs": [
   {
-   "id": "d3b-new",
-   "tool": "tools/calib.js",
+   "id": "app-new",
+   "tool": "tools/ck.js",
    "args": [
-    "900",
-    "3",
-    "1",
-    "100000"
+    "200",
+    "1"
    ],
-   "shards": 3
+   "env": {
+    "APP": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60
   },
   {
-   "id": "d3b-base",
-   "tool": "tools/calib.js",
+   "id": "app-base",
+   "tool": "tools/ck.js",
    "args": [
-    "900",
-    "3",
-    "1",
-    "100000"
+    "200",
+    "1"
    ],
-   "shards": 3,
-   "ref": "main"
-  },
-  {
-   "id": "d3b-hold0",
-   "tool": "tools/calib.js",
-   "args": [
-    "900",
-    "3",
-    "1",
-    "100000"
-   ],
-   "shards": 3,
-   "ref": "289c169b771b3dc5cc9051df3885c04177127503"
-  },
-  {
-   "id": "d3-hold0",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "3"
-   ],
-   "shards": 2,
-   "ref": "289c169b771b3dc5cc9051df3885c04177127503"
+   "env": {
+    "APP": "1"
+   },
+   "shards": 1,
+   "attemptMinutes": 60,
+   "ref": "896e4849daecba50cd9f7835cab46766145e980c"
   }
  ]
 }

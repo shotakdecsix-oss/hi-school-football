@@ -9,7 +9,7 @@ export const SHAPE = {
   STEP: 1, TOL: 0.3, // 並べ直す間隔 (m)・直線にまとめる幅 (m)
   MAX: LINE_MAX - 0.2, MIN: 3, // 長さの上限（0.1m に丸めても上限を超えないように手前で切る）と下限 (m)
 };
-export const LINE_COOL_SEC = 10; // ドリブルの線を引いたあと、次の線を引けない間（試合の中の秒。SHO 2027-01-01）
+export const LINE_COOL_SEC = 5; // ドリブルの線を引いたあと、次の線を引けない間（試合の中の秒。SHO 2027-01-01）
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const lenOf = (p) => p.reduce((n, q, i) => (i ? n + d2(q, p[i - 1]) : 0), 0);
 

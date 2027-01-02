@@ -30,9 +30,5 @@
  "速度の一覧 | ui/matches.js | [1,2,5,10…]",
  "速度の一覧 | ui/proMatch.js | [1,2,5,10…]",
  "速度の一覧 | ui/proMatch.js | [1,2,5,10…]",
- "速度の一覧 | ui/successMatch.js | [1,2,5,10…]",
- "順位表 | ui/schedule.js | 順位の見出し",
- "順位表 | ui/schedule.js | 順位の見出し",
- "順位表 | ui/successNtCup.js | 順位の見出し",
- "順位表 | ui/successWeek.js | 順位の見出し"
+ "速度の一覧 | ui/successMatch.js | [1,2,5,10…]"
 ]

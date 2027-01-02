@@ -407,7 +407,7 @@ function Match({ prepared, mode: first, intro, onFinish, onBack, onRetry, crowd 
       ${entry && !goals.length ? html`<div class="sx-entry" role="status">★ 途中出場！<small>${entry}</small></div>` : null}
       ${banner ? html`<div class="sx-fruit" role="status">練習の成果！<small>${SCENES[prepared.focus.scene].name}</small></div>` : null}
       ${bubble && !done ? html`<p class=${`sx-bubble sx-bubble-${bubble.style}`} role="status">★ ${bubble.text}</p>` : null}
-      ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} is3d=${mode3d}/>` : null}
+      ${hold && !done ? html`<${ChoicePanel} key=${hold.t} hold=${hold} half=${f.half} frame=${f} players=${shown.players[0]} busy=${busy} error=${holdError} onPick=${pick} onEval=${(cand) => client.current.send('eval', { cand })} changes=${view.input.changes} is3d=${mode3d}/>` : null}
       ${keepCam && !hold && !done && !goals.length ? html`<${HoldCam} cam=${keepCam}/>` : null}
       ${done ? html`<div class="sx-fulltime"><h2>試合終了 ${f.score.join(' - ')}</h2>${result?.judge.fruits.length ? html`<p>練習の成果 ${result.judge.fruits.length}回！</p>` : null}${plan.current ? html`<p class="sx-final-rate"><${SceneIcon} kind="total" size=${18}/> 採点 <b>${result?.judge.rating?.toFixed(1)}</b>${Math.abs(plan.current.rest) > 0.04 ? html` <small>（総合 ${plan.current.rest > 0 ? '▲+' : '▼'}${plan.current.rest.toFixed(1)}）</small>` : null}</p>` : null}${statsButton}${reportButton}</div>` : null}</section>
     <aside class="match-side">${max && side ? html`<button class="side-close" onClick=${() => setSide(false)}>✕ 閉じて観戦に戻る</button>` : null}

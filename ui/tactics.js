@@ -530,6 +530,11 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
     const run=pending.run,value=ref.current.setup;
     if(await saveCurrent())run(value);
   }
+  // 仮の「試合で使う」（便B で作り替える）。開いている枠の中身はそのままで、試合用の枠だけを替える
+  async function useSlot(){
+    const n=ref.current.edit.slot;
+    if(await commit(n))setNotice(`枠${n}を試合で使います`);
+  }
   async function removeSlot() {
     const n=edit.slot,id=tacticSlotId(n);
     setAsk(null);
@@ -573,7 +578,8 @@ export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=
     </aside>`
     :html`<aside class="slot-panel" aria-label="枠の操作">
       <p class="slot-count"><${LineIcon} name="report"/> ${editSlotTactic&&!making?html`<b>${edit.slot}</b> `:null}<small>${presets.length}/${TACTIC_PRESET_LIMIT}</small></p>
-      ${editSlotTactic&&!making?html`<${FormationPreview} tactic=${editSlotTactic}/>
+      ${editSlotTactic&&!making?html`${editSlotTactic.id===inUse?html`<small class="slot-match">試合で使用中</small>`:html`<button class="slot-match" disabled=${!savable||dirty} onClick=${useSlot}>試合で使う</button>`}
+        <${FormationPreview} tactic=${editSlotTactic}/>
         ${nameInput(name,v=>setCur({...ref.current,name:v,dirty:true,touched:true}))}
         ${ask==='del'?html`<p class="slot-ask" role="alert">${editSlotTactic.id===inUse?'使用中。削除する？':'削除する？'}</p>
           <div class="slot-actions"><button class="danger" disabled=${busy} onClick=${removeSlot}><${LineIcon} name="check"/> はい</button><button disabled=${busy} onClick=${()=>setAsk(null)}>やめる</button></div>`

@@ -38,6 +38,14 @@ assert.equal(text(edited, 1), text(state, 1));
 assert.notEqual(text(edited, 2), text(state, 2));
 assert.equal(edited.club.tactics.length, 2);
 
+// 試合で使う: 中身は1文字も変えず、試合用の枠だけが替わる（先発・控えもそのまま）
+const used = saveBaseSetup(state, { ...slotSetup(state, 2), preset: { id: tacticSlotId(2) } });
+assert.equal(used.club.lineup.tactic, 'preset-2');
+assert.equal(JSON.stringify(used.club.tactics), JSON.stringify(state.club.tactics));
+assert.deepEqual(used.club.lineup.starters, state.club.lineup.starters);
+assert.deepEqual(used.club.lineup.subs, state.club.lineup.subs);
+assert.equal(serialize(state), before);
+
 // 元が3種類のどれでも、調整して枠3に保存 → 枠3に入り、ほかの枠は変わらない
 assert.equal(freeSlot(state.club.tactics), 3);
 for (const [source, label] of [[formation, '3-5-2'], [classic, entry.name], [ownSlot, '基本戦術']]) {

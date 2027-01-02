@@ -1160,4 +1160,6 @@ button,select {font-size:var(--font-caption);}
 .formation-picker .formation-preview {width:100%;max-height:60px;}
 @media(max-width:750px){.edit-band{gap:3px 6px;}.edit-band .edit-steps{margin-left:0;order:3;}.edit-band .edit-actions button{padding:4px 9px;}}
 .tactic-presets .slot-grid {align-content:start;}
+.tactic-presets small.slot-match {color:#1d6b45;font-size:var(--font-caption);}
+.coach-screen .tactic-presets button.slot-match:not(:disabled) {background:#1f7a52;border-color:#0f3d29;color:#fff;font-weight:700;}
 @media(max-width:500px){.tactic-presets {grid-template-columns:minmax(0,1fr);}}

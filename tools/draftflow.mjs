@@ -143,12 +143,20 @@ try {
     ok(/枠1[\s\S]*変更あり/.test(await band().innerText()) && await saved() === base1, `${W} やめると変更を持ったまま枠1に戻る`);
     await tabTo('プリセット'); await page.locator('.slot-cell').nth(3).click(); await band().getByRole('button', { name: '捨てる' }).click(); await page.waitForTimeout(200);
     ok(/枠4/.test(await band().innerText()) && await saved() === base1, `${W} 捨てて枠4へ`);
+    // 試合で使う: 中身を変えずに試合用の枠だけが替わる
+    await tabTo('プリセット'); await page.locator('.slot-cell').nth(0).click(); await page.waitForTimeout(200);
+    const u0 = JSON.parse(await saved()), use = page.locator('.slot-panel button.slot-match');
+    await shot('use_button'); await use.click(); await page.waitForTimeout(800); await closeAsk();
+    const u1 = JSON.parse(await saved());
+    ok(u0[1].tactic === 'preset-4' && u1[1].tactic === 'base' && JSON.stringify(u0[0]) === JSON.stringify(u1[0]) && await use.count() === 0, `${W} 試合で使う: 中身は同じで試合用が枠1に替わる`);
+    await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
+    const base2 = await saved();
     // 元 = 自分の枠・お手本。新規のまま試合へ → 枠に保存を開く
     await page.locator('.slot-panel').getByRole('button', { name: '元に作る' }).click(); await page.waitForTimeout(300);
     ok(/新規[\s\S]*元 枠4/.test(await band().innerText()), `${W} 元に作る: 元 枠4`); await shot('band_from_slot');
     await tabTo('プリセット'); await page.getByRole('button', { name: 'お手本から選ぶ' }).click(); await page.waitForTimeout(300);
     await page.locator('.library-entry').first().click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'これで作る' }).click(); await page.waitForTimeout(400);
-    ok(/新規/.test(await band().innerText()) && await saved() === base1, `${W} お手本を元にしてもセーブは変わらない`); await shot('band_new_classic');
+    ok(/新規/.test(await band().innerText()) && await saved() === base2, `${W} お手本を元にしてもセーブは変わらない`); await shot('band_new_classic');
     await nav('試合').click(); await page.waitForTimeout(300); await shot('gate_new');
     await page.locator('dialog[open]').getByRole('button', { name: '枠に保存' }).click(); await page.waitForTimeout(500);
     ok(/どの枠に保存/.test(await page.locator('.slot-grid').innerText()), `${W} 新規の「枠に保存」は枠を選ぶ画面を開く`);

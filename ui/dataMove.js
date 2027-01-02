@@ -48,7 +48,7 @@ export function DataMove({busy}) {
   const exportAll=()=>run(async()=>{
     setPending(null);setFile(null);setMessage('準備中…');
     const {blob,asis}=await createBackup(env());
-    await hand(new File([blob],`全データ_${localDate()}.json.gz`,{type:'application/gzip'}));
+    await hand(new File([blob],`蹴球人生_全データ_${localDate()}.json.gz`,{type:'application/gzip'}));
     if(asis.length)setMessage(m=>`${m}（開けないデータ${asis.length}件もそのまま入っています）`);
   });
   async function choose(e){

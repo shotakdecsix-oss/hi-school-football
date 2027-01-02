@@ -38,7 +38,7 @@ export function TitleModes({schoolHelp,actions,busy,saves}) {
   return html`<div class="title-content">
     ${stage==='title'?html`<section class="title-hero">
       <div class="title-stage"><${TitleCinema}/></div>
-      <div class="title-hero-copy"><h1>高校サッカー監督</h1>
+      <div class="title-hero-copy"><h1>蹴球人生</h1>
         <span class="title-kicker">育成 × 戦術シミュレーション ・ KICK OFF TO NATIONALS</span></div>
       <div class="title-hero-actions"><button class="primary" disabled=${busy} onClick=${()=>setStage('modes')}>モード選択へ</button><${DataMove} busy=${busy}/></div>
     </section>`:html`<section class="mode-select"><style>${MODE_ART_CSS}</style>

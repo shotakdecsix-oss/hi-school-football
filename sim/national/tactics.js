@@ -37,6 +37,8 @@ function withAbsent(view, next) {
 }
 export const saveTactics = (view, setup) => keep(withAbsent(view, saveBaseSetup(view, setup)));
 export const removeTactics = (view, id) => keep(deleteTacticPreset(view, id));
+// 枠だけの書き換え（枠の保存・名前）。change は高校と同じ関数（state → state）
+export const editTactics = (view, change) => keep(withAbsent(view, change(view)));
 
 // エンジンへ渡す自チーム。能力は代表戦の入力（inputPlayer）と同じく 20 で切り、小数3桁にそろえる
 const cap = (ab) => ab.map((v) => Math.min(20, Math.round(v * 1000) / 1000));

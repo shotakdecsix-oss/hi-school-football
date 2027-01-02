@@ -2,7 +2,7 @@ import './bars.js';
 import {html,useState} from './vendor/preact-htm.js';
 import {formationShape,shapeName} from '../data/shape.js';
 import {pitchSvg,VIEWBOX} from '../render/view2d.js';
-import {loadTacticPreset} from '../sim/friendly.js';
+import {loadTacticPreset,tacticSlotNo} from '../sim/friendly.js';
 
 export function FormationPreview({tactic}) {
   if(!tactic?.shape&&!tactic?.formation)return null;
@@ -13,16 +13,15 @@ export function FormationPreview({tactic}) {
   </svg>`;
 }
 
-// 試合前の下書きだけに反映する。選手の選択は維持する。
+// 試合前の呼び出し:「この試合」の横に枠の札。押すとこの試合の下書きだけが替わる（選手の選択は維持する）
+const SKIP=new Set(['selection','benchPos']);
 export function MatchPresetPicker({state,setup,onChange,busy}) {
-  const presets=state.club.tactics,[id,setId]=useState(''),[notice,setNotice]=useState('');
-  const chosen=presets.find(t=>t.id===id);
-  return html`<section class="prematch-presets bar-ops" aria-label="試合前のプリセット">
-    <label><span class="prematch-label">プリセット </span><select aria-label="プリセット" value=${id} disabled=${busy} onChange=${e=>{setId(e.currentTarget.value);setNotice('');}}>
-      <option value="">プリセット</option>${presets.map(t=>html`<option value=${t.id}>${t.name}</option>`)}
-    </select></label>
-    ${chosen?html`<${FormationPreview} tactic=${chosen}/>`:null}
-    <button disabled=${busy||!chosen} onClick=${()=>{onChange(loadTacticPreset(state,setup,chosen));setNotice('この試合の下書きに反映しました');}}>呼び出す</button>
-    <small role="status">${notice}</small>
+  const presets=[...state.club.tactics].sort((a,b)=>tacticSlotNo(a.id)-tacticSlotNo(b.id)),inUse=state.club.lineup.tactic;
+  const [picked,setPicked]=useState(inUse);
+  // 下書きの形・指示が枠と同じ札だけを選択中にする（手で直したら、どれも選ばれない）
+  const same=t=>{const loaded=loadTacticPreset(state,setup,t);return [...new Set([...Object.keys(loaded),...Object.keys(setup)])].every(k=>SKIP.has(k)||JSON.stringify(loaded[k])===JSON.stringify(setup[k]));};
+  const on=[picked,inUse,...presets.map(t=>t.id)].find(id=>{const t=presets.find(x=>x.id===id);return t&&same(t);});
+  return html`<section class="prematch-presets bar-ops" aria-label="この試合の戦術"><small class="prematch-label">この試合</small>
+    ${presets.map(t=>html`<button key=${t.id} aria-pressed=${on===t.id} disabled=${busy} title=${t.name} onClick=${()=>{setPicked(t.id);onChange(loadTacticPreset(state,setup,t));}}><b>${tacticSlotNo(t.id)}</b> ${t.name}</button>`)}
   </section>`;
 }

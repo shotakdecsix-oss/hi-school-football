@@ -30,13 +30,6 @@ export function passFromLine(end, mates, fast) {
   const kind = has(want) ? want : best.kinds.reduce((a, b) => (b.p > a.p ? b : a)).kind;
   return { aim: best.to, kind };
 }
-// 線の向き → ドリブルの向き。dirs: [{ aim, x, y }]（縮図の座標の行き先）
-export function dribbleFromLine(hero, end, dirs) {
-  const l = dist(hero, end); if (l < 3) return null;
-  let best = null, bc = -2;
-  for (const d of dirs) { const m = dist(hero, d) || 1, c = ((end.x - hero.x) * (d.x - hero.x) + (end.y - hero.y) * (d.y - hero.y)) / (l * m); if (c > bc) { bc = c; best = d; } }
-  return best && bc > 0.5 ? { aim: best.aim } : null;
-}
 // 試合画面の座標の窓口。3D は view3d、2D はピッチの SVG（真上から）。どちらも client 座標を使う
 export function surface(el) {
   const v = window.view3d, cv = el.closest('.match-pitch')?.querySelector('.pitch3d canvas');
@@ -85,29 +78,56 @@ export function behindCam(hero, ux, uy, back, up, ahead, fov) {
   return { px: hero.x - ux * back, py: up, pz: hero.y - uy * back, lx: hero.x + ux * ahead, ly: 0.5, lz: hero.y + uy * ahead, fov };
 }
 
-// 試合画面の上に重ねる、線を引く層。from: 引き始める所（ピッチの座標）。marks(screen): 目印の SVG。onEnd(終点の client 座標, 速さ, surface) が false なら線を消す
-export function DrawLayer({ from, camera, view, marks, onEnd }) {
+export const RING = 30; // 主人公の丸の半径 (px)。ここから引き始め、ここへ戻して離すと取り消し
+
+// 線を引く指の動き（DOM に触らない）。decide(点の列, 速さ, surface) が予告を返し、離した時は最後に出した予告そのものを返す（予告と結果が食い違わない）。
+// 丸の中へ戻っていれば { cancel: true, back: 一度丸を出たか }
+export function lineGesture(decide, { start, width }) {
+  const pts = [];
+  let last = null, out = false;
+  const speed = () => { let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i], pts[i - 1]); const v = len / Math.max(0.03, (pts[pts.length - 1].t - pts[0].t) / 1000) / (width || 1); return v >= FAST_PX ? 'fast' : v <= SLOW_PX ? 'slow' : 'mid'; };
+  const move = (p) => {
+    if (pts.length && dist(p, pts[pts.length - 1]) < 3) return last; // 指を止めている間の震えは数えない
+    pts.push(p);
+    const inside = dist(p, start) <= RING; if (!inside) out = true;
+    return (last = inside ? { cancel: true, back: out } : decide(pts.slice(), speed()));
+  };
+  return { pts, move, down: move, up: (p) => (pts.length < 2 ? move(p) : last) };
+}
+
+// 試合画面の上に重ねる、線を引く層。from: 引き始める所（ピッチの座標）。view があるときは、丸の外を触ると視点を動かす。
+// decide(点の列, 速さ, surface) → 予告 { text, cancel?, ok? }。marks(screen, 予告, surface): 目印の SVG。onPreview(予告)・onCommit(予告)
+export function DrawLayer({ from, camera, view, marks, decide, onPreview, onCommit }) {
   const el = useRef(null), surf = useRef(null), drawing = useRef(null), fingers = useRef(new Map()), cam = useRef(camera);
   cam.current = camera;
-  const [line, setLine] = useState([]), [, setBeat] = useState(0), [msg, setMsg] = useState('');
+  const [line, setLine] = useState([]), [plan, setPlan] = useState(null), [, setBeat] = useState(0), [msg, setMsg] = useState('');
+  const show = (p) => { setPlan(p); onPreview?.(p); };
+  const clear = () => { drawing.current = null; setLine([]); show(null); };
   useEffect(() => {
     const tick = () => { if (!el.current) return; surf.current = surface(el.current); if (surf.current && cam.current) surf.current.cam(cam.current); setBeat((n) => n + 1); };
     tick(); const t = setInterval(tick, 150), t2 = setTimeout(tick, 120);
     return () => { clearInterval(t); clearTimeout(t2); surf.current?.cam(null); };
   }, []);
-  useEffect(() => { drawing.current = null; setLine([]); setMsg(''); }, [!!view]);
+  useEffect(() => { clear(); setMsg(''); }, [!!view]);
   if (surf.current && camera) surf.current.cam(camera);
   const box = el.current?.getBoundingClientRect(), s = surf.current;
   const screen = (x, y, h = 0) => { const p = s?.screen(x, y, h); return p && box ? [p[0] - box.left, p[1] - box.top] : null; };
+  screen.width = box?.width; // 目印の文字が画面の外へ出ないように使う
   const start = from ? screen(from.x, from.y) : null;
   const at = (e) => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
-  // view があるときは引く代わりに視点を動かす（1本指=回転、2本指=拡大）
   const spread = () => { const [a, b] = [...fingers.current.values()]; return b ? Math.max(20, dist(a, b)) : 0; };
   const down = (e) => {
     const p = at(e);
-    if (view) { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, p); setMsg(''); return; }
-    if (!start || Math.abs(p.x - box.left - start[0]) > 80 || Math.abs(p.y - box.top - start[1]) > 80) { setMsg('光っている丸から引いてください'); return; }
-    e.currentTarget.setPointerCapture(e.pointerId); drawing.current = [p]; setLine([p]); setMsg('');
+    if (drawing.current) return; // 引いている間の別の指は無視
+    const onRing = start && !fingers.current.size && Math.hypot(p.x - box.left - start[0], p.y - box.top - start[1]) <= RING;
+    if (!onRing) {
+      if (view) { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, p); setMsg(''); }
+      else setMsg('光っている丸から引いてください');
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const g = lineGesture((pts, speed) => decide(pts, speed, surf.current), { start: { x: start[0] + box.left, y: start[1] + box.top }, width: box.width });
+    drawing.current = { id: e.pointerId, g }; setMsg(''); show(g.down(p)); setLine([p]);
   };
   const move = (e) => {
     const prev = fingers.current.get(e.pointerId);
@@ -117,19 +137,23 @@ export function DrawLayer({ from, camera, view, marks, onEnd }) {
       else if (before) view({ dx: 0, dy: 0, zoom: spread() / before });
       return;
     }
-    if (!drawing.current) return; drawing.current.push(at(e)); setLine([...drawing.current]); };
-  const lineSpeed = (d) => { let len = 0; for (let i = 1; i < d.length; i++) len += dist(d[i], d[i - 1]); const v = len / Math.max(0.03, (d[d.length - 1].t - d[0].t) / 1000) / (box.width || 1); return v >= FAST_PX ? 'fast' : v <= SLOW_PX ? 'slow' : 'mid'; };
+    const d = drawing.current; if (!d || d.id !== e.pointerId) return;
+    show(d.g.move(at(e))); setLine(d.g.pts.slice());
+  };
   const up = (e) => {
     fingers.current.delete(e.pointerId);
-    const d = drawing.current; if (!d) return; drawing.current = null; d.push(at(e));
-    const end = d[d.length - 1];
-    if (!onEnd(end, lineSpeed(d), surf.current)) { setLine([]); setMsg('そこは選べません。もう一度引いてください'); }
+    const d = drawing.current; if (!d || d.id !== e.pointerId) return;
+    const result = d.g.up(at(e)); clear();
+    if (result?.cancel) return; // 取り消し（何も記録しない）
+    if (!result?.ok) setMsg(`${result?.text || 'そこは選べません'}。もう一度引いてください`);
+    else onCommit(result);
   };
+  const cancel = plan?.cancel, text = cancel ? (plan.back ? '離すと取り消し' : '') : plan ? plan.text : msg;
   return html`<svg ref=${el} class="sx-drawlayer" style="position:absolute;inset:0;width:100%;height:100%;z-index:15;touch-action:none;user-select:none" onClick=${(e) => e.stopPropagation()}
-    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${(e) => { fingers.current.delete(e.pointerId); drawing.current = null; setLine([]); }}>
-    ${box && s && marks ? marks(screen, line.length ? line[line.length - 1] : null, line.length ? lineSpeed(line) : null, s) : null}
-    ${start && !view ? html`<circle cx=${start[0]} cy=${start[1]} r="20" fill="#ffd23f" fill-opacity="0.25" stroke="#ffd23f" stroke-width="3"/>` : null}
-    ${line.length > 1 && box ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.9"/>` : null}
-    ${msg ? html`<text x="50%" y="24" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${msg}</text>` : null}
+    onWheel=${(e) => view?.({ dx: 0, dy: 0, zoom: e.deltaY < 0 ? 1.1 : 0.9 })} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${(e) => { fingers.current.delete(e.pointerId); clear(); }}>
+    ${line.length > 1 && box && !cancel ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.7"/>` : null}
+    ${box && s && marks ? marks(screen, cancel ? null : plan, s) : null}
+    ${start ? html`<circle cx=${start[0]} cy=${start[1]} r=${RING} fill="#ffd23f" fill-opacity=${cancel && plan.back ? '0.55' : '0.22'} stroke="#ffd23f" stroke-width="3"/>` : null}
+    ${text ? html`<text x="50%" y="13%" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${text}</text>` : null}
   </svg>`;
 }

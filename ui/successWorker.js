@@ -6,6 +6,8 @@
 import { createMatchRunner, runMatchMarks, choiceOutcomes } from '../sim/success/match.js';
 import { choiceRating } from '../sim/success/rating.js';
 import { segmentAhead } from './successHighlight.js';
+import { MatchSession } from '../sim/matchSession.js';
+import { lineRunFact } from './lineShape.js';
 
 let prepared, runner, live = false;
 const view = (v) => ({ frame: v.frame, trail: v.trail, events: v.events, cues: v.cues, shots: v.shots, posts: v.posts, input: v.input, players: v.players, finished: v.finished, stats: v.stats, choice: v.choice ?? null, defense: v.defense ?? null, stopped:v.stopped, coming: v.coming });
@@ -82,6 +84,8 @@ self.onmessage = ({ data }) => {
       else { const m = runMatchMarks(prepared); value = { view: view(v), result: m.result, marks: m.marks, events: m.events }; }
     } else if (data.type === 'choiceOutcome') {
       const facts = new Map(), choices = choiceOutcomes(data.input ?? prepared.input, data.day ?? prepared.day, facts), index = choices.findIndex((c) => c.t === data.t);
+      const line = index < 0 ? null : (data.input ?? prepared.input).changes.find((c) => c.type === 'choice' && c.k === 0 && c.t === data.t && c.line); // 引いた線は、どこまで運べたかも添える
+      if (line) facts.get(data.t).line = lineRunFact(new MatchSession(data.input ?? prepared.input, { day: data.day ?? prepared.day }), line);
       value = index < 0 ? null : { out: choices[index].out, fact: facts.get(data.t), delta: choiceRating(choices.slice(0, index + 1)) - choiceRating(choices.slice(0, index)) };
     } else if (data.type === 'stats') value = runner.session.liveStats();
     else throw new Error('不明な試合操作です');

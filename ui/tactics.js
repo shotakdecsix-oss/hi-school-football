@@ -470,7 +470,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,onEdit,history=null,dr
   const [making,setMaking]=useState(null),[picking,setPicking]=useState(false),[pending,setPending]=useState(null);
   const [ask,setAsk]=useState(null);
   const [lineupEntry,setLineupEntry]=useState({key:0,bench:false});
-  const [barOpen,setBarOpen]=useState(false);
+  const [barOpen,setBarOpen]=useState(true);
   const [shelf,setShelf]=useState(slots?'own':'formation'),[renaming,setRenaming]=useState(null);
   useEffect(()=>{if(draft?.saving)onDraft({...draft,saving:undefined});},[]);
   const need=selectionSize(state),complete=pro?hasStartingEleven(setup.selection):setup.selection.length>=need&&setup.selection.every(Boolean);
@@ -582,9 +582,9 @@ export function TacticsScreen({state,busy,onSave,onDelete,onEdit,history=null,dr
       <strong class="edit-name">${name}</strong>${name===shapeLabel(setup)?null:html`<small class="edit-shape">${shapeLabel(setup)}</small>`}
       ${fresh?html`${edit.from.slot?html`<small class="edit-origin">元 枠${edit.from.slot}</small>`:null}
         <ol class="edit-steps" aria-label="作る手順"><li>1 元を選ぶ</li><li aria-current=${dest?null:'step'}>2 調整</li><li aria-current=${dest?'step':null}>3 ${freshSave}</li></ol>`
-      :html`<small class=${`edit-state${dirty||lineupWait?' changed':''}`} role="status">● ${dirty?'変更あり':lineupWait?'並びは未反映':'保存済み'}</small>`}
+      :html`<small class=${`edit-state${dirty||lineupWait?' changed':''}`} role="status">● ${dirty?'変更あり':lineupWait?'並びは未反映':!editSlotTactic&&slots?'未保存':'保存済み'}</small>`}
       <span class="edit-actions">${dest?null:fresh?html`${slots?null:html`<button disabled=${busy} onClick=${discard}>取り消す</button>`}<button class="primary" disabled=${!savable} onClick=${()=>slots?openDest():commit(0)}>${freshSave}</button>`
-        :dirty?html`${slots?otherButton:html`<button disabled=${busy} onClick=${discard}>取り消す</button>`}<button class="primary" disabled=${!savable} onClick=${saveCurrent}>${saveLabel}</button>`
+        :(dirty||(slots&&!editSlotTactic))?html`${slots?otherButton:html`<button disabled=${busy} onClick=${discard}>取り消す</button>`}<button class="primary" disabled=${!savable} onClick=${saveCurrent}>${saveLabel}</button>`
         :lineupWait&&tab!=='戦術帳'?html`<button disabled=${busy} onClick=${discard}>捨てる</button>${useButton}`:null}</span>
     <//>`;
   const destTactic=dest?.n?byId[tacticSlotId(dest.n)]:null;
@@ -620,7 +620,7 @@ export function TacticsScreen({state,busy,onSave,onDelete,onEdit,history=null,dr
     :html`<${TacticsBook} mode=${pro?'pro':state.national?'national':'school'} setup=${setup} busy=${busy} shelf=${shelf} onShelf=${openShelf} history=${history}
       own=${slots?{count:`${presets.length}/${TACTIC_PRESET_LIMIT}`,grid:slotGrid,panel:ownPanel}:null} strong=${!dirty} fromFormation=${(base,f)=>formationSource(state,base,f)}
       onUse=${(make,label)=>guard(base=>{const d=make(base);startFresh(d.setup,label,{},d.warning||'');})}/>`}</section>`;
-  // 高校のスタメンは、タブの行を閉じた状態で始める（ピッチを広く）
+  // 高校のスタメンではタブの行を開いて始め、必要なら閉じられる
   const folding=tab==='スタメン'&&!state.national,closed=folding&&!barOpen;
   const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:null,note:libraryNote||(complete?notice:'')}:null;
   const bar=html`${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}${libraryNote&&!closed?html`<small role="status">${libraryNote}</small>`:null}`;

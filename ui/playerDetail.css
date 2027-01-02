@@ -92,7 +92,8 @@
 .player-list-detail { container-type:inline-size; }
 @media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); } }
 @container (min-width:480px) { @media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:148px repeat(3,minmax(0,1fr)); } } }
-.pd .pd-col .ability-bar { height:auto; min-height:18px; }
+/* 重ね表示は幅があるので、操作とタブを1段に並べて能力を1画面に収める。 */
+@media (orientation:landscape) { .pro-overlay .pd-bar { display:flex; align-items:center; gap:8px; } .pro-overlay .pd-tools { flex:0 1 auto; max-width:60%; } .pro-overlay .pd-bar > .bar-tabs { flex:1 1 0; } }
 .pd, .pd > header { box-sizing:border-box; min-width:0; }
 /* 列幅の em は見出しと行で同じ物差しにし、固定部分の下は不透明にする。 */
 .player-list-head, .player-list-side .player-list-row { font-size:12px; line-height:1.25; }

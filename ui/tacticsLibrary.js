@@ -11,7 +11,8 @@ const PAGE_SIZE = 4;
 const nameOf = (entry) => typeof entry.name === 'string' ? entry.name : '名前不明';
 const formationOf = (entry) => typeof entry.formation === 'string' ? entry.formation : '陣形不明';
 const historicalFormation = (entry) => entry.shape ? shapeName(entry.shape) : entry.formation;
-export function TacticsLibrary({ mode, setup, busy, onUse }) {
+// onUse(make, 元の名前, 元) — make(base) がその元で base（今の下書き）を作り直す。api は外から開く口（'classic' / 'device'）
+export function TacticsLibrary({ mode, setup, busy, onUse, api = null, hidden = false }) {
   const dialog = useRef(null), lock = useRef(false);
   const listRequest = useRef(0);
   const hasHistory = mode === 'national';
@@ -59,11 +60,14 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
     dialog.current.showModal();
     if (next === 'list' && source === 'device' && library.available) { setRows([]); loadRows(); }
   }
+  if (api) api.current = (source) => open('list', source === 'classic' && hasHistory ? 'history' : source);
   function confirmUse() {
+    const entry = chosen, library = classic || history, include = includeInstr;
+    const make = (base) => library ? previewClassicTactic(entry, mode, base, include) : previewLibraryTactic(entry, mode, base);
     try {
-      const draft = classic || history ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup);
-      onUse(draft.setup, draft.warning);
+      make(setup);
       dialog.current.close();
+      onUse(make, classic ? entry.name : nameOf(entry), {});
     } catch (cause) { setError(cause.message); }
   }
   let summary;
@@ -82,7 +86,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
       else { await library.rename(chosen.id, name); await refresh(); step('list'); }
     });
   }
-  return html`<div class="tactics-library">
+  return html`<div class="tactics-library" data-hidden=${hidden ? '' : null}>
     <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('transfer')}>別のセーブと受け渡し</button>
     <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list', hasHistory ? 'history' : 'classic')}>お手本から選ぶ</button>
     <dialog ref=${dialog} class=${`tactics-library-dialog${(history || classic) && view === 'list' ? ' library-history-list' : ''}${classic ? ' library-classic' : ''}${view === 'use' ? ' library-use' : ''}`} aria-label="戦術の選択" onCancel=${(event) => { if (lock.current) event.preventDefault(); }} onClose=${() => step('list')}>
@@ -112,7 +116,7 @@ export function TacticsLibrary({ mode, setup, busy, onUse }) {
         ${classic ? html`<p class="library-feature"><b>確度 ${chosen.confidence}</b> ・ ${chosen.how}</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
         ${summary?.error || summary?.warning ? html`<p role=${summary?.error ? 'alert' : 'status'}>${summary.error ?? summary.warning}</p>` : null}
         ${history ? html`<p>役割・6局面の配置もこの大会のものになります。</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
-        <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>下書きに反映</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
+        <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>これで作る</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
       ${view === 'details' ? html`<p><strong>${nameOf(chosen)}</strong> ・ 確度 ${chosen.confidence}</p>
         <p>${chosen.feature}</p><p>${chosen.note}</p>
         <button onClick=${() => step('use')}>確認へ戻る</button>` : null}

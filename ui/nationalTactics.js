@@ -23,7 +23,7 @@ export function nationalView(state) {
 }
 
 // ベース戦術。onSave(tactics) は代表のセーブへ書く（失敗は例外）
-export function BaseTactics({ state, busy, onSave, onDraft }) {
+export function BaseTactics({ state, busy, onSave, draft, onDraft }) {
   const view = nationalView(state);
   const [error, setError] = useState('');
   const run = async (make) => {
@@ -32,7 +32,7 @@ export function BaseTactics({ state, busy, onSave, onDraft }) {
   return html`<div class="nat-tactics">
     <${HeadRow}>
       <${NationalCrest} size=${30}/><strong>ベース戦術</strong><small>「試合」で適用。招集後も引き継ぎ</small>${error ? html`<small class="sx-error" role="alert">${error}</small>` : null}</${HeadRow}>
-    <${TacticsScreen} state=${view} busy=${busy} onDraft=${onDraft}
+    <${TacticsScreen} state=${view} busy=${busy} draft=${draft} onDraft=${onDraft}
       onSave=${(setup) => run(() => saveTactics(view, setup))} onDelete=${(id) => run(() => removeTactics(view, id))}/></div>`;
 }
 

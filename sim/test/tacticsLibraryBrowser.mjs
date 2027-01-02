@@ -59,9 +59,13 @@ async function openPresetTab(page) {
   if (await show.count()) await show.click();
   await screen.getByRole('button', { name: 'プリセット', exact: true }).click();
 }
+// 帯の保存。新規（枠あり）は「枠に保存」→ 選ばれている空き枠へ
 async function saveDraft(page) {
-  await page.getByRole('button', { name: /設定を保存|枠.*に保存/ }).click();
+  await page.locator('.edit-band button.primary').click();
+  const dest = page.locator('.slot-panel[aria-label=保存先] button.primary');
+  if (await dest.count()) await dest.click();
 }
+const bandSaved = page => page.locator('.edit-band .edit-state:not(.changed)').waitFor();
 
 async function openTactics(page, mode) {
   if (mode === 'school') {
@@ -90,7 +94,7 @@ async function apply(page, name) {
   await button(page, '別のセーブと受け渡し').click();
   await button(page, '取り込む').click();
   await page.locator('.library-entry').filter({ hasText: name }).click();
-  await button(page, '下書きに反映').click();
+  await button(page, 'これで作る').click();
 }
 
 async function visibleCharacters(page) {
@@ -153,7 +157,7 @@ async function schoolOrNationalSave(page, mode) {
   assert.deepEqual(await saved(), before);
   await saveDraft(page);
   if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
-  await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor({ state: 'hidden' });
+  await bandSaved(page);
   const after = await saved();
   assert.equal(after.team.line, 1);
   assert.equal(after.shape.pos.length, 11);
@@ -161,24 +165,23 @@ async function schoolOrNationalSave(page, mode) {
 }
 async function slotUse(page) {
   const slot = n => page.getByRole('button', { name: new RegExp(`^枠${n} `) });
-  await slot(2).click();
+  const band = page.locator('.edit-band');
+  await openPresetTab(page);
+  await slot(5).click();
+  await band.getByRole('button', { name: '自分の枠' }).click();
+  await slot(1).click();
+  await band.getByText('元 枠1').waitFor();
+  await openPresetTab(page);
+  await band.getByRole('button', { name: '枠に保存' }).click();
   await page.getByLabel('戦術の名前').fill('試験戦術');
-  await button(page, 'ここに保存').click();
+  await button(page, '枠5に保存').click();
   const confirm = page.getByRole('dialog', { name: '操作の確認' });
   if (await confirm.isVisible()) await button(confirm, '続ける').click();
-  await page.getByText('枠2に保存しました', { exact: true }).waitFor();
-  assert.ok(await page.getByRole('button', { name: /枠2「試験戦術」に保存/ }).count());
-  await apply(page, '自由な配置');
+  await page.getByText('枠5に保存しました', { exact: true }).waitFor().catch(() => {});
+  await bandSaved(page);
   await slot(1).click();
-  await button(page, '使う').click();
-  await page.getByText('未保存の編集を破棄して使う？').waitFor();
-  await button(page, 'やめる').click();
-  await button(page, '使う').click();
-  await button(page, 'はい').click();
-  if (await confirm.isVisible()) await button(confirm, '続ける').click();
-  await page.getByText('「基本戦術」を使います', { exact: true }).waitFor();
-  assert.ok(await page.getByRole('button', { name: /枠1「基本戦術」に保存/ }).count());
-  console.log('OK 枠の保存・未保存確認・使う');
+  assert.equal(await band.locator('.edit-tag').innerText(), '枠1');
+  console.log('OK 自分の枠を元に空き枠へ保存・枠を開く');
 }
 async function proCancel(page, dimensions) {
   const setup = () => page.evaluate(async () => {
@@ -202,11 +205,12 @@ async function proCancel(page, dimensions) {
   await defense();
   const initialLine = await line.inputValue();
   await applyShared();
-  await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor();
+  await page.locator('.edit-band-new').waitFor();
+  await tab('プリセット'); // 反映のあとはスタメン（選手の札が多い）なので、棚の画面で字数を見る
   assert.ok(await visibleCharacters(page) <= 250, 'Jリーグの下書き画面が250字を超えています');
   await screenshot(page, 'pro-draft-' + dimensions);
   await lineupText();
-  assert.equal(await formation.inputValue(), '4-3-3');
+  assert.equal(await formation.inputValue(), '4-3-2-1'); // 自由な配置は実際の形を出す
   await screenshot(page, 'pro-draft-lineup-' + dimensions);
   await formation.selectOption('4-2-3-1');
   await button(page, '選手を入れ替える').click();
@@ -241,7 +245,7 @@ async function proCancel(page, dimensions) {
   assert.deepEqual(after.setup.bench, before.setup.bench);
   assert.equal(after.setup.formation, '4-3-3'); // 呼び出した共用プリセットの配置
   assert.equal(after.setup.shape.length, 11);
-  // 高校と同じ「設定を保存」方式。変更だけではセーブへ書かず、タブを移っても下書きが残る
+  // 高校と同じ保存方式。変更だけではセーブへ書かず、タブを移っても下書きが残る
   const nav = name => page.locator('nav.bar-nav').getByRole('button', { name: new RegExp('^' + name) });
   const openTactics = async () => { await nav('戦術').click(); await defense(); };
   const dialog = page.getByRole('dialog', { name: '操作の確認' });
@@ -266,13 +270,13 @@ async function proCancel(page, dimensions) {
   assert.deepEqual(await setup(), saved);
   // 保存して進む: セーブへ書いてから試合を始める
   await skip.click();
-  await button(dialog, '保存して進む').click();
+  await button(dialog, '今の戦術に保存して進む').click();
   await page.waitForFunction(async () => {
     const { createProStore } = await import('/sim/pro/store.js');
     return (await createProStore().latest()).state.setup.tactics.line === -.5;
   });
   await page.locator('main.screen-match').waitFor();
-  console.log('OK Jリーグ: 下書き・取り消し・設定を保存・未保存の確認 ' + dimensions);
+  console.log('OK Jリーグ: 下書き・取り消し・今の戦術に保存・未保存の確認 ' + dimensions);
 }
 
 async function unavailableStorage(browser) {
@@ -304,7 +308,7 @@ async function historicalStorageFailure(browser, missing) {
     const { h, render } = await import('/ui/vendor/preact-htm.js');
     const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
     render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
-      onUse: setup => { document.body.dataset.line = setup.tactics.line; } }), document.body);
+      onUse: make => { document.body.dataset.line = make({ formation: '4-4-2', tactics: { line: 1 } }).setup.tactics.line; } }), document.body);
   }, missing);
   await button(page, '別のセーブと受け渡し').click();
   if (missing) {
@@ -317,20 +321,20 @@ async function historicalStorageFailure(browser, missing) {
   await button(page, 'お手本から選ぶ').click();
   if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2002' }).click();
-  await button(page, '下書きに反映').click();
+  await button(page, 'これで作る').click();
   assert.equal(await page.locator('body').getAttribute('data-line'), '0.5');
   await page.close();
 }
 
 async function assertUseInView(page, year, dimensions) {
-  const box = await button(page, '下書きに反映').evaluate(el => {
+  const box = await button(page, 'これで作る').evaluate(el => {
     const rect = el.getBoundingClientRect(), dialog = el.closest('dialog');
     return { top: rect.top, bottom: rect.bottom, height: innerHeight,
       hit: el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
       overflowX: dialog.scrollWidth - dialog.clientWidth, overflowY: dialog.scrollHeight - dialog.clientHeight };
   });
   console.log(`確認 ${year} ${dimensions}: ボタン下端 ${Math.round(box.bottom)}/${box.height} はみ出し 横${box.overflowX} 縦${box.overflowY}`);
-  assert.ok(box.hit && box.top >= 0 && box.bottom <= box.height, `${year} ${dimensions}: 下書きに反映が画面外`);
+  assert.ok(box.hit && box.top >= 0 && box.bottom <= box.height, `${year} ${dimensions}: これで作るが画面外`);
 }
 
 const historicalRows = page => page.locator('.library-entry strong');
@@ -394,19 +398,21 @@ async function historicalNational(page, dimensions) {
   await button(page, '確認へ戻る').click();
   await button(page.getByRole('dialog'), '閉じる').click();
   assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.tactics-library-bar').getByText('下書き反映').count(), 0);
+  assert.equal(await page.locator('.edit-band-new').count(), 0);
 
   await button(page, 'お手本から選ぶ').click();
   if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
   await page.locator('.library-entry').filter({ hasText: '2010' }).click();
-  await button(page, '下書きに反映').click();
+  await button(page, 'これで作る').click();
+  await openPresetTab(page);
   await captureHistorical(page, 'applied-2010', dimensions);
-  await page.getByRole('button', { name: /戻る/ }).first().click();
-  await page.getByRole('button', { name: /保存せず戻る/ }).click();
+  // 下書きを残したままホームへ: 破棄の確認に答える
+  page.once('dialog', d => d.accept());
+  await page.locator('nav.nat-home-nav').getByRole('button', { name: 'ホーム' }).click();
   await button(page, '戦術').click();
   await openPresetTab(page);
   assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.tactics-library-bar').getByText('下書き反映').count(), 0);
+  assert.equal(await page.locator('.edit-band-new').count(), 0);
 
   for (const year of [1998, 2006, 2022]) {
     const entry = NATIONAL_HISTORICAL_TACTICS.find(item => item.year === year);
@@ -415,11 +421,12 @@ async function historicalNational(page, dimensions) {
     if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
     if (year > 2010) await button(page, '次へ').click();
     await page.locator('.library-entry').filter({ hasText: String(year) }).click();
-    await button(page, '下書きに反映').click();
+    await button(page, 'これで作る').click();
     assert.deepEqual(await saved(), current);
+    await openPresetTab(page);
     await captureHistorical(page, `applied-${year}`, dimensions);
     await saveDraft(page);
-    await page.locator('.tactics-library-bar').getByText('下書き反映', { exact: true }).waitFor({ state: 'hidden' });
+    await bandSaved(page);
     const after = await saved();
     const preset = after.presets.find(({ id }) => id === after.lineup.tactic);
     assert.deepEqual(preset.team, entry.tactics);

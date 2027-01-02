@@ -57,6 +57,8 @@ try {
     const saved = () => page.evaluate(async () => { const { createStore } = await import('/sim/store.js'); const s = (await createStore().peek('manual1')).state; return s ? JSON.stringify([s.club.tactics, s.club.lineup]) : ''; });
     const shot = async (n) => { await page.screenshot({ path: `${out}/${n}_${W}x${H}.png` }); result[`${n} ${W}`] = (await page.evaluate(count)).chars; };
     const tabTo = async (n) => { const t = page.locator('.bar-tabs button', { hasText: n }); if (!await t.count()) await page.locator('.fold-toggle').click(); await t.click(); await page.waitForTimeout(200); };
+    const shelf = async (id) => { await page.locator(`.book-shelves [data-shelf=${id}]`).click(); await page.waitForTimeout(200); };
+    const book = async (id = 'own') => { await tabTo('戦術帳'); if (await page.locator('.book-shelves').count()) await shelf(id); };
     const closeAsk = async () => { if (await page.locator('dialog[open]').count()) { await page.locator('dialog[open]').getByRole('button', { name: '続ける' }).click(); await page.waitForTimeout(800); } };
     const pressedStyle = () => page.locator('.style-grid button[aria-pressed=true] b').allInnerTexts();
     await nav('戦術').click(); await page.waitForTimeout(300);
@@ -110,12 +112,15 @@ try {
     await nav('戦術').click(); await page.waitForTimeout(300); await tabTo('スタイル');
     ok((await pressedStyle()).includes(n3), `${W} 保存して進んだ戦術が確定している（${n3}）`);
     // 新規: 空き枠 → 何から作る？ → フォーメーション → 調整 → 枠に保存
-    await tabTo('プリセット'); await shot('preset_saved');
+    await book(); await shot('book_own');
     const base0 = await saved();
     await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
     ok(/何から作る/.test(await band().innerText()), `${W} 空き枠4で「何から作る？」`); await shot('band_from');
-    await band().getByRole('button', { name: 'フォーメーション' }).click(); await page.waitForTimeout(200); await shot('formation_picker');
-    await page.locator('.formation-picker[open] button', { hasText: '4-2-3-1' }).click(); await page.waitForTimeout(400);
+    await band().getByRole('button', { name: 'フォーメーション' }).click(); await page.waitForTimeout(200); await shot('book_formation');
+    const inView = async (sel) => { const r = await page.locator(sel).first().boundingBox(); return !!r && r.y >= 0 && r.y + r.height <= H + 1; };
+    if (W > H) ok(await page.locator('.book-cards .library-entry').count() >= 6 && await inView('.book-shelves') && await inView('.book-cards .library-entry >> nth=5') && await inView('button.book-use'), `${W} 棚の切り替え・カード6枚・主ボタンがスクロールなし`);
+    while (!await page.locator('.library-entry', { hasText: '4-2-3-1' }).count()) await page.getByRole('button', { name: '次へ' }).click();
+    await page.locator('.library-entry', { hasText: '4-2-3-1' }).click(); await page.locator('button.book-use').click(); await page.waitForTimeout(400);
     ok(/新規[\s\S]*4-2-3-1[\s\S]*2 調整/.test(await band().innerText()) && await saveBtn().innerText() === '枠に保存', `${W} 新規の帯`);
     ok(await saved() === base0, `${W} 枠を押し、元を選んだだけではセーブは変わらない`); await shot('band_new_lineup');
     for (const t of ['スタイル', 'ポジショニング', 'セットプレー', '個人指示']) { await tabTo(t); ok(/新規/.test(await band().innerText()) && await page.locator('.tactics-screen button.primary:visible').count() === 1, `${W} ${t}: 帯は同じで保存は1つ`); await shot('band_new_' + t); if (t === 'ポジショニング') console.log('zone', JSON.stringify(await page.locator('.zone-side').evaluate((e) => [e.clientHeight, e.scrollHeight, getComputedStyle(e).overflowY]))); }
@@ -136,26 +141,67 @@ try {
     await page.locator('.slot-cell').nth(0).click(); await page.waitForTimeout(200);
     ok(/枠1[\s\S]*保存済み/.test(await band().innerText()) && await saved() === base1, `${W} 枠を押しただけでは保存しない`);
     await tabTo('スタイル'); await page.locator('.style-grid button[aria-pressed=false]').first().click(); await page.waitForTimeout(200); await shot('band_changed');
-    await tabTo('プリセット'); await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
+    await book(); await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
     ok(/変更は/.test(await band().innerText()), `${W} 変更を残して他の枠を押すと聞く`); await shot('band_ask');
     await band().getByRole('button', { name: '別の枠に保存' }).click(); await page.waitForTimeout(200); await shot('dest_other');
     await page.locator('.slot-panel').getByRole('button', { name: 'やめる' }).click(); await page.waitForTimeout(200);
     ok(/枠1[\s\S]*変更あり/.test(await band().innerText()) && await saved() === base1, `${W} やめると変更を持ったまま枠1に戻る`);
-    await tabTo('プリセット'); await page.locator('.slot-cell').nth(3).click(); await band().getByRole('button', { name: '捨てる' }).click(); await page.waitForTimeout(200);
+    await book(); await page.locator('.slot-cell').nth(3).click(); await band().getByRole('button', { name: '捨てる' }).click(); await page.waitForTimeout(200);
     ok(/枠4/.test(await band().innerText()) && await saved() === base1, `${W} 捨てて枠4へ`);
     // 試合で使う: 中身を変えずに試合用の枠だけが替わる
-    await tabTo('プリセット'); await page.locator('.slot-cell').nth(0).click(); await page.waitForTimeout(200);
+    await book(); await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
     const u0 = JSON.parse(await saved()), use = page.locator('.slot-panel button.slot-match');
+    ok(u0[1].tactic === 'base', `${W} 枠4に保存しても試合用は枠1のまま`);
     await shot('use_button'); await use.click(); await page.waitForTimeout(800); await closeAsk();
     const u1 = JSON.parse(await saved());
-    ok(u0[1].tactic === 'preset-4' && u1[1].tactic === 'base' && JSON.stringify(u0[0]) === JSON.stringify(u1[0]) && await use.count() === 0, `${W} 試合で使う: 中身は同じで試合用が枠1に替わる`);
-    await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
+    ok(u1[1].tactic === 'preset-4' && JSON.stringify(u0[0]) === JSON.stringify(u1[0]) && await use.count() === 0, `${W} 試合で使う: 中身は同じで試合用が枠4に替わる`);
+    // 名前だけを変える
+    await page.locator('.slot-panel').getByRole('button', { name: '名前' }).click();
+    await page.getByLabel('戦術の名前').fill('速攻'); await shot('rename');
+    await page.locator('.slot-panel').getByRole('button', { name: '決定' }).click(); await page.waitForTimeout(600);
+    const r1 = JSON.parse(await saved());
+    ok(r1[0].find((t) => t.id === 'preset-4').name === '速攻' && JSON.stringify(r1[0].map(({ name, ...t }) => t)) === JSON.stringify(u1[0].map(({ name, ...t }) => t)) && JSON.stringify(r1[1]) === JSON.stringify(u1[1]), `${W} 名前だけが変わる`);
+    // 試合用でない枠で選手を入れ替える → 保存 → 離れるときに聞く
+    await page.locator('.slot-cell').nth(0).click(); await page.waitForTimeout(200);
+    const l0 = await saved();
+    const swap = async () => {
+      await tabTo('スタメン');
+      await page.getByRole('button', { name: '選手を入れ替える' }).click();
+      await page.locator('.side-main .player-pin').nth(1).click(); await page.locator('.side-main .player-pin').nth(2).click();
+      await page.getByRole('button', { name: '入れ替えを終える' }).click(); await page.waitForTimeout(200);
+    };
+    await swap();
+    await saveBtn().click(); await page.waitForTimeout(800); await closeAsk();
+    const l1 = JSON.parse(await saved());
+    ok(JSON.stringify(l1[1]) === JSON.stringify(JSON.parse(l0)[1]) && /並びは未反映/.test(await band().innerText()) && await navMark() === 1, `${W} 試合用でない枠に保存: 並びは変えず「未反映」`); await shot('band_lineup_wait');
+    await book(); await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
+    ok(/並びは？[\s\S]*試合で使う[\s\S]*捨てる[\s\S]*戻る/.test(await band().innerText()), `${W} 離れるときは「試合で使う／捨てる／戻る」`); await shot('band_lineup_ask');
+    await band().getByRole('button', { name: '戻る' }).click();
+    await nav('試合').click(); await page.waitForTimeout(300); await shot('gate_lineup');
+    await page.locator('dialog[open]').getByRole('button', { name: '試合で使う' }).click(); await page.waitForTimeout(1000); await closeAsk();
+    const l2 = JSON.parse(await saved());
+    ok(l2[1].tactic === 'base' && l2[1].starters[1] !== JSON.parse(l0)[1].starters[1] && await navMark() === 0, `${W} 試合で使うで枠と並びが決まる`);
+    await page.locator('.bar-tabs button', { hasText: 'スタメン' }).click(); await page.waitForTimeout(300); await shot('prematch');
+    const chips = page.locator('.prematch-presets button');
+    if (W > H) {
+      ok(await chips.count() >= 2 && await chips.first().isVisible(), `${W} 試合前: この試合の札が「おまかせ・他」の外`);
+      await chips.nth(1).click(); await page.waitForTimeout(200);
+      ok(await chips.nth(1).getAttribute('aria-pressed') === 'true' && await saved() === JSON.stringify(l2), `${W} 札を押すと下書きだけが替わる`); await shot('prematch_pressed');
+    }
+    await nav('戦術').click(); await page.waitForTimeout(300);
+    // お手本・別のセーブの棚
+    await book('classic'); await shot('book_classic');
+    ok(await page.locator('.book-cards .library-entry').count() === 6, `${W} お手本は1ページ6つ`);
+    await page.getByRole('button', { name: 'くわしく' }).click(); await page.waitForTimeout(200); await shot('book_classic_detail');
+    await shelf('device'); await page.getByRole('button', { name: '今の戦術を持ち出す' }).click(); await page.getByLabel('戦術の名前').fill('持ち出し'); await shot('book_export');
+    await page.getByRole('button', { name: '保存', exact: true }).click(); await page.waitForTimeout(600); await shot('book_device');
+    ok(await page.locator('.library-entry', { hasText: '持ち出し' }).count() === 1, `${W} 別のセーブに持ち出す`);
+    await shelf('own'); await page.locator('.slot-cell').nth(3).click(); await page.waitForTimeout(200);
     const base2 = await saved();
     // 元 = 自分の枠・お手本。新規のまま試合へ → 枠に保存を開く
     await page.locator('.slot-panel').getByRole('button', { name: '元に作る' }).click(); await page.waitForTimeout(300);
     ok(/新規[\s\S]*元 枠4/.test(await band().innerText()), `${W} 元に作る: 元 枠4`); await shot('band_from_slot');
-    await tabTo('プリセット'); await page.getByRole('button', { name: 'お手本から選ぶ' }).click(); await page.waitForTimeout(300);
-    await page.locator('.library-entry').first().click(); await page.waitForTimeout(300); await page.getByRole('button', { name: 'これで作る' }).click(); await page.waitForTimeout(400);
+    await book('classic'); await page.locator('button.book-use').click(); await page.waitForTimeout(400);
     ok(/新規/.test(await band().innerText()) && await saved() === base2, `${W} お手本を元にしてもセーブは変わらない`); await shot('band_new_classic');
     await nav('試合').click(); await page.waitForTimeout(300); await shot('gate_new');
     await page.locator('dialog[open]').getByRole('button', { name: '枠に保存' }).click(); await page.waitForTimeout(500);

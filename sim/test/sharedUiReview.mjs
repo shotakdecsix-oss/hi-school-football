@@ -185,7 +185,7 @@ try{
         await navigateTo(prefix+'/pro.html?go=new');await clickText('卒業生なし');await click('.pro-club');await clickText('▶ 始める');
         await wait('!!document.querySelector(".sx.pro .bar-nav")');await shots(n+'-home');
         await contains('名簿');await wait('!!document.querySelector(".pro-roster")');await shots(n+'-players');
-        await contains('先発');await wait('document.body.innerText.includes("プリセット")');await shots(n+'-tactics');
+        await contains('先発');await wait('document.body.innerText.includes("戦術帳")');await shots(n+'-tactics');
         await contains('ホーム');await clickText('試合を観戦');await matchShot(n);
       }else{
         await navigateTo(prefix+'/national.html?go=new');await clickText('開始');await wait('!!document.querySelector(".nat-count")');await clickText('確定');

@@ -1,140 +1,50 @@
 {
- "name": "ck-v73",
+ "name": "ck-v73-d3",
  "runs": [
   {
-   "id": "goals-new",
-   "tool": "tools/batch.js",
+   "id": "d3b-new",
+   "tool": "tools/calib.js",
    "args": [
-    "--n",
-    "600",
-    "--seed",
-    "1"
+    "900",
+    "3",
+    "1",
+    "100000"
    ],
    "shards": 3
   },
   {
-   "id": "goals-base",
-   "tool": "tools/batch.js",
+   "id": "d3b-base",
+   "tool": "tools/calib.js",
    "args": [
-    "--n",
-    "600",
-    "--seed",
-    "1"
+    "900",
+    "3",
+    "1",
+    "100000"
    ],
    "shards": 3,
    "ref": "main"
   },
   {
-   "id": "d1-new",
+   "id": "d3b-hold0",
    "tool": "tools/calib.js",
    "args": [
-    "600",
-    "1"
-   ],
-   "shards": 1
-  },
-  {
-   "id": "d1-base",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "1"
-   ],
-   "shards": 1,
-   "ref": "main"
-  },
-  {
-   "id": "d3-new",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "3"
-   ],
-   "shards": 1
-  },
-  {
-   "id": "d3-base",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "3"
-   ],
-   "shards": 1,
-   "ref": "main"
-  },
-  {
-   "id": "d5-new",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "5"
-   ],
-   "shards": 1
-  },
-  {
-   "id": "d5-base",
-   "tool": "tools/calib.js",
-   "args": [
-    "600",
-    "5"
-   ],
-   "shards": 1,
-   "ref": "main"
-  },
-  {
-   "id": "press-new",
-   "tool": "tools/wxpress.js",
-   "args": [
-    "96",
-    "1"
-   ],
-   "shards": 1
-  },
-  {
-   "id": "press-base",
-   "tool": "tools/wxpress.js",
-   "args": [
-    "96",
-    "1"
-   ],
-   "shards": 1,
-   "ref": "main"
-  },
-  {
-   "id": "style-new",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
-   ],
-   "shards": 3
-  },
-  {
-   "id": "style-base",
-   "tool": "tools/style.js",
-   "args": [
-    "--n",
-    "96"
+    "900",
+    "3",
+    "1",
+    "100000"
    ],
    "shards": 3,
-   "ref": "main"
+   "ref": "289c169b771b3dc5cc9051df3885c04177127503"
   },
   {
-   "id": "freeze-new",
-   "tool": "tools/freeze.js",
+   "id": "d3-hold0",
+   "tool": "tools/calib.js",
    "args": [
-    "120"
-   ],
-   "shards": 2
-  },
-  {
-   "id": "freeze-base",
-   "tool": "tools/freeze.js",
-   "args": [
-    "120"
+    "600",
+    "3"
    ],
    "shards": 2,
-   "ref": "main"
+   "ref": "289c169b771b3dc5cc9051df3885c04177127503"
   }
  ]
 }

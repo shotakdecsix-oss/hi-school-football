@@ -87,8 +87,8 @@ function ScrollBody({children,dep}) {
 // 「今日やること」: 戦術の保存・目標の促しを先頭の1行に集める（ボタンは44px、絵＋短い語）
 function TodayRow({todo,onNavigate,onNews}) {
   return html`<section class="home-today" aria-label="今日やること"><span class="home-eyebrow"><${LineIcon} name="check"/>今日やること</span>
-    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>{if(t.act)t.act();else if(t.to)onNavigate(t.to);}}><${LineIcon} name=${t.icon}/>${t.word}${t.badge?html`<b class="talk-unread">${t.badge}</b>`:null}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
-    <button class="home-news-button" onClick=${onNews}><${LineIcon} name="report"/>ニュース</button>
+    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>{if(t.act)t.act();else if(t.to)onNavigate(t.to);}}><${LineIcon} name=${t.icon}/>${t.word}${t.badge?html`<b class="talk-unread">${t.badge}</b>`:null}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}
+    <button class="home-news-button" onClick=${onNews}><${LineIcon} name="report"/>ニュース</button></div>
     </section>`;
 }
 // 「次の目標」: 今年度の目標を印と短い語で。詳しい判定は「？」へ（sim/yearGoals.js は読むだけ）

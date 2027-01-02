@@ -1196,3 +1196,8 @@ button,select {font-size:var(--font-caption);}
 .schedule-screen .comp-select option {background:#fff;color:#111;}
 .schedule-screen .cup-bracket h3 {border-bottom:3px solid var(--comp);padding-bottom:2px;}
 .schedule-screen .compact-fixture > .comp-tag {flex:none;min-width:64px;text-align:center;}
+
+/* 戦術帳の名前は幅内で折り返し、年まで読めるようにする。 */
+.tactic-presets .slot-head strong {min-width:0;overflow-wrap:anywhere;word-break:break-all;}
+.tactic-presets .library-entry strong {overflow:visible;white-space:normal;overflow-wrap:anywhere;word-break:break-all;}
+.tactic-presets .slot-tags {flex-wrap:wrap;}

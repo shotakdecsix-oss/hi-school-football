@@ -175,3 +175,9 @@
 .shell .home-screen .home-more {min-height:22px;height:22px;padding-block:0;}
 .home-head .home-bar-school {max-width:230px;}
 .shell .home-screen .home-head .home-bar-date small {font-size:11px;}
+
+/* ホームの操作は一列でスクロールし、最後の項目も隠さない。 */
+.home-screen .home-todo {flex-wrap:nowrap;overflow-x:auto;}
+.home-screen .home-todo > * {flex:0 0 auto;}
+.home-screen .home-head .home-today {flex:1 1 0;max-width:none;overflow:hidden;}
+.home-screen .home-goal>header .home-eyebrow {min-width:0;white-space:normal;overflow-wrap:anywhere;}

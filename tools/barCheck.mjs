@@ -76,7 +76,7 @@ const MODES = {
     for (let i = 1; i < navs; i++) {
       await p.locator('.bar-nav button:visible').nth(i).click(); await p.waitForTimeout(900); await close(p);
       const n = (await p.locator('.bar-nav button:visible').nth(i).innerText()).trim(); await measure(p, `高校 ${n}`);
-      if (n === '戦術') await tabs(p, '高校 戦術', ['スタイル', 'プリセット']);
+      if (n === '戦術') await tabs(p, '高校 戦術', ['スタイル', '戦術帳']);
       if (n === '試合') await tabs(p, '高校 試合', ['スタメン']);
     }
   }],

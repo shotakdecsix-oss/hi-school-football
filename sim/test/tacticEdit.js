@@ -1,13 +1,14 @@
 // いま編集中の枠（便A）: 保存先は1つ。元（フォーメーション・お手本・自分の枠）から枠3に保存しても、ほかの枠は1文字も変わらない。
 import assert from 'node:assert/strict';
 import { newGame } from '../state.js';
-import { baseSetup, saveBaseSetup, loadTacticPreset, tacticSlotId } from '../friendly.js';
+import { baseSetup, saveBaseSetup, saveTacticSlot, renameTacticSlot, loadTacticPreset, tacticSlotId } from '../friendly.js';
+import { schoolView, editTactics } from '../national/tactics.js';
 import { serialize } from '../save.js';
 import { previewClassicTactic } from '../tacticsLibrary.js';
 import { CLASSIC_TEAM_NAMES, CLASSIC_TEAM_TACTICS } from '../../data/classicTeams.js';
 import { FORMATIONS } from '../../data/formations.js';
 import { normTactics } from '../../data/tactics.js';
-import { slotSetup, formationSource, sourceName, uniqueName, freeSlot } from '../../ui/tactics.js';
+import { slotSetup, formationSource, sourceName, uniqueName, freeSlot, lineupChanged } from '../../ui/tactics.js';
 
 const save = (s, setup, n, name) => saveBaseSetup(s, { ...setup, preset: { id: tacticSlotId(n), ...(name ? { name } : {}) } });
 const text = (s, n) => JSON.stringify(s.club.tactics.find((t) => t.id === tacticSlotId(n)));
@@ -71,3 +72,45 @@ assert.equal(uniqueName('あ'.repeat(24), [{ id: 'base', name: 'あ'.repeat(24) 
 for (const e of Object.values(CLASSIC_TEAM_NAMES)) assert.ok(sourceName(e.name).length >= 1);
 assert.equal(Object.keys(FORMATIONS).length, 11);
 console.log('OK いま編集中の枠');
+
+// 便B: 枠3に保存しても、試合用の枠・スタメン・ほかの枠は変わらない。「試合で使う」で変わる
+for (const source of [formation, classic, ownSlot]) {
+  const selection = source.selection.slice();
+  [selection[1], selection[2]] = [selection[2], selection[1]];
+  const adjusted = { ...source, selection, tactics: { ...source.tactics, line: .5 } };
+  assert.ok(lineupChanged(state, adjusted));
+  const kept = saveTacticSlot(state, { ...adjusted, preset: { id: tacticSlotId(3), name: '三' } });
+  assert.deepEqual(kept.club.lineup, state.club.lineup);
+  assert.equal(text(kept, 1), text(state, 1));
+  assert.equal(text(kept, 2), text(state, 2));
+  // 枠の中身は、今の保存（save）と同じ形
+  assert.equal(text(kept, 3), text(save(state, adjusted, 3, '三'), 3));
+  const inUse = saveBaseSetup(kept, { ...adjusted, preset: { id: tacticSlotId(3) } });
+  assert.equal(inUse.club.lineup.tactic, 'preset-3');
+  assert.equal(inUse.club.lineup.starters[1], selection[1]);
+  assert.equal(text(inUse, 3), text(kept, 3));
+}
+assert.equal(serialize(state), before);
+assert.ok(!lineupChanged(state, slotSetup(state, 2)));
+assert.ok(!lineupChanged(state, { ...first, selection: [...first.selection, null] }));
+// 名前だけを変える
+const renamed = renameTacticSlot(state, 'preset-2', ' 速攻 ');
+assert.deepEqual({ ...renamed.club.tactics[1], name: '攻める用' }, state.club.tactics[1]);
+assert.equal(renamed.club.tactics[1].name, '速攻');
+assert.deepEqual(renamed.club.lineup, state.club.lineup);
+assert.throws(() => renameTacticSlot(state, 'preset-2', '基本戦術'), /同じ名前/);
+assert.throws(() => renameTacticSlot(state, 'preset-2', 'あ'.repeat(25)), /1〜24文字/);
+assert.throws(() => renameTacticSlot(state, 'preset-9', 'x'), /空です/);
+// 代表: 枠だけの書き換えでも、招集していない選手の個人指示は残る
+{
+  const players = Object.values(state.persons).filter((p) => p.school === state.ownSchool);
+  const l = { formation: '4-4-2', starters: first.selection.slice(0, 11).map((id) => state.persons[id]), bench: first.selection.slice(11).map((id) => state.persons[id]) };
+  const view = schoolView(1, players, undefined, l);
+  view.club.tactics[0].instr = { gone: { shoot: 1 } };
+  const base = { ...first, instr: undefined };
+  const stored = editTactics(view, (v) => saveTacticSlot(v, { ...base, preset: { id: 'preset-2', name: '二' } }));
+  assert.equal(stored.lineup.tactic, 'base');
+  assert.deepEqual(stored.presets[0].instr, { gone: { shoot: 1 } });
+  assert.deepEqual(editTactics(view, (v) => renameTacticSlot(v, 'base', '新')).presets[0].instr, { gone: { shoot: 1 } });
+}
+console.log('OK 戦術帳: 枠の保存と「試合で使う」');

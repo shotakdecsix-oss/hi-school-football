@@ -1,127 +1,113 @@
-import { html, useRef, useState } from './vendor/preact-htm.js';
+// 戦術帳の棚（便B）。「自分の枠」（枠の一覧を渡したときだけ）と、新しく作る元（フォーメーション・お手本・別のセーブ）を同じ場所で切り替える。
+// どの棚も、左にカード・右に選んだものの図とボタン。高校・代表・J で同じ部品。違いは渡すもの（own・history）だけ。
+import { html, useEffect, useRef, useState } from './vendor/preact-htm.js';
 import { LineIcon } from './lineIcon.js';
+import { FormationPreview } from './formationPreview.js';
 import { LibraryPhasePreview } from './libraryPhasePreview.js';
+import { FORMATIONS } from '../data/formations.js';
 import { shapeName } from '../data/shape.js';
 import { CLASSIC_TEAM_NAMES, CLASSIC_TEAM_TACTICS } from '../data/classicTeams.js';
-import { NATIONAL_HISTORICAL_TACTICS } from '../data/nationalHistoricalTactics.js';
 import { createTacticsLibrary, LIBRARY_LIMIT, LIBRARY_MODES, LIBRARY_NAME_MAX, previewLibraryTactic, previewClassicTactic } from '../sim/tacticsLibrary.js';
 
 const library = createTacticsLibrary();
-const PAGE_SIZE = 4;
+const PAGE_SIZE = 6;
+const GROUPS = ['世界', '日本', '高校'];
+const HISTORY = '歴代の日本代表';
 const nameOf = (entry) => typeof entry.name === 'string' ? entry.name : '名前不明';
 const formationOf = (entry) => typeof entry.formation === 'string' ? entry.formation : '陣形不明';
-const historicalFormation = (entry) => entry.shape ? shapeName(entry.shape) : entry.formation;
-// onUse(make, 元の名前, 元) — make(base) がその元で base（今の下書き）を作り直す。api は外から開く口（'classic' / 'device'）
-export function TacticsLibrary({ mode, setup, busy, onUse, api = null, hidden = false }) {
-  const dialog = useRef(null), lock = useRef(false);
-  const listRequest = useRef(0);
-  const hasHistory = mode === 'national';
-  const [view, setView] = useState('list'), [rows, setRows] = useState([]), [page, setPage] = useState(0);
-  const [history, setHistory] = useState(false), [classic, setClassic] = useState(false), [group, setGroup] = useState('世界'), [includeInstr, setIncludeInstr] = useState(false);
-  const [loading, setLoading] = useState(false), [readError, setReadError] = useState('');
-  const [chosen, setChosen] = useState(null), [name, setName] = useState(''), [error, setError] = useState('');
-  const [working, setWorking] = useState(false);
+const shortName = (entry) => nameOf(entry).replace(/（[^（）]*）|\([^()]*\)/g, '').trim() || nameOf(entry);
+const drawable = (entry) => entry.shape || FORMATIONS[entry.formation] ? html`<${FormationPreview} tactic=${entry}/>` : null;
 
-
-  function step(next) { setError(''); setView(next); }
+// own: {count, grid, panel}（枠の一覧）または null。history: 歴代の代表の戦術または null。
+// fromFormation(base, 陣形) = 標準の配置・指示の下書き。onUse(make, 元の名前): make(base) がその元で下書きを作り直す。
+// strong: 「これで作る」を橙にする（帯に保存の橙ボタンが無いとき）
+export function TacticsBook({ mode, setup, busy, shelf, onShelf, own = null, history = null, fromFormation, onUse, strong = true }) {
+  const lock = useRef(false);
+  const classics = CLASSIC_TEAM_TACTICS.filter((entry) => entry.modes.includes(mode)).map((entry) => ({ ...entry, ...CLASSIC_TEAM_NAMES[entry.id] }));
+  const groups = history ? [...GROUPS, HISTORY] : GROUPS;
+  const [group, setGroup] = useState(history ? HISTORY : GROUPS[0]);
+  const [page, setPage] = useState(0), [picked, setPicked] = useState(null), [detail, setDetail] = useState(false), [includeInstr, setIncludeInstr] = useState(true);
+  const [rows, setRows] = useState([]), [loading, setLoading] = useState(false), [form, setForm] = useState(null), [name, setName] = useState('');
+  const [status, setStatus] = useState(''), [error, setError] = useState(''), [working, setWorking] = useState(false);
+  function reset() { setPage(0); setPicked(null); setDetail(false); setForm(null); setStatus(''); setError(''); setIncludeInstr(true); }
+  useEffect(reset, [shelf]);
   async function run(work) {
     if (lock.current) return;
-    lock.current = true;
-    setWorking(true);
-    setError('');
+    lock.current = true; setWorking(true); setError(''); setStatus('');
     try { await work(); } catch (cause) { setError(cause.message || '端末保存にアクセスできません'); }
     finally { lock.current = false; setWorking(false); }
   }
-  async function refresh() {
-    const list = await library.list();
-    setRows(list);
-    setPage((current) => Math.min(current, Math.max(0, Math.ceil(list.length / PAGE_SIZE) - 1)));
-  }
-  async function loadRows() {
-    const request = ++listRequest.current;
+  useEffect(() => {
+    if (shelf !== 'device') return;
+    if (!library.available) { setError('この端末では使えません'); return; }
+    let live = true;
     setLoading(true);
-    setReadError('');
-    try {
-      const list = await library.list();
-      if (request === listRequest.current) setRows(list);
-    } catch (cause) {
-      if (request === listRequest.current) setReadError(cause.message || '端末保存にアクセスできません');
-    } finally {
-      if (request === listRequest.current) setLoading(false);
-    }
+    library.list().then((list) => { if (live) setRows(list); }, (cause) => { if (live) setError(cause.message || '端末保存にアクセスできません'); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [shelf]);
+
+  const historical = shelf === 'classic' && group === HISTORY;
+  const entries = shelf === 'formation' ? Object.keys(FORMATIONS).map((f) => ({ id: f, name: f, formation: f }))
+    : shelf === 'classic' ? (historical ? history : classics.filter((entry) => entry.group === group))
+    : shelf === 'device' ? rows : [];
+  const pages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE)), at = Math.min(page, pages - 1);
+  const shown = entries.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE);
+  const chosen = shown.find((entry) => entry.id === picked) ?? shown[0] ?? null;
+  const subOf = (entry) => shelf === 'formation' ? null : shelf === 'device' ? `${LIBRARY_MODES[entry.mode] ?? '不明'} · ${formationOf(entry)}`
+    : entry.label ?? (entry.shape ? shapeName(entry.shape) : entry.formation);
+  const make = (entry) => (base) => shelf === 'formation' ? { setup: fromFormation(base, entry.formation) }
+    : shelf === 'classic' ? previewClassicTactic(entry, mode, base, includeInstr) : previewLibraryTactic(entry, mode, base);
+  let summary = null;
+  if (chosen && shelf !== 'formation') { try { summary = make(chosen)(setup); } catch (cause) { summary = { error: cause.message }; } }
+  function use() {
+    try { make(chosen)(setup); onUse(make(chosen), nameOf(chosen)); } catch (cause) { setError(cause.message); }
   }
-  function switchSource(next) {
-    setHistory(next === 'history'); setClassic(next === 'classic');
-    setPage(0);
-    setError('');
-  }
-  function open(next, source = 'device') {
-    switchSource(source); setChosen(null); setIncludeInstr(false); setName(''); step(next);
-    dialog.current.showModal();
-    if (next === 'list' && source === 'device' && library.available) { setRows([]); loadRows(); }
-  }
-  if (api) api.current = (source) => open('list', source === 'classic' && hasHistory ? 'history' : source);
-  function confirmUse() {
-    const entry = chosen, library = classic || history, include = includeInstr;
-    const make = (base) => library ? previewClassicTactic(entry, mode, base, include) : previewLibraryTactic(entry, mode, base);
-    try {
-      make(setup);
-      dialog.current.close();
-      onUse(make, classic ? entry.name : nameOf(entry), {});
-    } catch (cause) { setError(cause.message); }
-  }
-  let summary;
-  if (view === 'use' && chosen) {
-    try { summary = classic || history ? previewClassicTactic(chosen, mode, setup, includeInstr) : previewLibraryTactic(chosen, mode, setup); } catch (cause) { summary = { error: cause.message }; }
-  }
-  const title = { transfer: '別のセーブと受け渡し', save: '持ち出す', list: history || classic ? 'お手本から選ぶ' : '取り込む', use: 'この戦術を使う？', details: '戦術の備考', rename: '名前を変更', remove: '受け渡しから削除？' }[view];
-  const editName = view === 'save' || view === 'rename';
-  const classicEntries = CLASSIC_TEAM_TACTICS.map(entry => ({ ...entry, ...CLASSIC_TEAM_NAMES[entry.id] })).filter(entry => entry.group === group);
-  const entries = classic ? classicEntries : history ? NATIONAL_HISTORICAL_TACTICS : rows;
-  const pageSize = classic ? 3 : PAGE_SIZE;
-  function submitName(event) {
+  function submit(event) {
     event.preventDefault();
     run(async () => {
-      if (view === 'save') { await library.save(name, mode, setup); step('saved'); }
-      else { await library.rename(chosen.id, name); await refresh(); step('list'); }
+      if (form === 'export') { await library.save(name, mode, setup); setStatus('持ち出しました'); }
+      else await library.rename(chosen.id, name);
+      setRows(await library.list()); setForm(null);
     });
   }
-  return html`<div class="tactics-library" data-hidden=${hidden ? '' : null}>
-    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('transfer')}>別のセーブと受け渡し</button>
-    <button disabled=${busy} aria-haspopup="dialog" onClick=${() => open('list', hasHistory ? 'history' : 'classic')}>お手本から選ぶ</button>
-    <dialog ref=${dialog} class=${`tactics-library-dialog${(history || classic) && view === 'list' ? ' library-history-list' : ''}${classic ? ' library-classic' : ''}${view === 'use' ? ' library-use' : ''}`} aria-label="戦術の選択" onCancel=${(event) => { if (lock.current) event.preventDefault(); }} onClose=${() => step('list')}>
-      <div class="dialog-heading"><h2>${title ?? '戦術ライブラリ'}</h2><button disabled=${working} onClick=${() => dialog.current.close()}>閉じる</button></div>
-      ${view === 'transfer' ? html`<div class="library-actions"><button disabled=${working || !library.available} onClick=${() => step('save')}>持ち出す</button><button disabled=${working || !library.available} onClick=${() => { step('list'); setRows([]); loadRows(); }}>取り込む</button></div>` : null}
-      ${editName ? html`<form onSubmit=${submitName}><label>戦術名 <input key=${view} required maxLength=${LIBRARY_NAME_MAX} value=${name} onInput=${e => setName(e.currentTarget.value)}/></label>
-        <button class="primary" disabled=${working || !name.trim()} type="submit">保存</button>
-        ${view === 'rename' ? html`<button type="button" disabled=${working} onClick=${() => step('list')}>一覧へ</button>` : null}</form>` : null}
-      ${view === 'saved' ? html`<p role="status">持ち出しました。</p>` : null}
-      ${view === 'list' ? html`${history || classic ? html`<div class="library-actions library-sources" role="group" aria-label="戦術の種類">
-          
-          ${hasHistory ? html`<button aria-pressed=${history} onClick=${() => switchSource('history')}>歴代の戦術</button>` : null}
-          <button aria-pressed=${classic} onClick=${() => switchSource('classic')}>歴代の名チーム</button>
-        </div>` : null}
-        ${classic ? html`<div class="library-actions" role="group" aria-label="地域">${['世界','日本','高校'].map(g => html`<button aria-pressed=${group === g} onClick=${() => { setGroup(g); setPage(0); }}>${g}</button>`)}</div>` : null}
-        ${history || classic ? null : !library.available || readError ? html`<p role="alert">${readError || 'この端末では使えません'}</p>` : html`<p role="status">${loading ? '読み込み中…' : rows.length ? `${rows.length} / ${LIBRARY_LIMIT}件` : '保存された戦術がありません'}</p>`}
-        <ul>${entries.slice(page * pageSize, (page + 1) * pageSize).map(entry => html`<li key=${entry.id}>
-          <button class="library-entry" disabled=${working} onClick=${() => { setChosen(entry); setIncludeInstr(history || classic); step('use'); }}><strong>${nameOf(entry)}</strong><small>${history || classic ? (classic ? entry.label : historicalFormation(entry)) : `${LIBRARY_MODES[entry.mode] ?? '不明'} · ${formationOf(entry)}`}</small></button>
-          ${history || classic ? null : html`<button disabled=${working} onClick=${() => { setChosen(entry); setName(nameOf(entry)); step('rename'); }} aria-label=${`名前を変更 ${nameOf(entry)}`} title="名前を変更"><${LineIcon} name="report"/></button>
-          <button disabled=${working} onClick=${() => { setChosen(entry); step('remove'); }} aria-label=${`削除 ${nameOf(entry)}`} title="削除"><${LineIcon} name="trash"/></button>`}
-        </li>`)}</ul>
-        ${entries.length > pageSize ? html`<div class="library-actions"><button disabled=${working || page === 0} onClick=${() => setPage(page - 1)}>前へ</button>
-          <button disabled=${working || (page + 1) * pageSize >= entries.length} onClick=${() => setPage(page + 1)}>次へ</button></div>` : null}` : null}
-      ${view === 'use' ? html`<div class="library-actions"><p><strong>${nameOf(chosen)}</strong> ・ ${history || classic ? (classic ? chosen.label : historicalFormation(chosen)) : summary?.setup?.shape && !summary.warning ? shapeName(summary.setup.shape) : formationOf(chosen)}</p>
-        ${history ? html`<button aria-label="戦術の備考" onClick=${() => step('details')}>？</button>` : null}</div>
-        ${summary?.setup && !summary?.error ? html`<${LibraryPhasePreview} key=${chosen.id} setup=${summary.setup}/>` : null}
-        ${classic ? html`<p class="library-feature"><b>確度 ${chosen.confidence}</b> ・ ${chosen.how}</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
-        ${summary?.error || summary?.warning ? html`<p role=${summary?.error ? 'alert' : 'status'}>${summary.error ?? summary.warning}</p>` : null}
-        ${history ? html`<p>役割・6局面の配置もこの大会のものになります。</p>${chosen.instrBySlot ? html`<label><input type="checkbox" checked=${includeInstr} onChange=${e=>setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}` : null}
-        <div class="library-actions"><button class="primary" disabled=${busy || !!summary?.error} onClick=${confirmUse}>これで作る</button><button onClick=${() => step('list')}>一覧へ</button></div>` : null}
-      ${view === 'details' ? html`<p><strong>${nameOf(chosen)}</strong> ・ 確度 ${chosen.confidence}</p>
-        <p>${chosen.feature}</p><p>${chosen.note}</p>
-        <button onClick=${() => step('use')}>確認へ戻る</button>` : null}
-      ${view === 'remove' ? html`<p>${nameOf(chosen)}</p><div class="library-actions"><button class="danger" disabled=${working} onClick=${() => run(async () => { await library.remove(chosen.id); await refresh(); step('list'); })}>削除する</button>
-        <button disabled=${working} onClick=${() => step('list')}>一覧へ</button></div>` : null}
-      ${error ? html`<p role="alert">${error}</p>` : null}
-    </dialog></div>`;
+
+  const shelfButton = (id, label) => html`<button data-shelf=${id} aria-pressed=${shelf === id} onClick=${() => onShelf(id)}>${label}</button>`;
+  const cards = html`<div class="book-cards" role="group" aria-label="元の一覧">${shown.map((entry) => html`<button key=${entry.id} class="library-entry" aria-pressed=${chosen === entry} onClick=${() => { setPicked(entry.id); setForm(null); setError(''); setStatus(''); setIncludeInstr(true); }}>
+      ${drawable(entry)}<strong title=${nameOf(entry)}>${shelf === 'classic' ? shortName(entry) : nameOf(entry)}</strong></button>`)}
+    ${shelf === 'device' && !entries.length ? html`<p role="status">${loading ? '読み込み中…' : error ? '' : '保存された戦術がありません'}</p>` : null}</div>`;
+  const detailView = detail && chosen ? html`<div class="book-detail">
+      ${summary?.setup ? html`<${LibraryPhasePreview} key=${chosen.id} setup=${summary.setup}/>` : null}
+      ${shelf !== 'classic' ? null : historical ? html`<p>確度 ${chosen.confidence} ・ ${chosen.feature}</p><p>${chosen.note}</p><p>役割・6局面の配置もこの大会のものになります。</p>`
+        : html`<p><b>確度 ${chosen.confidence}</b> ${chosen.how}</p>`}
+    </div>` : null;
+  const foot = html`<div class="book-foot">
+      ${shelf === 'classic' ? html`<span role="group" aria-label="地域">${groups.map((g) => html`<button aria-pressed=${group === g} onClick=${() => { reset(); setGroup(g); }}>${g === HISTORY ? '歴代代表' : g}</button>`)}</span>` : null}
+      ${shelf === 'device' && rows.length ? html`<small>${rows.length} / ${LIBRARY_LIMIT}件</small>` : null}
+      ${pages > 1 ? html`<span class="book-pager"><button aria-label="前へ" disabled=${at === 0} onClick=${() => { setPage(at - 1); setPicked(null); setDetail(false); }}>◀</button><small>${at + 1}/${pages}</small><button aria-label="次へ" disabled=${at >= pages - 1} onClick=${() => { setPage(at + 1); setPicked(null); setDetail(false); }}>▶</button></span>` : null}
+    </div>`;
+  const nameForm = html`<form class="book-name" onSubmit=${submit}><input required maxLength=${LIBRARY_NAME_MAX} aria-label="戦術の名前" value=${name} onInput=${(e) => setName(e.currentTarget.value)}/>
+      <div class="slot-actions"><button type="submit" disabled=${working || !name.trim()}>${form === 'export' ? '保存' : '決定'}</button><button type="button" onClick=${() => setForm(null)}>やめる</button></div></form>`;
+  const panel = html`<aside class="slot-panel" aria-label="選んだ元">
+      ${chosen ? html`<p class="slot-count"><strong>${nameOf(chosen)}</strong>${subOf(chosen) && !detail ? html`<small>${subOf(chosen)}</small>` : null}</p>
+        ${detail ? null : drawable(shelf === 'formation' ? chosen : summary?.setup && !summary.warning ? summary.setup : chosen)}
+        ${summary?.error || summary?.warning ? html`<small role=${summary.error ? 'alert' : 'status'}>${summary.error ?? summary.warning}</small>` : null}
+        ${shelf === 'classic' && chosen.instrBySlot ? html`<label class="book-instr"><input type="checkbox" checked=${includeInstr} onChange=${(e) => setIncludeInstr(e.currentTarget.checked)}/> 個人指示も入れる</label>` : null}
+        <button class=${`book-use${strong ? ' strong' : ''}`} disabled=${busy || !!summary?.error} onClick=${use}>これで作る</button>
+        ${shelf === 'classic' ? html`<button aria-pressed=${detail} onClick=${() => setDetail(!detail)}>${detail ? '一覧へ' : 'くわしく'}</button>` : null}` : null}
+      ${shelf !== 'device' ? null : form ? nameForm : html`
+        ${chosen ? html`<div class="slot-actions"><button disabled=${working} onClick=${() => { setName(nameOf(chosen)); setForm('rename'); }}><${LineIcon} name="report"/> 名前</button>
+          <button class="danger" disabled=${working} onClick=${() => setForm('remove')}><${LineIcon} name="trash"/> 削除</button></div>` : null}
+        <button disabled=${busy || working || !library.available} onClick=${() => { setName(''); setStatus(''); setForm('export'); }}><${LineIcon} name="save"/> 今の戦術を持ち出す</button>`}
+      ${status ? html`<small role="status">${status}</small>` : null}${error ? html`<small role="alert">${error}</small>` : null}
+    </aside>`;
+  const removing = shelf === 'device' && form === 'remove' && chosen ? html`<aside class="slot-panel" aria-label="選んだ元"><p class="slot-count"><strong>${nameOf(chosen)}</strong></p><p class="slot-ask" role="alert">受け渡しから削除する？</p>
+      <div class="slot-actions"><button class="danger" disabled=${working} onClick=${() => run(async () => { await library.remove(chosen.id); setRows(await library.list()); setPicked(null); setForm(null); })}><${LineIcon} name="check"/> はい</button><button onClick=${() => setForm(null)}>やめる</button></div></aside>` : null;
+
+  return html`<div class="book-shelves" role="group" aria-label="棚">
+      ${own ? shelfButton('own', `自分の枠 ${own.count}`) : null}<b>＋ 新しく作る</b>
+      ${shelfButton('formation', `フォーメーション ${Object.keys(FORMATIONS).length}`)}${shelfButton('classic', `お手本 ${classics.length + (history?.length ?? 0)}`)}${shelfButton('device', '別のセーブ')}
+    </div>
+    ${shelf === 'own' && own ? html`<div class="book-main">${own.grid}</div>${own.panel}`
+      : html`<div class="book-main">${detail ? detailView : cards}${detail ? null : foot}</div>${removing ?? panel}`}`;
 }

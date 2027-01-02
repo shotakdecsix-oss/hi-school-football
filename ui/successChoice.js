@@ -193,7 +193,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   };
   const commit = (plan) => { if (!busy) onPick(plan.choice, plan.label, orbitCam(hero, cam)); };
   const ring = (p, r = 12, active = false) => (p ? html`<circle cx=${p[0]} cy=${p[1]} r=${r} fill=${active ? "#ffd23f" : "none"} fill-opacity="0.55" stroke=${active ? "#ffd23f" : "#fff"} stroke-width=${active ? "5" : "2.5"}/>` : null);
-  const tag = (x, y, text) => html`<text x=${x} y=${y} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="13" font-weight="700">${text}</text>`;
+  const tag = (x, y, text, w) => html`<text x=${w ? Math.max(46, Math.min(w - 46, x)) : x} y=${y} text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="13" font-weight="700">${text}</text>`;
   const marks = (screen, plan, surface) => {
     const out = [];
     if (defense) {
@@ -213,7 +213,7 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
       const poly = (w, color, op) => html`<polyline points=${qs.map((q) => q.join(',')).join(' ')} fill="none" stroke=${color} stroke-width=${w} stroke-opacity=${op} stroke-linecap="round" stroke-linejoin="round"/>`;
       if (v && ppm) out.push(poly(Math.max(8, 2 * v.dev * ppm), '#4fd8ff', '0.3'));
       out.push(poly(4, '#4fd8ff', '1'));
-      if (e) out.push(html`<circle cx=${e[0]} cy=${e[1]} r="10" fill="#4fd8ff" fill-opacity="0.5" stroke="#fff" stroke-width="2.5"/>`, plan.cut ? html`<path d=${`M${e[0] - 9},${e[1] - 9}l18,18M${e[0] + 9},${e[1] - 9}l-18,18`} stroke="#fff" stroke-width="3"/>` : null, v ? tag(e[0], e[1] - 18, `運びきる ${pct(v.keep)}`) : null);
+      if (e) out.push(html`<circle cx=${e[0]} cy=${e[1]} r="10" fill="#4fd8ff" fill-opacity="0.5" stroke="#fff" stroke-width="2.5"/>`, plan.cut ? html`<path d=${`M${e[0] - 9},${e[1] - 9}l18,18M${e[0] + 9},${e[1] - 9}l-18,18`} stroke="#fff" stroke-width="3"/>` : null, v ? tag(e[0], e[1] - 18, `運びきる ${pct(v.keep)}`, screen.width) : null);
     }
     if (plan?.act === 'shot' && ev?.key === evalKey(plan)) { const p = screen(gx, 0, GOAL_H + 0.6); if (p) out.push(tag(p[0], p[1] - 6, `枠内 ${pct(ev.v.pFrame)}`)); }
     return out;

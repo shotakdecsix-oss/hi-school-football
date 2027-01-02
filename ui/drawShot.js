@@ -112,6 +112,7 @@ export function DrawLayer({ from, camera, view, marks, decide, onPreview, onComm
   if (surf.current && camera) surf.current.cam(camera);
   const box = el.current?.getBoundingClientRect(), s = surf.current;
   const screen = (x, y, h = 0) => { const p = s?.screen(x, y, h); return p && box ? [p[0] - box.left, p[1] - box.top] : null; };
+  screen.width = box?.width; // 目印の文字が画面の外へ出ないように使う
   const start = from ? screen(from.x, from.y) : null;
   const at = (e) => ({ x: e.clientX, y: e.clientY, t: e.timeStamp });
   const spread = () => { const [a, b] = [...fingers.current.values()]; return b ? Math.max(20, dist(a, b)) : 0; };
@@ -153,6 +154,6 @@ export function DrawLayer({ from, camera, view, marks, decide, onPreview, onComm
     ${line.length > 1 && box && !cancel ? html`<polyline points=${line.map((p) => `${p.x - box.left},${p.y - box.top}`).join(' ')} fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.7"/>` : null}
     ${box && s && marks ? marks(screen, cancel ? null : plan, s) : null}
     ${start ? html`<circle cx=${start[0]} cy=${start[1]} r=${RING} fill="#ffd23f" fill-opacity=${cancel && plan.back ? '0.55' : '0.22'} stroke="#ffd23f" stroke-width="3"/>` : null}
-    ${text ? html`<text x="50%" y="24" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${text}</text>` : null}
+    ${text ? html`<text x="50%" y="13%" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="15">${text}</text>` : null}
   </svg>`;
 }

@@ -40,9 +40,7 @@ export function Camp({ state, onFocus, onWeek }) {
   const [tab, setTab] = useState('camp');
   const { week, focus } = state.camp, hero = state.hero, cond = hero.play.cond, out = injured(hero, state.clock.day + 5);
   // タブを替えても、選びかけの練習が消えないよう、キャンプの本体は隠すだけにする
-  return html`<${PlanNav} hero=${hero} current=${tab} onSelect=${setTab} items=${[['camp', 'キャンプ'], ['player', '選手'], ['team', html`チーム<wbr/>情報`]]}/>
-    ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
-    <div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}><section class="card">
+  const info = html`<section class="card">
       <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="camp"/></span><div>
         <span class="eyebrow">${state.season}季 シーズン前キャンプ ・ <span class="sx-word">${week + 1}/${CAMP_WEEKS}週目</span></span><h2>${state.club.name} キャンプ</h2>
       </div></header>
@@ -56,11 +54,16 @@ export function Camp({ state, onFocus, onWeek }) {
         <${Meter} label="疲労" value=${cond.fatigue}/>
         <p>調子：${FORM_NAMES[cond.form]}${out ? html` ・ <b class="sx-warn">${INJURIES[cond.injury.kind].name}で離脱中</b>` : null}</p>
         <p>${traitCount(hero)}：${traitList(hero)}</p>
-      </div></section>
-    ${focus ? html`<div><${Menu} key=${week} state=${state} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ →' : '今週を練習する →'} title=${`キャンプ ${week + 1}週目の練習`} onNext=${(plan) => onWeek(plan)} hidden=${tab !== 'camp'}/><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div>` :
-      html`<section class="card sx-focus-pick"><h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点を1つ選ぶ</h3>
+      </div></section>`;
+  const facts = html`<span class="wk-fact wk-two"><small>キャンプ ${week + 1}/${CAMP_WEEKS}週</small><span>重点 ${focus ? FOCUS[focus][0] : '－'}</span></span>`;
+  return html`<${PlanNav} hero=${hero} current=${tab} onSelect=${setTab} items=${[['camp', 'キャンプ'], ['player', '選手'], ['team', 'チーム']]}/>
+    ${tab === 'player' ? html`<div class="sx-body"><${Player} state=${state}/></div>` : tab === 'team' ? html`<${TeamInfo} state=${state}/>` : null}
+    ${focus ? html`<div class="sx-body sx-planning wk" hidden=${tab !== 'camp'}><${Menu} key=${week} state=${state} facts=${facts} label=${week === CAMP_WEEKS - 1 ? '練習して練習試合へ →' : '今週を練習する →'} onNext=${(plan) => onWeek(plan)} hidden=${tab !== 'camp'}
+        campView=${html`<div class="wk-camp sx-two">${info}<div><${StyleCard} key=${`s${week}`} state=${state} onWeek=${onWeek}/></div></div>`}/></div>` :
+      html`<div class="sx-body sx-two sx-planning" hidden=${tab !== 'camp'}>${info}
+      <section class="card sx-focus-pick"><h3 class="sx-icon-title"><${SuccessIcon} name="target"/>重点を1つ選ぶ</h3>
         <div class="sx-focus-cards">${Object.entries(FOCUS).map(([id, [name]]) => html`<button key=${id} onClick=${() => onFocus(id)}><span class="sx-card-icon"><${SuccessIcon} name=${id}/></span><b>${name}</b><small>${id === 'trait' && traitsMaxed(hero) ? 'スキル系の場面で能力' : shortLines(id)}</small></button>`)}</div>
-        <p class="sx-focus-note"><${SuccessIcon} name="lock"/>キャンプ中は変えられない ・ 選ぶと練習へ</p></section>`}</div>`;
+        <p class="sx-focus-note"><${SuccessIcon} name="lock"/>キャンプ中は変えられない ・ 選ぶと練習へ</p></section></div>`}`;
 }
 
 // 週のあと: 手応え（ゲージ）と習得。最終週は飛躍の結果。スキルの発現と飛躍は、先に発表の画面で見せる

@@ -79,3 +79,35 @@
 .pd .pd-col .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; }
 .player-list-name > :not(b) { flex-shrink:0; }
 .player-list-name b { flex:1 0 7em; }
+
+/* 選手詳細の操作は行ごとに横へ流し、ボタンを折り返さない。 */
+.pd-bar { display:block; min-width:0; }
+.pd-tools { display:flex; align-items:center; gap:6px; min-width:0; max-width:100%; overflow-x:auto; white-space:nowrap; }
+.pd-tools > * { flex:none; }
+.pd-tools .nat-years, .pd-tools .nat-captain { flex:none; flex-wrap:nowrap; }
+.pd-tools form { display:flex; align-items:center; flex-wrap:nowrap; white-space:nowrap; }
+.pd .pd-abil { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+.pd .pd-col .ability-bar { height:auto; min-height:18px; }
+.pd, .pd > header { box-sizing:border-box; min-width:0; }
+/* 列幅の em は見出しと行で同じ物差しにし、固定部分の下は不透明にする。 */
+.player-list-head, .player-list-side .player-list-row { font-size:12px; line-height:1.25; }
+.player-list-head { position:sticky; top:0; z-index:4; border:1px solid transparent; padding:2px 4px; background:var(--game-paper,var(--surface,#26372e)); }
+.player-list-side .player-list-row { border-width:1px; }
+.player-list-fixed { position:sticky; left:0; z-index:2; background:inherit; box-sizing:border-box; }
+.player-list-head .player-list-fixed { z-index:5; background:var(--game-paper,var(--surface,#26372e)); }
+.player-list-name { overflow:hidden; }
+/* 絞り込みを行単位に揃える。 */
+.player-list-controls { flex-wrap:nowrap; min-width:0; }
+.player-list-controls > input { flex:1 1 7em; }
+.player-list-controls > details, .player-list-controls > small { flex:none; }
+.player-list-controls > small { white-space:nowrap; }
+.player-list-controls details[open] > div { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; box-sizing:border-box; width:min(300px,80vw); }
+.player-list-controls details[open] label { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; }
+.player-list-controls details[open] select { min-width:0; max-width:65%; }
+/* チーム情報は狭い詳細欄でもカードが互いに潰れない。 */
+.player-team-info { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
+.player-team-info > .card { min-width:0; overflow-wrap:anywhere; }
+.nat .player-list-side, .nat .player-list-detail { box-sizing:border-box; min-width:0; }
+
+.player-list-head button { box-sizing:border-box; width:100%; min-width:0; padding-inline:0; white-space:nowrap; }
+.player-list-controls summary { white-space:nowrap; }

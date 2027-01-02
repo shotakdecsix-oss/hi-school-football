@@ -27,7 +27,7 @@ export function TeamInfo({ state }) {
   const order = (p) => POSITIONS.indexOf(p.play.mainPosition);
   const players = squad(state).sort((a, b) => order(a) - order(b) || overall(b) - overall(a));
   const player = players.find(p => p.id === picked) ?? players.find(p => p.id === hero.id) ?? players[0];
-  const information = html`<div class="sx-two">
+  const information = html`<div class="player-team-info">
       <section class="card">
         <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2><${ClubMark} name=${club.name}/>${club.name}</h2></header>
         <p>${LEVEL_NAMES[club.level]} ・ あなたの立場：${ROLES[club.role].name}</p>

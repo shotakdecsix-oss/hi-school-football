@@ -63,7 +63,7 @@ export function PlayersView({ players, roster, captain = null, onCaptain, mode }
       <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
   };
   return html`<${HeadRow}><${NationalCrest} size=${30}/><strong>代表選手</strong></${HeadRow}>
-  <${PlayerList} rowClass="nat-prow" players=${rows} selected=${player?.id} onSelect=${setPicked} number=${p=>numbers.get(p.id)??p.play.no} level=${p=>(overall(p)/10).toFixed(1)}
+  <${PlayerList} rowClass="nat-prow" sideClass="nat-list-side" detailClass="nat-detail-side" players=${rows} selected=${player?.id} onSelect=${setPicked} number=${p=>numbers.get(p.id)??p.play.no} level=${p=>(overall(p)/10).toFixed(1)}
     extra=${p=>html`${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small>`}
     controls=${html`<${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]}/>
       <${TabRow} label="ポジション" current=${tab} onSelect=${(i) => { setTab(i); setPicked(null); }} items=${POS_TABS.map(([label], i) => ({ id: i, label }))}/>

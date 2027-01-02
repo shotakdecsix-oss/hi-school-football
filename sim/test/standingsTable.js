@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import { StandingsTable } from '../../ui/standingsTable.js';
+import { standingsCuts } from '../../ui/proScreens.js';
+const rows = Array.from({length: 20}, (_, i) => ({rank:i + 1}));
+assert.deepEqual(standingsCuts(rows, 3, 20), [{after:16,label:'▼ 降格'}]);
+assert.deepEqual(standingsCuts(rows, 2, 20), [{after:2,label:'▲ 昇格'}, {after:17,label:'▼ 降格'}]);
+assert.deepEqual(standingsCuts(rows, 1, 20), [{after:1,label:'▲ 昇格'}]);
+assert.deepEqual(standingsCuts(rows.slice(1, 6), 2, 20), [{after:1,label:'▲ 昇格'}]);
+const table = StandingsTable({label:'順位', rows:[{key:'a', cells:[1,'A',3,2,1,0,4,7]}], cuts:[{after:0,label:'▲ 昇格'}]});
+assert.deepEqual(table.props.children[1].props.children.props.children.map(x => x.props.children), ['順','チーム','試','勝','分','敗','差','点']);
+assert.equal(table.props.children[2].props.children[0][1][0].props.children.props.children, '▲ 昇格');
+console.log('OK 共通順位表・J各部の昇降格線');

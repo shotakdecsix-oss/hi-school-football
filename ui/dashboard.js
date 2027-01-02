@@ -14,6 +14,7 @@ import {effectArrow} from './playerMood.js';
 import {Portrait} from './portrait.js';
 import {CampCallout} from './campCallout.js';
 import {TalkHomeCard} from './talk.js';
+import {ScoutReminder} from './scoutReminder.js';
 import {homeInterrupts} from '../sim/interrupts.js';
 import {openTalks} from '../sim/talkView.js';
 import {openBigEvents} from '../sim/bigEvent.js';
@@ -156,6 +157,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
             <${Q} title="下馬評"><p>スタメン11人の力を比べた見込みです（自校 ${outlook.own.toFixed(1)} ／ 相手 ${outlook.other.toFixed(1)}）。</p><p>勝ち ${outlook.pct[0]}% ／ 分け ${outlook.pct[1]}% ／ 負け ${outlook.pct[2]}%（PK戦を除く）</p><p>バーは自校と相手の力の割合です。各ポジションの主要能力を11人で平均（20段階）。相手は想定メンバーです。</p><//>`
             :html`<p class="home-outlook"><b>下馬評</b> <span class="home-word">スタメン未確定</span></p>`}`
           :html`<header><span class="home-eyebrow"><${LineIcon} name="cups"/>次の公式戦</span></header><p class="home-opp">未定</p>`}</section>
+        <${ScoutReminder} state=${state} onNavigate=${onNavigate}/>
         <${YearCycle} state=${state}/><${GoalCard} state=${state} onNavigate=${onNavigate}/>
       </div>
       <div class="home-bottom">

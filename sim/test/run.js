@@ -163,6 +163,7 @@ await import('./yearGoals.js');
 await import('./rivals.js');
 await import('./benchPos.js');
 await import('./competitions.js');
+await import('./competitionColors.js');
 await import('./venue.js');
 await import('./matchSky.js');
 await import('./standing.js');
@@ -342,6 +343,7 @@ await import('./autoLineup.js'); // B135
 await import('./syntax.js'); // ui/・sim/・data/・render/ の構文検査
 await import('./barCss.js'); // バーの形は ui/bars.css だけ
 await import('./roleDup.js'); // 共通の役目は家の部品だけ
+await import('./standingsTable.js'); // 順位表と昇降格線
 await import('./themeDark.js'); // ダーク設定の色の置き換え
 
 await import('./kitContrast.js');

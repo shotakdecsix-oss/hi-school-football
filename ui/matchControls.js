@@ -29,7 +29,7 @@ export function MatchStoryBand({story}){
   return story?html`<p class="match-story" role="status"><span>${story.text}</span></p>`:null;
 }
 
-export function SoundSettings(){
+export function SoundSettings({diagnostic=true}={}){
   const [bgm,setBgm]=usePreference(BGM_KEY,true,{valid:v=>typeof v==='boolean'});
   const [effects,setEffects]=usePreference(EFFECTS_KEY,true,{valid:v=>typeof v==='boolean'});
   const [goal,setGoal]=usePreference(GOAL_SOUND_KEY,true,{valid:v=>typeof v==='boolean'});
@@ -39,11 +39,11 @@ export function SoundSettings(){
     <label>効果音<input type="checkbox" checked=${effects} onChange=${e=>setEffects(e.currentTarget.checked)}/></label>
     <label>ゴール音<input type="checkbox" checked=${goal} onChange=${e=>setGoal(e.currentTarget.checked)}/></label>
     <label>歓声<input type="checkbox" checked=${crowd} onChange=${e=>setCrowd(e.currentTarget.checked)}/></label>
-    <${AudioDiag}/>
+    ${diagnostic?html`<${AudioDiag}/>`:null}
   </div>`;
 }
 // 不具合の報告用（画面を撮って送る）。押すと今の状態に更新する。
-function AudioDiag(){
+export function AudioDiag(){
   const [d,setD]=useState(null);
   return html`<button type="button" class="sound-diag" onClick=${()=>setD(audioDiagnostics())}>${d?html`音の状態 ${d.state}（${d.time}秒） ・ BGM ${d.bgm} ・ 効果音 ${d.effects}<br/>再開 ${d.resumes}回 ・ 作り直し ${d.recreated}回 ・ 直近の中断 ${d.interrupted||'なし'}<br/>直近のエラー ${d.error||'なし'}`:'音の診断（押すと表示・更新）'}</button>`;
 }

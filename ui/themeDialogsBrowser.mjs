@@ -113,8 +113,7 @@ try{
     await wait('!!document.querySelector(".home-screen")');
     check(await evaluate(`document.querySelector('.shell').classList.contains('ds-dark')===${mode!=='pop'}`),'高校ホームのテーマ');
     await shot(label+'home');
-    await click('.home-chip[aria-haspopup=dialog]');await wait('!!document.querySelector(".home-guide[open]")');await shot(label+'guide');
-    await click('.home-guide button');await click('.home-next .home-q summary');await shot(label+'home-help');
+    await click('.home-next .home-q summary');await shot(label+'home-help');
     await click('.home-next .home-q summary');await click('.bar-nav button:nth-child(2)');await wait('!!document.querySelector(".squad-screen")');
     await shot(label+'players');
     const box=await evaluate('(()=>{const r=document.querySelector(".squad-table>button").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');

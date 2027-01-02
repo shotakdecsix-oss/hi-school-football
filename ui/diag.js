@@ -56,10 +56,10 @@ export function installDiag() {
 }
 export const diagSnapshot = () => ({ ev: [...ev], taps: [...taps], notes: [...notes], vps: [...vps], scoutTiming });
 // 設定の中の「診断情報」。閉じている間は何も計算しない
-export function DiagInfo() {
+export function DiagInfo({children}={}) {
   const [open, setOpen] = useState(false), d = open ? diagSnapshot() : null;
   return html`<details class="diag-info" onToggle=${e => setOpen(e.currentTarget.open)}><summary>診断情報</summary>${d ? html`
-    <h4>復帰のイベント（新しい順）</h4><ul>${d.ev.length ? d.ev.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
+    ${children}<h4>復帰のイベント（新しい順）</h4><ul>${d.ev.length ? d.ev.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>復帰後20秒の試合画面の入力（新しい順）</h4><ul>${d.taps.length ? d.taps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>復帰時の表示位置（sy=スクロール top=表示域の上 ih=画面高 vh=表示域高 bh=bodyの上端）</h4><ul>${d.vps.length ? d.vps.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>
     <h4>試合画面の状態</h4><ul>${d.notes.length ? d.notes.map(x => html`<li>${x}</li>`) : html`<li>まだありません</li>`}</ul>

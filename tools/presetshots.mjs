@@ -1,3 +1,4 @@
+// 操作の通しは tools/draftflow.mjs。
 // 戦術画面（プリセット）の画像と「見える字数」を、844×390・667×375 で取る（2026-12-10）。
 //   node tools/presetshots.mjs 出力フォルダ 接頭辞      例: node tools/presetshots.mjs /tmp/shots before
 // 画面は ui/tactics.js の TacticsScreen を単体で表示する（外側のナビは含まない）。ヘッドレス Chrome（playwright）が要る。
@@ -53,22 +54,11 @@ try {
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 2 }), errs = [];
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
     await page.goto(`${base}/__h.html`); await page.waitForFunction(() => window.__ready, null, { timeout: 8000 }).catch(() => { console.error(errs.join(' | ')); process.exit(1); }); await page.waitForTimeout(300);
+    const fold = page.locator('.fold-toggle'); if (await fold.count()) await fold.click();
     await page.getByRole('button', { name: /プリセット/ }).first().click(); await page.waitForTimeout(200);
     await page.screenshot({ path: `${out}/${prefix}_${w}x${h}.png` });
     const overflow = await page.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('.tactic-presets *')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) bad.push(e.tagName + ':' + (e.textContent || '').slice(0, 12)); } return bad; });
     result[`${w}x${h}`] = { chars: await page.evaluate(count), docOverflowX: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), overflow, errs };
-    if (w === 844) { // 操作の通し: 空き枠5へ保存 → 上書きの確認 → 削除の確認
-      const cell = n => page.locator('.slot-cell').nth(n - 1), btn = t => page.locator('.slot-actions button', { hasText: t }), flow = [];
-      await cell(5).click(); await btn('保存').click(); await page.waitForTimeout(150);
-      flow.push(await page.locator('.tactic-presets [role=status]').innerText(), (await page.locator('.slot-cell[data-empty="0"]').count()) + '枠使用');
-      await cell(5).click(); await btn('保存').click(); await page.waitForTimeout(100);
-      flow.push(await page.locator('.slot-ask').innerText()); await page.screenshot({ path: `${out}/${prefix}_confirm-overwrite.png` });
-      await btn('やめる').click(); await btn('削除').click(); await page.waitForTimeout(100);
-      flow.push(await page.locator('.slot-ask').innerText()); await page.screenshot({ path: `${out}/${prefix}_confirm-delete.png` });
-      await btn('はい').click(); await page.waitForTimeout(150);
-      flow.push(await page.locator('.tactic-presets [role=status]').innerText(), (await page.locator('.slot-cell[data-empty="0"]').count()) + '枠使用');
-      result.flow = flow;
-    }
     await page.close();
   }
 } finally { await browser.close(); server.close(); }

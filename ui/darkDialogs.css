@@ -54,10 +54,10 @@
 :is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:hover:not(:disabled):not(.primary):not([aria-pressed=true]):not([aria-current=page]) {
   background: var(--bg-raised);
 }
-:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, .home-guide-go, button[aria-pressed=true]) {
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, button[aria-pressed=true]) {
   background: var(--home-accent); color: var(--on-accent); border-color: var(--home-accent);
 }
-:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, .home-guide-go, button[aria-pressed=true]) :is(span, small, b, strong, i, em) {
+:is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) :is(button.primary, button[aria-pressed=true]) :is(span, small, b, strong, i, em) {
   color: var(--on-accent);
 }
 :is(body:has(.shell:is(.ds-dark, .ds-dialogs-dark)) dialog, .nat.ds-dark .nat-home dialog, dialog.ds-dark) button:disabled {

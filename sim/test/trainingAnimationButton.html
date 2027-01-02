@@ -5,6 +5,6 @@
 import {html,render} from '../../ui/vendor/preact-htm.js';
 import {TrainingAnimation} from '../../ui/trainingPicture.js';
 const plan={menu:'basic',intensity:'normal',pm:{menu:'shoot',intensity:'normal'}};
-render(html`<header class="bar"><div class="bar-date"><small>2026年度</small><strong>4月10日</strong></div><span class="bar-next">次の公式戦 5/3</span><button class="settings-button">⚙</button><button class="primary advance-button" id="ref">1日進める →</button></header>
+render(html`<header class="bar"><div class="bar-date"><small>2026年度</small><strong>4月10日</strong></div><span class="bar-next" aria-label="次の公式戦 5/3"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M7 3h10v4c0 4-2 6-5 6S7 11 7 7V3zm5 10v5m-4 2h8" fill="none" stroke="currentColor"/></svg> 5/3</span><button class="settings-button">⚙</button><button class="primary advance-button" id="ref">1日進める →</button></header>
 <${TrainingAnimation} day=${100} plan=${plan} restCount=${0} nextOfficial="5/3" state=${{persons:{}}} changes=${[]} onDismiss=${()=>{}}/>`,document.querySelector('#app'));
 </script></html>

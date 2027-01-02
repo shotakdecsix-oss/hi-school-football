@@ -25,7 +25,7 @@ export function pack(state) {
 }
 export function unpackRaw(data) {
   if (data?.format !== FORMAT || data.schemaVersion !== data.meta?.schemaVersion ||
-      !data.world || !data.archive || Object.hasOwn(data.world, 'meta') || Object.hasOwn(data.world, 'archive')) throw new Error('高校サッカー監督のセーブではありません');
+      !data.world || !data.archive || Object.hasOwn(data.world, 'meta') || Object.hasOwn(data.world, 'archive')) throw new Error('蹴球人生のセーブではありません');
   checkSchema(data.schemaVersion);
   // 版 21 以降は、現在の版まで 1 つずつ移行して返す（版 20 以下は上で「使えません」）。
   return migrateState(structuredClone({ ...data.world, meta: data.meta, archive: data.archive }), SCHEMA_VERSION);
@@ -39,7 +39,7 @@ export function packBundle(slots) {
   return { format: BUNDLE_FORMAT, schemaVersion: SCHEMA_VERSION, slots: slots.map(({ id, state }) => ({ id, data: pack(state) })) };
 }
 export function unpackBundle(data) {
-  if (data?.format !== BUNDLE_FORMAT || !Array.isArray(data.slots)) throw new Error('高校サッカー監督のセーブではありません');
+  if (data?.format !== BUNDLE_FORMAT || !Array.isArray(data.slots)) throw new Error('蹴球人生のセーブではありません');
   checkSchema(data.schemaVersion);
   const seen = new Set();
   return data.slots.map(({ id, data: item }) => {

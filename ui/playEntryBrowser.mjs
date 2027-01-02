@@ -41,7 +41,7 @@ try{
   const shot=async name=>{if(!process.env.UI_CAPTURE_DIR)return;await mkdir(process.env.UI_CAPTURE_DIR,{recursive:true});const {data}=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(process.env.UI_CAPTURE_DIR,name+'.png'),Buffer.from(data,'base64'));};
   await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   await go('/');await wait(`location.pathname==='/'&&!!document.querySelector('#app button')`);await shot('title');
-  check(await evaluate(`document.title==='高校サッカー監督'`),'タイトル');
+  check(await evaluate(`document.title==='蹴球人生'`),'タイトル');
   await go('/dev.html');await wait(`location.pathname==='/dev.html'&&!!document.querySelector('a[href="tools/viewer.html"]')`);await shot('dev');
   check(await evaluate(`[...document.querySelectorAll('a')].map(a=>a.getAttribute('href')).join(',')==='game.html,tools/viewer.html,tools/check.html'`),'開発リンク');
   for(const path of ['/national.html','/success.html','/pro.html']){

@@ -39,7 +39,7 @@ import {ROLE_NAME,ROLE_CLS} from '../data/roles.js';
 import {LineIcon} from './lineIcon.js';
 import {ExtremeOutlook,ComboLines} from './extremeOutlook.js';
 import {lineupOutlook} from '../sim/extremeOutlook.js';
-import {TacticsLibrary} from './tacticsLibrary.js';
+import { TacticsLibrary } from './tacticsLibrary.js';
 import {ShapeEditor,RoleStep} from './shapeEditor.js';
 import {shapeZones,shapeName} from '../data/shape.js';
 import {shapeNearest,stdRoleAt,roleChoicesAt,roleLikeZones,autoShapeZones} from '../sim/friendly.js';
@@ -215,11 +215,13 @@ export function LineupEditor({state,setup,onChange,busy,eligible=()=>true,matchD
   const pitchSummary=html`<span class="pitch-corner"><small>${summary}</small><${LabelHelpLink}/></span>`;
   const pitchTools=html`<div class="lineup-pitch-tools">${legend}
     ${compactPitch?pitchSummary:editingStarter?html`<button type="button" onClick=${()=>picker.current?.scrollIntoView({block:'start'})}>候補へ ↓</button>`:null}</div>`;
-  // タブと見出しの開閉。閉じている間は、開始（戦術では保存）のボタンもここに出す
+  // タブと見出しの開閉。閉じている間は、開始のボタンもここに出す（戦術の保存は帯にある）
   const foldRow=side&&fold?html`<div class="side-row side-fold"><button type="button" class="fold-toggle" aria-expanded=${!fold.closed} onClick=${fold.onToggle}>${fold.closed?'▼ タブを表示':'▲ タブを隠す'}</button>${fold.closed?fold.primary:null}</div>`:null;
   // 配置の編集は図を広く使う（スタメンの道具は閉じるまで隠す）
   if(shapeEdit)return html`<section class=${compactPitch?'lineup-workspace compact-lineup shape-mode':'lineup-workspace shape-mode'}>${foldRow}<${ShapeSteps} state=${state} setup=${setup} onChange=${onChange} busy=${busy} onClose=${()=>setShapeEdit(false)}/></section>`;
-  const toolFormation=html`<label><select aria-label="フォメ" value=${formation} disabled=${busy} onChange=${e=>onChange({...setup,formation:e.currentTarget.value,shape:undefined,zones:undefined,zones10:undefined,roles:undefined})}>${Object.keys(FORMATIONS).map(f=>html`<option>${f}</option>`)}</select></label>`,toolShape=html`<button aria-pressed=${shapeEdit} disabled=${busy} onClick=${()=>{setShapeEdit(!shapeEdit);setSlot(null);setSwapMode(false);setSwapFrom(null);setBench(false);}}><${LineIcon} name="team"/> ${shapeEdit?'配置を閉じる':free?`配置 ${shapeName(setup.shape)}`:'配置を編集'}</button>`,toolRec=html`<button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')} title=${matchDay?null:'能力・適性で選出'}>${matchDay?'勝ちに行く':'自動選出'}</button>`;
+  // 自由な配置のときは実際の形を出す。同じ形を選んでも配置は戻さない
+  const shownShape=shapeLabel(setup),formationNames=Object.keys(FORMATIONS);
+  const toolFormation=html`<label><select aria-label="フォメ" value=${shownShape} disabled=${busy} onChange=${e=>{const f=e.currentTarget.value;if(f!==shownShape&&FORMATIONS[f])onChange({...setup,formation:f,shape:undefined,zones:undefined,zones10:undefined,roles:undefined});}}>${(formationNames.includes(shownShape)?formationNames:[shownShape,...formationNames]).map(f=>html`<option value=${f}>${f}</option>`)}</select></label>`,toolShape=html`<button aria-pressed=${shapeEdit} disabled=${busy} onClick=${()=>{setShapeEdit(!shapeEdit);setSlot(null);setSwapMode(false);setSwapFrom(null);setBench(false);}}><${LineIcon} name="team"/> ${shapeEdit?'配置を閉じる':free?`配置 ${shapeName(setup.shape)}`:'配置を編集'}</button>`,toolRec=html`<button disabled=${busy} onClick=${()=>recommend(matchDay?'win':'base')} title=${matchDay?null:'能力・適性で選出'}>${matchDay?'勝ちに行く':'自動選出'}</button>`;
   const toolExp=html`${matchDay?html`<button disabled=${busy} onClick=${()=>recommend('experience')}>調整・経験を優先</button>`:null}`,toolClear=html`<button disabled=${busy||!selection.some(Boolean)} onClick=${()=>{setUndoSel(selection.slice());onChange({...setup,selection:Array(size).fill(null)});}} aria-label="全枠を空にする" title="全枠を空にする"><${LineIcon} name="trash"/> 空にする</button>`,toolUndo=html`${undoSel&&!selection.some(Boolean)?html`<button disabled=${busy} onClick=${()=>{onChange({...setup,selection:undoSel});setUndoSel(null);}}>元に戻す</button>`:null}`,toolSwap=html`<button aria-pressed=${swapMode} aria-label=${swapMode?'入れ替えを終える':'選手を入れ替える'} disabled=${busy} onClick=${()=>{toggleSwap();setShapeEdit(false);}}>${swapMode?'入れ替えを終える':html`<${LineIcon} name="transfer"/> 入れ替え`}</button>`;
   const benchGrid=html`<div class="bench-grid">${Array.from({length:benchCount},(_,i)=>{
       const p=state.persons[selection[11+i]];
@@ -406,92 +408,189 @@ function styleFam(state,setup){
   return styles&&{styles,now:teamFam(state,ids,currentTactics(state)),next:teamFam(state,ids,setup.tactics)};
 }
 export function UnsavedMark(){return html`<span class="unsaved-mark" role="img" aria-label="未保存" title="未保存の変更あり"><${LineIcon} name="save"/></span>`;}
-// draft: 保存前の編集（{setup,loaded}。画面の状態として App が持つ。再読み込みで消える）。onDraft(null) で確定・破棄。
+// ── いま編集中（便A）。保存先はここの1つだけ ──
+// edit = {slot:n}（枠を直している。J は枠が無いので 0）か {from:{slot?},name,dest?}（新規）
+export const shapeLabel=setup=>setup.shape!==undefined?shapeName(setup.shape):setup.formation;
+const presetShape=t=>t.shape.pos?shapeName(t.shape.pos):t.shape.def;
+export const freeSlot=presets=>Array.from({length:TACTIC_PRESET_LIMIT},(_,i)=>i+1).find(n=>!presets.some(t=>t.id===tacticSlotId(n)))??null;
+// お手本の名前はかっこの中を除く
+export const sourceName=name=>String(name).replace(/（[^（）]*）|\([^()]*\)/g,'').trim().slice(0,24)||'戦術';
+export function uniqueName(name,presets,exceptId){
+  const used=new Set(presets.filter(t=>t.id!==exceptId).map(t=>t.name));
+  let out=name.slice(0,24);
+  for(let i=2;used.has(out);i++)out=name.slice(0,23-String(i).length)+' '+i;
+  return out;
+}
+// 枠 n を直し始めるときの中身。選手の並びは今の保存のまま（お手本の読み込みと同じ）。保存はしない
+export function slotSetup(state,n){
+  const base=baseSetup(state),t=state.club.tactics.find(x=>x.id===tacticSlotId(n));
+  return !t||t.id===state.club.lineup.tactic?base:loadTacticPreset(state,base,t);
+}
+// 元がフォーメーション: 標準の配置・標準の指示・個人指示なし。選手の並びは base のまま
+export const formationSource=(state,base,formation)=>loadTacticPreset(state,base,{shape:{def:formation},team:normTactics()});
+// いま編集中の帯。tone: slot（青）/ new（緑）/ ask（橙の枠）
+export function EditBand({tone,tag,children}){
+  return html`<section class=${`edit-band edit-band-${tone}`} aria-label="いま編集中"><b class="edit-tag">${tag}</b>${children}</section>`;
+}
+// draft: 画面の状態として App が持つ {edit, setup?, name?, touched?, saving?}。setup がある間だけ未保存。onDraft(null) で確定・破棄。
 export function TacticsScreen({state,busy,onSave,onDelete,draft=null,onDraft=()=>{},compact=false,initialTab='スタメン'}) {
-  const pro=state.pro;
-  const [setup,setSetupRaw]=useState(()=>draft?.setup??(pro?pro.setup:baseSetup(state))),[tab,setTab]=useState(initialTab),[notice,setNotice]=useState(''),[libraryNote,setLibraryNote]=useState('');
-  const [loaded,setLoadedRaw]=useState(()=>draft?draft.loaded:state.club.lineup.tactic);
-  const edit=useRef({setup,loaded});
-  // 編集はどのタブからでも同じ下書きへ入る
-  function setSetup(v){edit.current={...edit.current,setup:v};setSetupRaw(v);onDraft(edit.current);}
-  function setLoaded(id){edit.current={...edit.current,loaded:id};setLoadedRaw(id);}
-  function settle(next){edit.current={setup:next,loaded:edit.current.loaded};setSetupRaw(next);onDraft(null);}
-  const unsaved=!!draft;
+  const pro=state.pro,slots=!pro; // 違いは「枠の一覧があるか」だけ
   const presets=state.club.tactics;
   const byId=Object.fromEntries(presets.map(t=>[t.id,t]));
   const slotNos=Array.from({length:TACTIC_PRESET_LIMIT},(_,i)=>i+1);
-  const [slot,setSlot]=useState(()=>tacticSlotNo(loaded)||slotNos.find(n=>!byId[tacticSlotId(n)])||1);
-  const [name,setName]=useState(()=>byId[tacticSlotId(slot)]?.name||'');
+  const inUse=state.club.lineup.tactic,inUseNo=slots?tacticSlotNo(inUse)||1:0;
+  const [cur,setCurRaw]=useState(()=>{
+    let edit=draft?.edit??{slot:inUseNo};
+    if(!draft?.setup&&slots&&!byId[tacticSlotId(edit.slot)])edit={slot:inUseNo};
+    return {edit,setup:draft?.setup??(pro?pro.setup:slotSetup(state,edit.slot)),dirty:!!draft?.setup,touched:!!draft?.touched,name:draft?.name};
+  });
+  const ref=useRef(cur);ref.current=cur;
+  // 編集はどのタブからでも同じ下書きへ入る
+  function setCur(next){
+    ref.current=next;setCurRaw(next);
+    onDraft(next.dirty?{edit:next.edit,setup:next.setup,name:next.name,touched:next.touched}:slots?{edit:next.edit}:null);
+  }
+  const {edit,setup,dirty}=cur,fresh=edit.slot===undefined;
+  const setSetup=v=>setCur({...ref.current,setup:v,dirty:true,touched:true});
+  const editSlotTactic=!fresh&&slots?byId[tacticSlotId(edit.slot)]:null;
+  const slotName=n=>slots?byId[tacticSlotId(n)]?.name??(n===1?'基本戦術':`戦術${n}`):'';
+  const name=fresh?edit.name:cur.name??slotName(edit.slot);
+  // dest = 「どの枠に保存？」の画面。making = 空き枠を押した「何から作る？」。pending = 変更を残したまま移ろうとした
+  const [tab,setTab]=useState(draft?.saving?'プリセット':initialTab),[notice,setNotice]=useState(''),[libraryNote,setLibraryNote]=useState('');
+  const defaultDest=(c,from)=>{const n=c.edit.dest??freeSlot(presets);return {n,name:uniqueName((c.edit.slot===undefined?c.edit.name:c.name??byId[tacticSlotId(c.edit.slot)]?.name)||'戦術',presets,n?tacticSlotId(n):undefined),from};};
+  const [dest,setDest]=useState(()=>draft?.saving?defaultDest(ref.current,'スタメン'):null);
+  const [making,setMaking]=useState(null),[picking,setPicking]=useState(false),[pending,setPending]=useState(null);
   const [ask,setAsk]=useState(null);
   const [lineupEntry,setLineupEntry]=useState({key:0,bench:false});
   const [barOpen,setBarOpen]=useState(false);
+  const library=useRef(null),formations=useRef(null);
+  useEffect(()=>{if(draft?.saving)onDraft({...draft,saving:undefined});},[]);
   const need=selectionSize(state),complete=pro?hasStartingEleven(setup.selection):setup.selection.length>=need&&setup.selection.every(Boolean);
   const starters=setup.selection.slice(0,11).filter(Boolean).length;
   const reserves=setup.selection.slice(11,need).filter(Boolean).length;
   const shortage=11-starters+(need-11-reserves);
   const missingCounts=[starters<11?`先発 ${starters}/11`:'',reserves<need-11?`控え ${reserves}/${need-11}`:'',`あと${shortage}枠`].filter(Boolean).join(' · ');
   function openIncompleteLineup(){
-    setTab('スタメン');
+    changeTab('スタメン');
     setLineupEntry(({key})=>({key:key+1,bench:starters===11}));
   }
-  const current=byId[loaded]||(!loaded&&byId[state.club.lineup.tactic]);
-  const slotId=tacticSlotId(slot),slotTactic=byId[slotId];
-  async function save(preset) {
-    if(!await onSave({...setup,preset}))return;
-    onDraft(null);setLibraryNote('');setNotice('保存しました');
+  function closeFlows(){setDest(null);setMaking(null);setPicking(false);setPending(null);setAsk(null);}
+  function changeTab(t){closeFlows();setTab(t);}
+  const savedSetup=n=>pro?pro.setup:slotSetup(state,n);
+  // ほかの枠・元へ移る前。調整した下書きがあれば帯で聞く。run(base) の base は選手の並びの元
+  function guard(run){
+    const c=ref.current;
+    if(c.dirty&&c.touched){setDest(null);setAsk(null);setPending({run});return;}
+    run(c.dirty?savedSetup(inUseNo):c.setup);
   }
-  // J はプリセットの枠が無い。下書きの形のまま保存し、「取り消す」は保存してある形へ戻す
-  async function savePro(){if(!await onSave(setup))return;onDraft(null);setLibraryNote('');}
-  function cancelPro(){settle(pro.setup);setLibraryNote('');}
-  function pick(n) {
-    setSlot(n);setAsk(null);setName(byId[tacticSlotId(n)]?.name||'');
+  function openSlot(n,base){
+    closeFlows();setNotice('');setLibraryNote('');
+    setCur({edit:{slot:n},setup:loadTacticPreset(state,base,byId[tacticSlotId(n)]),dirty:false,touched:false});
   }
-  async function load(tactic) {
-    const next=loadTacticPreset(state,setup,tactic);
-    if(!await onSave({...next,preset:{id:tactic.id}}))return;
-    setLoaded(tactic.id);settle(next);setAsk(null);
-    setName(tactic.name);setLibraryNote('');setNotice(`「${tactic.name}」を使います`);
+  // 元を選んだら「新規」になり、調整へ移る。どの枠もまだ変わらない
+  function startFresh(next,sourceLabel,from={},warning=''){
+    const dest=making??undefined;
+    closeFlows();setNotice('');setLibraryNote(warning);
+    setCur({edit:{from,name:sourceName(sourceLabel),...(dest?{dest}:{})},setup:next,dirty:true,touched:false});
+    setTab('スタメン');
   }
-  async function saveSlot() {
+  function pressSlot(n){
+    if(dest){const from=fresh?edit.name:cur.name??editSlotTactic?.name??'戦術';setDest({...dest,n,name:dest.typed?dest.name:uniqueName(from,presets,tacticSlotId(n))});setAsk(null);return;}
+    const t=byId[tacticSlotId(n)];
+    if(picking){
+      if(t)guard(base=>startFresh(loadTacticPreset(state,base,t),t.name,{slot:n}));
+      return;
+    }
+    if(!t){guard(()=>{if(ref.current.dirty)discard();setPending(null);setMaking(n);});return;}
+    if(!fresh&&edit.slot===n){setMaking(null);setPending(null);return;}
+    guard(base=>openSlot(n,base));
+  }
+  function openDest(){const from=tab;setPending(null);setMaking(null);setPicking(false);setAsk(null);setDest(defaultDest(ref.current,from));setTab('プリセット');}
+  // 枠 n（J は 0 = 今の戦術）へ保存する。成功したらその番号の編集になる
+  async function commit(n,nm){
+    const value=ref.current.setup;
+    if(!await onSave(slots?{...value,preset:{id:tacticSlotId(n),...(nm?{name:nm}:{})}}:value))return false;
+    closeFlows();setLibraryNote('');setNotice(slots?`枠${n}に保存しました`:'保存しました');
+    setCur({edit:{slot:n},setup:value,dirty:false,touched:false});
+    return true;
+  }
+  const saveCurrent=()=>{const c=ref.current;return commit(c.edit.slot??0,c.name?.trim()&&c.name.trim()!==byId[tacticSlotId(c.edit.slot)]?.name?c.name.trim():undefined);};
+  function discard(){
+    const n=ref.current.edit.slot??inUseNo,value=savedSetup(n);
+    setCur({edit:{slot:n},setup:value,dirty:false,touched:false});setLibraryNote('');
+    return value;
+  }
+  async function saveDest(){
+    const n=dest.n,t=byId[tacticSlotId(n)],nm=dest.name.trim()||t?.name||`戦術${n}`;
+    if(t&&ask!=='over'){setAsk('over');return;}
     setAsk(null);
-    const nm=name.trim()||slotTactic?.name||`戦術${slot}`;
-    if(!await onSave({...setup,preset:{id:slotId,name:nm}}))return;
-    setLoaded(slotId);onDraft(null);setName(nm);setLibraryNote('');setNotice(`枠${slot}に保存しました`);
+    await commit(n,nm);
+  }
+  async function pendingSave(){
+    const run=pending.run,value=ref.current.setup;
+    if(await saveCurrent())run(value);
   }
   async function removeSlot() {
+    const n=edit.slot,id=tacticSlotId(n);
     setAsk(null);
-    if(!await onDelete(slotId))return;
-    const next=deleteTacticPreset(state,slotId);
-    if(state.club.lineup.tactic===slotId||loaded===slotId){setLoaded(next.club.lineup.tactic);settle(baseSetup(next));}
-    setName('');setNotice(`枠${slot}を削除しました`);
+    if(!await onDelete(id))return;
+    const next=deleteTacticPreset(state,id),no=tacticSlotNo(next.club.lineup.tactic)||1;
+    setCur({edit:{slot:no},setup:slotSetup(next,no),dirty:false,touched:false});
+    setNotice(`枠${n}を削除しました`);
   }
-  const inUse=state.club.lineup.tactic;
-  const presetTab=html`<section class="tactic-presets soft-card">
-    <div class="tactics-library-bar"><${TacticsLibrary} mode=${pro?'pro':state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(next,warning)=>{setSetup(next);setNotice('');setLibraryNote(warning||'下書き反映');}}/>${libraryNote?html`<small role="status">${libraryNote}</small>`:null}</div>
-    ${pro?null:html`<div class="slot-grid" role="group" aria-label="プリセットの枠">
-      ${slotNos.map(n=>{const t=byId[tacticSlotId(n)];return html`<button key=${n} class="slot-cell" data-empty=${t?'0':'1'} aria-pressed=${n===slot} aria-label=${t?`枠${n} ${t.name} ${t.shape.pos?shapeName(t.shape.pos):t.shape.def}${t.id===inUse?' 使用中':''}`:`枠${n} 空き`} disabled=${busy} onClick=${()=>pick(n)}>
-        <b>${n}</b>${t?html`<span><strong>${t.name}</strong><small>${t.shape.pos?shapeName(t.shape.pos):t.shape.def}</small></span>${t.id===inUse?html`<${LineIcon} name="check" className="line-icon slot-use"/>`:null}`:html`<${LineIcon} name="plus" className="line-icon slot-empty"/>`}
+  const savable=!busy&&complete;
+  const tag=fresh?'新規':slots?`枠${edit.slot}`:'今の戦術';
+  const saveLabel=slots?`枠${edit.slot}に保存`:'今の戦術に保存';
+  const freshSave=slots?'枠に保存':'今の戦術に保存';
+  const otherButton=slots?html`<button disabled=${!savable} onClick=${openDest}>別の枠に保存</button>`:null;
+  const band=pending?html`<${EditBand} tone="ask" tag=${tag}><strong>${name||tag}の変更は？</strong><span class="edit-actions">
+      <button class="primary" disabled=${!savable} onClick=${()=>fresh&&slots?openDest():pendingSave()}>${fresh?freshSave:saveLabel}</button>${fresh?null:otherButton}
+      <button disabled=${busy} onClick=${()=>{const run=pending.run;setPending(null);run(discard());}}>捨てる</button><button onClick=${()=>setPending(null)}>戻る</button></span><//>`
+    :making?html`<${EditBand} tone="slot" tag=${`枠${making}`}><strong>${picking?'写す枠を押す':'何から作る？'}</strong><span class="edit-actions edit-sources">
+      ${picking?html`<button onClick=${()=>setPicking(false)}>戻る</button>`:html`<button onClick=${()=>formations.current.showModal()}>フォーメーション</button><button onClick=${()=>library.current('classic')}>お手本</button><button onClick=${()=>setPicking(true)}>自分の枠</button><button onClick=${()=>library.current('device')}>別のセーブ</button>`}</span><//>`
+    :html`<${EditBand} tone=${fresh?'new':'slot'} tag=${tag}>
+      <strong class="edit-name">${name}</strong>${name===shapeLabel(setup)?null:html`<small class="edit-shape">${shapeLabel(setup)}</small>`}
+      ${fresh?html`${edit.from.slot?html`<small class="edit-origin">元 枠${edit.from.slot}</small>`:null}
+        <ol class="edit-steps" aria-label="作る手順"><li>1 元を選ぶ</li><li aria-current=${dest?null:'step'}>2 調整</li><li aria-current=${dest?'step':null}>3 ${freshSave}</li></ol>`
+      :html`<small class=${`edit-state${dirty?' changed':''}`} role="status">● ${dirty?'変更あり':'保存済み'}</small>`}
+      <span class="edit-actions">${dest?null:fresh?html`${slots?null:html`<button disabled=${busy} onClick=${discard}>取り消す</button>`}<button class="primary" disabled=${!savable} onClick=${()=>slots?openDest():commit(0)}>${freshSave}</button>`
+        :dirty?html`${slots?otherButton:html`<button disabled=${busy} onClick=${discard}>取り消す</button>`}<button class="primary" disabled=${!savable} onClick=${saveCurrent}>${saveLabel}</button>`:null}</span>
+    <//>`;
+  const destTactic=dest?.n?byId[tacticSlotId(dest.n)]:null;
+  const slotGrid=slots?html`<div class="slot-grid" role="group" aria-label=${dest?'どの枠に保存？':'プリセットの枠'}>
+      ${dest?html`<strong class="slot-title">どの枠に保存？</strong>`:null}
+      ${slotNos.map(n=>{const t=byId[tacticSlotId(n)],on=dest?n===dest.n:making?n===making:!fresh&&n===edit.slot;return html`<button key=${n} class="slot-cell" data-empty=${t?'0':'1'} aria-pressed=${on} aria-label=${t?`枠${n} ${t.name} ${presetShape(t)}${t.id===inUse?' 使用中':''}`:`枠${n} 空き`} disabled=${busy} onClick=${()=>pressSlot(n)}>
+        <b>${n}</b>${t?html`<span><strong>${t.name}</strong><small>${presetShape(t)}</small></span>${t.id===inUse?html`<${LineIcon} name="check" className="line-icon slot-use"/>`:null}`:html`<${LineIcon} name="plus" className="line-icon slot-empty"/>`}
       </button>`;})}
-    </div>
-    <aside class="slot-panel" aria-label=${`枠${slot}の操作`}>
-      <p class="slot-count"><${LineIcon} name="report"/> <b>${slot}</b> <small>${presets.length}/${TACTIC_PRESET_LIMIT}</small></p>
-      ${slotTactic?html`<${FormationPreview} tactic=${slotTactic}/>`:null}
-      <input value=${name} maxLength="10" placeholder=${`戦術${slot}`} aria-label="戦術の名前" onInput=${e=>setName(e.currentTarget.value)}/>
-      ${ask?html`<p class="slot-ask" role="alert">${ask==='use'?'未保存の編集を破棄して使う？':ask==='over'?'上書きする？':slotTactic&&slotTactic.id===inUse&&presets.length>1?'使用中。削除する？':'削除する？'}</p>
-        <div class="slot-actions"><button class=${ask==='del'?'danger':'primary'} disabled=${busy} onClick=${ask==='use'?()=>load(slotTactic):ask==='over'?saveSlot:removeSlot}><${LineIcon} name="check"/> はい</button><button disabled=${busy} onClick=${()=>setAsk(null)}>やめる</button></div>`
-      :html`<div class="slot-actions">
-        <button disabled=${busy||!slotTactic} onClick=${()=>unsaved?setAsk('use'):load(slotTactic)}><${LineIcon} name="load"/> 使う</button>
-        <button disabled=${busy||!complete} onClick=${()=>slotTactic?setAsk('over'):saveSlot()}><${LineIcon} name="save"/> ここに保存</button>
-        <button class="danger" disabled=${busy||!slotTactic||presets.length<=1} onClick=${()=>setAsk('del')}><${LineIcon} name="trash"/> 削除</button>
-      </div>`}
-      ${complete?html`<p role="status">${notice}</p>`:null}
-    </aside>`}
+    </div>`:null;
+  const nameInput=(value,onInput)=>html`<input value=${value} maxLength="24" placeholder="戦術の名前" aria-label="戦術の名前" onInput=${e=>onInput(e.currentTarget.value)}/>`;
+  const panel=!slots?null:dest?html`<aside class="slot-panel" aria-label="保存先">
+      <p class="slot-count"><b>${dest.n??'–'}</b> <small>${destTactic?destTactic.name:dest.n?'空き':'枠を選ぶ'}</small>${ask==='over'?html`<strong class="slot-ask" role="alert">上書きする？</strong>`:null}</p>
+      <${FormationPreview} tactic=${{shape:{pos:setup.shape,def:setup.formation}}}/>
+      ${nameInput(dest.name,v=>setDest({...dest,name:v,typed:true}))}
+      <div class="slot-dest"><button class="primary" disabled=${!savable||!dest.n} onClick=${saveDest}>${ask==='over'?'はい、上書き':destTactic?`枠${dest.n}『${destTactic.name}』を上書き`:dest.n?`枠${dest.n}に保存`:'枠を選ぶ'}</button>
+      <button disabled=${busy} onClick=${()=>{if(ask){setAsk(null);return;}setTab(dest.from);setDest(null);}}>やめる</button></div>
+    </aside>`
+    :html`<aside class="slot-panel" aria-label="枠の操作">
+      <p class="slot-count"><${LineIcon} name="report"/> ${editSlotTactic&&!making?html`<b>${edit.slot}</b> `:null}<small>${presets.length}/${TACTIC_PRESET_LIMIT}</small></p>
+      ${editSlotTactic&&!making?html`<${FormationPreview} tactic=${editSlotTactic}/>
+        ${nameInput(name,v=>setCur({...ref.current,name:v,dirty:true,touched:true}))}
+        ${ask==='del'?html`<p class="slot-ask" role="alert">${editSlotTactic.id===inUse?'使用中。削除する？':'削除する？'}</p>
+          <div class="slot-actions"><button class="danger" disabled=${busy} onClick=${removeSlot}><${LineIcon} name="check"/> はい</button><button disabled=${busy} onClick=${()=>setAsk(null)}>やめる</button></div>`
+        :html`<div class="slot-actions"><button disabled=${busy} onClick=${()=>guard(base=>{const t=editSlotTactic;startFresh(loadTacticPreset(state,base,t),t.name,{slot:tacticSlotNo(t.id)});})}><${LineIcon} name="load"/> 元に作る</button>
+          <button class="danger" disabled=${busy||presets.length<=1} onClick=${()=>setAsk('del')}><${LineIcon} name="trash"/> 削除</button></div>`}`:null}
+    </aside>`;
+  const presetTab=html`<section class=${`tactic-presets soft-card${slots?'':' no-slots'}`}>
+    <div class="tactics-library-bar" data-hidden=${dest?'':null}>${dest?null:html`<button disabled=${busy} aria-haspopup="dialog" onClick=${()=>formations.current.showModal()}>フォーメーションから</button>`}<${TacticsLibrary} api=${library} hidden=${!!dest} mode=${pro?'pro':state.national?'national':'school'} setup=${setup} busy=${busy} onUse=${(make,label,from)=>guard(base=>{const draft=make(base);startFresh(draft.setup,label,from,draft.warning||'');})}/></div>
+    ${slotGrid}${panel}
   </section>`;
-  // 高校のスタメンは、タブの行を閉じた状態で始める（ピッチを広く）。保存ボタンは右の列に出す
+  const formationPicker=html`<dialog ref=${formations} class="formation-picker soft-ui" aria-label="フォーメーション"><div class="dialog-heading"><h2>フォーメーション</h2><button onClick=${()=>formations.current.close()}>閉じる</button></div>
+    <div class="formation-grid">${Object.keys(FORMATIONS).map(f=>html`<button key=${f} disabled=${busy} onClick=${()=>{formations.current.close();guard(base=>startFresh(formationSource(state,base,f),f));}}><${FormationPreview} tactic=${{formation:f}}/><b>${f}</b></button>`)}</div></dialog>`;
+  // 高校のスタメンは、タブの行を閉じた状態で始める（ピッチを広く）
   const folding=tab==='スタメン'&&!state.national,closed=folding&&!barOpen;
-  const saveButton=html`<button class=${unsaved?'primary unsaved':'primary'} disabled=${busy||!complete} onClick=${()=>pro?savePro():save(current?{id:current.id}:undefined)}>${unsaved?html`<${UnsavedMark}/> `:null}${pro?'設定を保存':`枠${tacticSlotNo(current?.id)||1}「${current?.name||'基本戦術'}」に保存`}</button>${pro&&unsaved?html`<button disabled=${busy} onClick=${cancelPro}>取り消す</button>`:null}`;
-  const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:saveButton,note:pro?libraryNote:complete?notice:''}:null;
-  return html`<main class=${`coach-screen tactics-screen soft-ui${compact?' with-top':''}`}>${closed?null:html`<${TabRow} current=${tab} onSelect=${setTab} items=${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].filter(t=>!pro||t!=='セットプレー').map(t=>({id:t,label:html`<${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic=${['個人指示','セットプレー'].includes(tab)?tab:'戦術'} lines=${pro?.help}/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span>${saveButton}</${TabRow}>`}<div class="tactics-library-bar">${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} initialMode=${initialTab==='ポジショニング'?'def':'att'}/>`}</div></main>`;
+  const fold=folding?{closed,onToggle:()=>setBarOpen(!barOpen),primary:null,note:libraryNote||(complete?notice:'')}:null;
+  const bar=html`${!complete?html`<button disabled=${busy} onClick=${openIncompleteLineup}><${LineIcon} name="team"/> ${missingCounts}</button>`:null}${libraryNote&&!closed?html`<small role="status">${libraryNote}</small>`:null}`;
+  return html`<main class=${`coach-screen tactics-screen soft-ui${compact?' with-top':''}`}>${closed?null:html`<${TabRow} current=${tab} onSelect=${changeTab} items=${['スタメン','スタイル','ポジショニング','セットプレー','個人指示','プリセット'].filter(t=>!pro||t!=='セットプレー').map(t=>({id:t,label:html`<${LineIcon} name=${TACTIC_TAB_ICONS[t]}/> ${t}`}))}><${ScreenHelp} topic=${['個人指示','セットプレー'].includes(tab)?tab:'戦術'} lines=${pro?.help}/><span role="status">${tab!=='プリセット'&&complete?notice:''}</span></${TabRow}>`}${band}<div class="tactics-library-bar">${bar}</div><div class="screen-body">${tab==='プリセット'?presetTab:tab==='スタメン'?html`<${LineupEditor} key=${lineupEntry.key} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} compactPitch=${true} openBench=${lineupEntry.bench} fold=${fold}/>`:tab==='体調'?html`<${FitnessPlanning} state=${state} setup=${setup}/>`:tab==='10人配置'?html`<${TenPlayerZones} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='セットプレー'?html`<${SetPieces} state=${state} setup=${setup} onChange=${setSetup} busy=${busy}/>`:tab==='個人指示'?html`<${PersonalInstructions} base=${true} state=${state} setup=${setup} disabled=${busy} onChange=${setSetup}/>`:tab==='スタイル'?html`<${TacticControls} value=${setup.tactics} onChange=${tactics=>setSetup({...setup,tactics})} disabled=${busy} fam=${styleFam(state,setup)}/>`:html`<${ZoneEditor} state=${state} setup=${setup} onChange=${setSetup} busy=${busy} initialMode=${initialTab==='ポジショニング'?'def':'att'}/>`}</div>${formationPicker}</main>`;
 }
 
 export function TenPlayerZones({state,setup,onChange,busy}) {

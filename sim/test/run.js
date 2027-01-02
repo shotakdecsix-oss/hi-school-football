@@ -141,6 +141,7 @@ await import('./proAbility.js');
 await import('./univPro.js');
 await import('./friendly.js');
 await import('./tacticPresets.js');
+await import('./tacticEdit.js'); // いま編集中の枠（便A）
 await import('./successInstr.js');
 await import('./successReplay.js');
 await import('./roles.js');

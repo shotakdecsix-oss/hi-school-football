@@ -489,17 +489,19 @@
 .wk-tired .wk-track.tired b { background: #c2410c; }
 .wk-tired strong { color: #c2410c; }
 /* 選んだものは塗らずに太い青枠（棒が見えるように）。未選択の青塗り（テーマの aria-pressed）を打ち消す */
-.sx .wk .wk-col :is(.wk-need, .wk-card, .wk-grid button, .wk-asked button)[aria-pressed=true] { outline: 3px solid var(--game-blue, var(--accent)); outline-offset: -3px; background: var(--game-white, var(--surface-raised)); color: var(--game-ink, inherit); }
-.sx .wk .wk-col :is(.wk-need, .wk-card, .wk-grid button, .wk-asked button)[aria-pressed=true] :is(b, small, span:not(.wk-tag), strong) { color: var(--game-ink, inherit); }
+.sx .wk :is(.wk-col, .wk-view) :is(.wk-need, .wk-card, .wk-grid button, .wk-asked button)[aria-pressed=true] { outline: 3px solid var(--game-blue, var(--accent)); outline-offset: -3px; background: var(--game-white, var(--surface-raised)); color: var(--game-ink, inherit); }
+.sx .wk :is(.wk-col, .wk-view) :is(.wk-need, .wk-card, .wk-grid button, .wk-asked button)[aria-pressed=true] :is(b, small, span:not(.wk-tag), strong) { color: var(--game-ink, inherit); }
 .sx .wk button:disabled { opacity: .45; }
 .sx .wk .wk-view { flex: 1; min-height: 0; overflow: auto; margin: 0; }
 .wk-out { display: grid; place-content: center; justify-items: center; gap: 12px; }
+.sx .wk .wk-out-skills { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
 .wk-camp { flex: 1; min-height: 0; }
 .sx-eval-box summary { list-style: none; cursor: pointer; }
 .sx-feel-rest, .sx-feel-fatigue { font-size: var(--font-caption); }
 .sx-feel-rest { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (orientation: portrait) {
   .wk-info-head { display: none; }
+  .sx .wk .wk-out-skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sx .bar-head:has(.wk-info) > .bar-title:is(#_, .bar-title) { flex: 1 1 0; max-width: none; }
   .wk-info-body { display: flex; flex: none; flex-wrap: wrap; gap: 4px 10px; padding-bottom: 6px; }
   .wk-cols { display: flex; flex-direction: column; flex: none; }

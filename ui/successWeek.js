@@ -28,7 +28,7 @@ import { SuccessIcon } from './successIcons.js';
 import { TeamInfo } from './successTeam.js';
 import { BANK_FULL, remain, rememberPick } from './successFeel.js';
 import { SuccessGrowth } from './successGrowth.js';
-import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, traitLimitNote, gaugeText, traitName, traitList, levelText, levelEffect } from './successText.js';
+import { REQUEST_TEXT, FRUIT_TEXT, FORM_NAMES, STATUS_NAMES, POSITION_NAMES, ability, signed, traitCount, traitFull, traitsMaxed, traitLimitNote, gaugeText, traitName, traitList, levelText, levelEffect } from './successText.js';
 
 export const Meter = ({ value, max = 100, label, text, icon, marks = [] }) => html`<div class="sx-meter"><span>${icon ? html`<${SuccessIcon} name=${icon}/>` : null}${label}</span>
   <i role="meter" aria-label=${label} aria-valuenow=${value} aria-valuetext=${text} aria-valuemin="0" aria-valuemax=${max}><b style=${{ width: `${Math.round(100 * value / max)}%` }}></b>${marks.map((m) => html`<em style=${{ left: `${100 * m / max}%` }}></em>`)}</i><span>${text ?? value}</span></div>`;
@@ -101,14 +101,14 @@ function Picker({ state, pick, setPick, intensity, setIntensity }) {
           <span class="wk-card-head"><b>${SCENES[r.id].name}</b>${tags(r.id)}<small>${sceneState(hero, r.id)}</small></span>
           ${skill ? html`<span class="wk-sub">伸びる ${main.map((k) => ABILITY_LABELS[k]).join('・')}</span>` :
             html`<span class="wk-gain"><span>${name}</span><${Track} value=${r.points / top} label=${`${name}の伸び ${Math.round(r.points / top * 100)}%`}/></span>
-            <span class="wk-sub">＋ ${others.map((k) => ABILITY_LABELS[k]).join('・')}</span>`}</button>`;
+            ${scene === r.id ? html`<span class="wk-sub">＋ ${others.map((k) => ABILITY_LABELS[k]).join('・')}</span>` : null}`}</button>`;
       })}</div>
     </section>
     <section class="card wk-col wk-power"><${Step} n="3" title="強さ"/>
-      <div class="wk-list">${strength.map((x) => html`<button key=${x.id} class="wk-card" aria-pressed=${intensity === x.id} onClick=${() => { setPick({ ...pick, scene }); setIntensity(x.id); }}>
+      <div class="wk-list">${strength.map((x, i) => html`<button key=${x.id} class="wk-card" aria-pressed=${intensity === x.id} onClick=${() => { setPick({ ...pick, scene }); setIntensity(x.id); }}>
         <span class="wk-card-head"><b>${x.name}</b></span>
-        <span class="wk-gain"><span>伸び</span><${Track} value=${x.gain / best} label=${`伸び ${Math.round(x.gain / best * 100)}%`}/></span>
-        <span class=${x.fatigue > REST_FROM ? 'wk-gain wk-tired' : 'wk-gain'}><span>疲労</span><${Track} value=${x.fatigue / 100} tone="tired" label=${`試合前の疲労 ${x.fatigue}`}/><strong>${now}→${x.fatigue}</strong></span></button>`)}</div>
+        <span class="wk-gain"><span>${i ? '' : '伸び'}</span><${Track} value=${x.gain / best} label=${`伸び ${Math.round(x.gain / best * 100)}%`}/></span>
+        <span class=${x.fatigue > REST_FROM ? 'wk-gain wk-tired' : 'wk-gain'}><span>${i ? '' : '疲労'}</span><${Track} value=${x.fatigue / 100} tone="tired" label=${`試合前の疲労 ${x.fatigue}`}/><strong>${now}→${x.fatigue}</strong></span></button>`)}</div>
     </section></div>`;
 }
 // いま選んでいる能力（スキルの欄ならスキル）
@@ -125,6 +125,8 @@ function chosenScene(state, pick, intensity) {
   const rows = rankScenes(state, target, intensity, { pin: pick.pin });
   return { scene: rows.some((r) => r.id === pick.scene) ? pick.scene : rows[0].id, ability: target };
 }
+// 重点がスキルのキャンプは、離脱中でもゲージが入るので、行き先のスキルだけは選べる
+const outSkill = (state) => state.phase === 'camp' && state.camp?.focus === 'trait' && !traitsMaxed(state.hero);
 // views: 3つの列の代わりに出す画面（試合指示・キャンプの重点）。facts: 上の行に出す短い情報
 export function Menu({ state, onNext, label = '練習して試合前へ →', facts = null, note = null, withInstr = false, campView = null, hidden = false }) {
   const [pick, setPick] = useState({ mode: 'need', cat: 'tech', need: null, own: null, pin: null, scene: null });
@@ -132,7 +134,8 @@ export function Menu({ state, onNext, label = '練習して試合前へ →', fa
   const [view, setView] = useState(null), [instr, setInstr] = useState(undefined); // instr: undefined=意識の初期値 / null=指示なし
   const hero = state.hero, cond = hero.play.cond, out = allOut(state), chosen = chosenScene(state, pick, intensity);
   // 離脱中は練習が効かないので、選ばずに進む（前の練習をそのまま使う）
-  const plan = out ? state.plan ?? { scene: chosen.scene, intensity } : { scene: chosen.scene, intensity };
+  const pickSkill = out && outSkill(state), [skill, setSkill] = useState(SCENES[state.plan?.scene]?.kind === 'trait' ? state.plan.scene : TRAIT_IDS[0]);
+  const plan = pickSkill ? { scene: skill, intensity } : out ? state.plan ?? { scene: chosen.scene, intensity } : { scene: chosen.scene, intensity };
   const go = () => { rememberPick(out ? null : chosen); onNext(plan, instr); };
   let preview = null, previewError = '';
   if (view === 'instr') {
@@ -152,7 +155,9 @@ export function Menu({ state, onNext, label = '練習して試合前へ →', fa
       preview.status === 'start' || preview.status === 'bench' ? html`<p class="muted">今節の相手：${preview.opponent}。ここで決めた指示が試合前に入ります（試合前・試合中も変えられます）。起用は練習後に発表されます。</p>
         <${Instructions} prepared=${preview} onInstr=${(v) => setInstr(v)}/>` :
       html`<p class="muted">今節は出番が見込めないため、指示はありません（練習後の発表で出番があれば試合前に決められます）。</p>`}</section>` :
-    out ? html`<section class="card wk-view wk-out"><h2>離脱中 あと${cond.injury.until - state.clock.day}日</h2><button class="primary" onClick=${go}>このまま進む</button></section>` :
+    out ? html`<section class="card wk-view wk-out"><h2>離脱中 あと${cond.injury.until - state.clock.day}日</h2>
+      ${pickSkill ? html`<p>スキルゲージは入ります</p><div class="wk-grid wk-out-skills">${TRAIT_IDS.map((id) => html`<button key=${id} aria-pressed=${skill === id} onClick=${() => setSkill(id)}><b>${SCENES[id].name}</b><span>${sceneState(hero, id)}</span></button>`)}</div>` : null}
+      <button class="primary" onClick=${go}>このまま進む</button></section>` :
     html`<${Picker} state=${state} pick=${pick} setPick=${setPick} intensity=${intensity} setIntensity=${setIntensity}/>`}`;
 }
 // 日本代表の記録（hero.nt があるときだけ）

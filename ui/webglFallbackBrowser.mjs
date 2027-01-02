@@ -52,7 +52,7 @@ try{
     }else if(mode==='success'){
       await go('/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await button('このクラブに入団する');await click('.sx-focus-cards button');
       await button('キャンプ');
-      for(let week=0;week<3;week++){await click('.sx-training-scenes button');await button(week===2?'練習して練習試合へ':'今週を練習する');if(week<2)await button('次の週へ');}
+      for(let week=0;week<3;week++){await click('.wk-practice .wk-card');await button(week===2?'練習して練習試合へ':'今週を練習する');if(week<2)await button('次の週へ');}
       await button('フル');
       await button('試合開始');
     }else{

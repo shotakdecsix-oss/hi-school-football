@@ -56,7 +56,7 @@ import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
 import {prepareWorldMatch} from '../sim/worldMatch.js';
 import {WORLD_MATCHES} from '../data/worldmatches.js';
 import { resultInfo } from './resultOverlay.js';
-import { replayInput, officialPlayerStats, deleteTacticPreset, selectionSize } from '../sim/friendly.js';
+import {tacticSlotId, replayInput, officialPlayerStats, deleteTacticPreset, selectionSize } from '../sim/friendly.js';
 import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
@@ -69,7 +69,7 @@ import {applyTheme} from './theme.js';
 import {AppearanceSettings} from './appearance.js';
 import {applyAppearance,readAppearance,validMode,validCustom,DEFAULT_CUSTOM,normalizeCustom} from './themeCore.js';
 import {usePreference} from './preferences.js';
-import {SoundSettings} from './matchControls.js';
+import {SoundSettings,AudioDiag} from './matchControls.js';
 import {RESULT_ANIM_KEY} from './resultOverlay.js';
 import {LATE_SUGGEST_KEY} from './lateGame.js';
 import {ClubScreen} from './club.js';
@@ -142,15 +142,18 @@ function App() {
   }
   // 未保存の戦術があるまま日付・試合へ進むときの確認。true なら進んでよい
   async function draftGate() {
-    const draft=tacticDraft;if(!draft)return true;
-    const g=current.current,complete=draft.setup.selection.length>=selectionSize(g)&&draft.setup.selection.every(Boolean);
+    const draft=tacticDraft;if(!draft?.setup)return true;
+    const g=current.current,complete=draft.setup.selection.length>=selectionSize(g)&&draft.setup.selection.every(Boolean),n=draft.edit.slot;
     const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${complete?'':html`<br/>スタメン11人・控え${selectionSize(g)-11}人がそろわないため保存できません。`}`,
-      [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:'保存して進む',primary:true,disabled:!complete}]);
-    if(v==='discard'){setTacticDraft(null);setDraftEpoch(n=>n+1);return true;}
+      [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:n?`枠${n}に保存して進む`:'枠に保存',primary:true,disabled:!complete}]);
+    const kept=n?{edit:draft.edit}:null; // 直していた枠はそのまま
+    if(v==='discard'){setTacticDraft(kept);setDraftEpoch(n=>n+1);return true;}
     if(v!=='save')return false;
-    const byId=Object.fromEntries(g.club.tactics.map(t=>[t.id,t])),cur=byId[draft.loaded]||(!draft.loaded&&byId[g.club.lineup.tactic]);
-    if(!await saveSetup({...draft.setup,preset:cur?{id:cur.id}:undefined}))return false;
-    setTacticDraft(null);setDraftEpoch(n=>n+1);return true;
+    // 新規は保存先を選ぶ画面を開く
+    if(!n){setTacticDraft({...draft,saving:true});setDraftEpoch(n=>n+1);setPage('戦術');return false;}
+    const name=draft.name?.trim(),id=tacticSlotId(n);
+    if(!await saveSetup({...draft.setup,preset:{id,...(name&&name!==g.club.tactics.find(t=>t.id===id)?.name?{name}:{})}}))return false;
+    setTacticDraft(kept);setDraftEpoch(n=>n+1);return true;
   }
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
@@ -269,7 +272,7 @@ function App() {
   function pressAdvance(event) {
     if(event.button!==0||!event.isPrimary)return;
     heldClick.current=false;
-    if(lock.current||pending||today||ended||needsResponse(game)||tacticDraft)return;
+    if(lock.current||pending||today||ended||needsResponse(game)||tacticDraft?.setup)return;
     const press={id:event.pointerId,timer:setTimeout(async()=>{
       if(advancePress.current!==press||lock.current)return;
       heldClick.current=true;
@@ -347,7 +350,7 @@ function App() {
     await perform(async () => {
       const blob = await exportSave(current.current);
       const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = `${TRIAL?'動作確認_':''}高校サッカー監督_day${current.current.clock.day}.json.gz`; link.click();
+      link.href = url; link.download = `${TRIAL?'動作確認_':''}蹴球人生_day${current.current.clock.day}.json.gz`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage('セーブを書き出しました');
     });
@@ -375,7 +378,7 @@ function App() {
       const slots = await store.exportAll();
       if (!slots.length) throw new Error('書き出せるスロットがありません');
       const url = URL.createObjectURL(await exportBundle(slots)), link = document.createElement('a');
-      link.href = url; link.download = `高校サッカー監督_全スロット.json.gz`; link.click();
+      link.href = url; link.download = `蹴球人生_全スロット.json.gz`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage(`${slots.length}件のスロットを書き出しました`);
     });
@@ -489,7 +492,7 @@ function App() {
     try {
       measure();
       const state = finishMatchState(current.current, match.session, result);
-      await save(state); if (match.session.official) await store.clearLive(flow.active.id).catch(() => {}); display(state); setMessage(match.session.official ? '公式戦の結果を保存し、大会へ反映しました' : '練習試合の結果を保存しました');
+      await save(state); if (match.session.official) await store.clearLive(flow.active.id).catch(() => {}); display(state); setMessage('保存しました');
     }finally{lock.current=false;setBusy(false);}
   }
   async function closeMatch(saved) {
@@ -606,7 +609,7 @@ function App() {
     <input ref=${fileInput} type="file" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden onChange=${importFile} />
     ${watchingWorld ? html`<${MatchScreen} key=${match.session.id} session=${match.session} crowd=${hsCrowd(game,match.session,true)} spectator=${true} onClose=${closeWorldMatch}/>` : match ? html`<${MatchScreen} ratings=${squadRatings(ownPlayers(game))} session=${match.session} crowd=${hsCrowd(game,match.session)} record=${match.record} grades=${matchGrades(game,match.session)} persons=${game.persons} stats=${match.stats} onFinish=${finishMatch} onClose=${closeMatch} onLive=${saveLive} />` : !game ? html`
       <main class=${TRIAL?'title-screen':'title-screen title-modes'}><${UpdateBanner} busy=${busy}/><div class="title-tools">${TRIAL?null:html`<button class="world-match-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>worldPicker.current.showModal()}>世界最高峰の試合を観戦</button>`}<button class="title-settings" onClick=${()=>settings.current.showModal()}>設定</button></div>
-        ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>高校サッカー監督</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} busy=${busy} saves=${canContinue} schoolHelp=${['選手を育て、勧誘して3年間のチームを回します。','日を進め、練習と戦術を決めて大会を戦います。','2026年4月1日から。実在校名は検証用です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
+        ${TRIAL?html`<section aria-label="高校監督"><div class="eyebrow">HIGH SCHOOL FOOTBALL</div><h1>蹴球人生</h1><p>動作確認専用・通常のセーブとは別保存です。</p><p class="muted">${PLAYABLE_PREFS.map(p=>p.name).join('・')}<br />${TRIAL==='recruiting'?'10月1日から視察・勧誘を試します。':'3月31日から年度更新を試します。'}</p><p class="muted">過去の試合結果は確認用です。</p><div class="trial-links"><a href="./game.html">通常のゲームへ戻る</a></div></section>${titleActions}`:html`<${TitleModes} busy=${busy} saves=${canContinue} schoolHelp=${['選手を育て、勧誘して3年間のチームを回します。','日を進め、練習と戦術を決めて大会を戦います。','2026年4月1日から。実在校名は検証用です。']} actions=${html`${DEBUG?html`<div class="trial-links"><a href="./game.html?debug=1&trial=recruiting">10月の勧誘をすぐ試す</a><a href="./game.html?debug=1&trial=year-end">年度末をすぐ試す</a></div>`:null}${titleActions}`}/>`}
         ${!TRIAL?html`
           <dialog ref=${worldPicker} aria-labelledby="world-match-title">
             <div class="dialog-heading"><h2 id="world-match-title">世界最高峰の試合を観戦</h2><button onClick=${()=>worldPicker.current.close()}>閉じる</button></div>
@@ -617,8 +620,8 @@ function App() {
           </dialog>`:null}
       </main>` : html`
       <div class=${(homeVisible?'shell mint-pitch':'shell')+(topInline?' one-bar':'')+(homeMerged?' home-merged':'')+(themeMode!=='pop'&&(homeVisible||playersVisible)?' ds-dark':'')+(themeMode!=='pop'&&(breakthrough||succession||campOpen||compEnd||pros||talkNotice||arcNotice)?' ds-dialogs-dark':'')} data-report=${!!pending} inert=${animation||intro?true:null}>
-        ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day)}</strong></div><span class="bar-next" title=${nextOfficialLabel}>次の公式戦 ${nextOfficialLabel}</span>`}</${HeadRow}>`}
-        <${ModeNav} current=${page} onSelect=${async n=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);if(n==='戦術')setNextTacticTab('スタメン');setPage(n);}} items=${NAV.map((n,i)=>({id:n,label:n,icon:html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>`,mark:n==='戦術'&&tacticDraft?html`<${UnsavedMark}/>`:null}))}/>
+        ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day).slice(5).replace('月','/').replace('日','')}</strong></div><span class="bar-next" aria-label=${`次の公式戦 ${nextOfficialLabel}`} title=${`次の公式戦 ${nextOfficialLabel}`}><${LineIcon} name="cups"/> ${nextOfficialLabel}</span>`}</${HeadRow}>`}
+        <${ModeNav} current=${page} onSelect=${async n=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);if(n==='戦術')setNextTacticTab('スタメン');setPage(n);}} items=${NAV.map((n,i)=>({id:n,label:n,icon:html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>`,mark:n==='戦術'&&tacticDraft?.setup?html`<${UnsavedMark}/>`:null}))}/>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
         ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onChange=${changeTraining} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} initialTab=${nextTacticTab} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} guide=${guideOn} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
       </div>`}
@@ -649,13 +652,13 @@ function App() {
     <dialog ref=${settings} class=${'coach-settings soft-ui'+(themeMode!=='pop'?' ds-dark':'')} aria-label="設定"><div class="dialog-heading"><h2><${LineIcon} name="instr"/> 設定</h2><button onClick=${()=>settings.current.close()}>閉じる</button></div>
       ${game?html`<p>${slotLabel(flow.active.id)}に自動保存 · プレイ時間 ${playTimeLabel(game.meta.playSec)}</p><div class="actions"><button disabled=${busy} onClick=${()=>saves()}>セーブスロット</button><button disabled=${busy} onClick=${title}>タイトルへ戻る</button></div>`:null}
       <${PwaStatus} busy=${busy} playing=${!!match} onSave=${()=>perform(async()=>{if(current.current)await save(current.current);})}/>
-      <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 画面の色を校のユニフォーム色に合わせる</label>
-      <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 公式戦の終了直後に勝利・敗退の演出を出す</label>
-      <${SoundSettings}/>
+      <label class="muted"><input type="checkbox" checked=${kitTheme} onChange=${e=>setKitTheme(e.target.checked)}/> 学校の色にする</label>
+      <label class="muted"><input type="checkbox" checked=${resultAnim} onChange=${e=>setResultAnim(e.target.checked)}/> 試合結果の演出</label>
+      <${SoundSettings} diagnostic=${false}/>
       <${GuideSetting}/>
       <${AppearanceSettings} mode=${themeMode} setMode=${setThemeMode} custom=${normalizeCustom(themeCustom).value} setCustom=${setThemeCustom} schoolAccent=${themeMain&&kitTheme?document.documentElement.style.getPropertyValue('--t0').trim():''} notes=${themeNotes} setNotes=${setThemeNotes}/>
-      <label class="muted"><input type="checkbox" checked=${lateSuggest} onChange=${e=>setLateSuggest(e.target.checked)}/> 終盤の戦い方を提案する</label>
-      <${DiagInfo}/>
+      <label class="muted"><input type="checkbox" checked=${lateSuggest} onChange=${e=>setLateSuggest(e.target.checked)}/> 終盤の作戦の提案</label>
+      <${DiagInfo}><${AudioDiag}/><//>
       <details class="muted"><summary>クレジット</summary><small>3D試合の走りの動きは CMU Graphics Lab Motion Capture Database（<a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>）のデータを変換して使っています。The database was created with funding from NSF EIA-0196217.</small></details>
       <small class="muted">配信版の更新：${DEPLOY_TIME}</small>
       ${DEBUG&&game?html`<section class="debug"><h3>開発用</h3><p>保存：${saveMs?.toFixed(1)||'未計測'} ms</p><button disabled=${busy} onClick=${()=>setMessage(checkState(game).join('、')||'整合性チェック：問題なし')}>整合性チェック</button><button disabled=${busy} onClick=${()=>advance(true)}>強制進行</button><p>${message}</p></section>`:null}

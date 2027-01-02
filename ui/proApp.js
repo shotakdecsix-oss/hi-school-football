@@ -151,7 +151,7 @@ function App() {
       onLoad=${load}/>` : null}
     <dialog ref=${dialog} aria-label="操作の確認" onCancel=${(e) => { e.preventDefault(); answer(false); }}>
       ${question ? html`<h2>操作の確認</h2><p><${UnsavedMark}/> 戦術に未保存の変更があります。${question.complete ? '' : html`<br/>スタメン11人がそろわないため保存できません。`}</p>
-        <div class="actions"><button onClick=${() => answer(false)}>戻る</button><button onClick=${() => answer('discard')}>破棄して進む</button><button class="primary" disabled=${!question.complete} onClick=${() => answer('save')}>保存して進む</button></div>` : null}
+        <div class="actions"><button onClick=${() => answer(false)}>戻る</button><button onClick=${() => answer('discard')}>破棄して進む</button><button class="primary" disabled=${!question.complete} onClick=${() => answer('save')}>今の戦術に保存して進む</button></div>` : null}
     </dialog>
     ${asking ? html`<${ConfirmReplace} asking=${asking} onNo=${() => setAsking(null)} onYes=${() => { setAsking(null); asking.go(); }}/>` : null}
   </main>`;

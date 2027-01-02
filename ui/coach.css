@@ -416,7 +416,16 @@ button,select {font-size:var(--font-caption);}
 .tactic-presets .slot-count {display:flex;align-items:center;gap:6px;}
 .tactic-presets .slot-count small {color:#1d6b45;font-size:var(--font-caption);}
 .tactic-presets input {width:100%;box-sizing:border-box;min-height:44px;padding:6px;color:inherit;background:var(--surface-inset,#eee7d2);border:1px solid var(--t7,#49615a);border-radius:6px;}
-.tactic-presets .slot-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.tactic-presets .slot-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.tactics-screen .tactic-presets>.tactics-library-bar {grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;border:0;outline:0;background:none;}
+.tactics-screen .tactic-presets>.tactics-library-bar[data-hidden] {display:none;}
+.tactic-presets .slot-dest {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;}
+.tactic-presets .slot-dest button {padding:4px 8px;}
+.tactic-presets>.tactics-library-bar>.tactics-library {margin:0;}
+.tactic-presets .tactics-library[data-hidden] {display:none;}
+.tactic-presets>.tactics-library-bar>button {display:inline-flex;align-items:center;font-size:12px;}
+.tactic-presets .slot-title {grid-column:1/-1;}
+.tactic-presets .slot-panel .formation-preview {width:100%;max-height:80px;}
 .tactic-presets .slot-actions button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;font-size:var(--font-caption);overflow-wrap:anywhere;}
 .tactic-presets .slot-ask {font-weight:700;}
 .tactic-presets button {min-height:44px;}
@@ -675,7 +684,7 @@ button,select {font-size:var(--font-caption);}
 .equip-focus { display: flex; align-items: center; gap: 6px; font-size: 13px; } .equip-focus button { min-height: 44px; }
 .equip-levels button[aria-pressed="true"], .equip-focus button[aria-pressed="true"] { border-color: var(--ui-mint-ink); background: color-mix(in srgb, var(--soft-mint) 22%, var(--surface)); }
 .equip-cap-note { color: #ffd45e; } .equip-stopped { color: #ff9a8a; }
-.equip-home-note { display: block; margin: 4px 0; color: #ffd45e; }
+.equip-home-note { display: block; min-height: 44px; margin: 4px 0; color: #ffd45e; }
 /* .diag-info は game.css（3モード共通） */
 
 .lineup-workspace :is(.pitch-corner, .lineup-toolbar, .candidate-details) small {font-size:var(--font-caption);}
@@ -1129,3 +1138,28 @@ button,select {font-size:var(--font-caption);}
 .zone-key-help summary {min-width:44px;min-height:44px;text-align:center;}
 
 .ten-zones>header .role-q>summary span {color:inherit;border-color:currentColor;}
+/* いま編集中の帯（便A）。青 = 枠を直している、緑 = 新規、橙の枠 = 変更をどうするか */
+.edit-band {--edit:#2563eb;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;padding:3px 6px;border:2px solid var(--edit);border-radius:10px;background:var(--surface-raised,#fffdf6);color:var(--text,#2b2a20);}
+.edit-band-new {--edit:#0f766e;}
+.edit-band-ask {border-color:#c2410c;}
+.edit-band .edit-tag {display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:7px;background:var(--edit);color:#fff;white-space:nowrap;}
+.edit-band .edit-name {min-width:0;overflow-wrap:anywhere;}
+.edit-band :is(.edit-shape,.edit-origin) {font-size:var(--font-caption);white-space:nowrap;}
+.edit-band .edit-origin {padding:1px 8px;border:1px solid #2563eb;border-radius:99px;}
+.edit-band .edit-state {font-size:var(--font-caption);white-space:nowrap;color:var(--ui-mint-ink,#1d6b45);}
+.edit-band .edit-state.changed {color:var(--bad,#c2410c);font-weight:700;}
+.edit-band .edit-steps {display:flex;gap:4px;margin:0 0 0 auto;padding:0;list-style:none;font-size:var(--font-caption);}
+.edit-band .edit-steps li {padding:2px 8px;border:1px solid #0f766e;border-radius:99px;white-space:nowrap;}
+.edit-band .edit-steps li[aria-current] {background:#0f766e;color:#fff;font-weight:700;}
+.edit-band .edit-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto;}
+.edit-band .edit-actions button {min-height:40px;padding:4px 14px;white-space:nowrap;}
+.coach-screen .edit-band .edit-actions button.primary:not(:disabled) {background:#f97316;border-color:#7c3a0a;color:#1c1408;font-weight:700;}
+.formation-picker {width:min(640px,96vw);max-height:92dvh;}
+.formation-picker .formation-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;}
+.formation-picker .formation-grid button {display:grid;justify-items:center;gap:2px;min-height:44px;padding:3px;border-radius:8px;}
+.formation-picker .formation-preview {width:100%;max-height:60px;}
+@media(max-width:750px){.edit-band{gap:3px 6px;}.edit-band .edit-steps{margin-left:0;order:3;}.edit-band .edit-actions button{padding:4px 9px;}}
+.tactic-presets .slot-grid {align-content:start;}
+.tactic-presets small.slot-match {color:#1d6b45;font-size:var(--font-caption);}
+.coach-screen .tactic-presets button.slot-match:not(:disabled) {background:#1f7a52;border-color:#0f3d29;color:#fff;font-weight:700;}
+@media(max-width:500px){.tactic-presets {grid-template-columns:minmax(0,1fr);}}

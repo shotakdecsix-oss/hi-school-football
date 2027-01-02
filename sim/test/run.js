@@ -141,6 +141,7 @@ await import('./proAbility.js');
 await import('./univPro.js');
 await import('./friendly.js');
 await import('./tacticPresets.js');
+await import('./tacticEdit.js'); // いま編集中の枠（便A）
 await import('./successInstr.js');
 await import('./successReplay.js');
 await import('./roles.js');
@@ -220,6 +221,7 @@ await import('./successClubColors.js');
 await import('./clubRoster.js');
 await import('./jleague.js'); // J1〜J3 の実名名簿
 await import('./successWeekPlan.js');
+await import('./successPractice.js');
 await import('./successFatigue.js');
 await import('./successCamera.js');
 await import('./successCup.js');
@@ -236,6 +238,7 @@ await import('./successNational.js');
 await import('./successDebugNt.js');
 await import('./successChoice.js');
 await import('./successPlayFix.js');
+await import('./successLine.js');
 await import('./successAlumni.js');
 await import('./proNews.js');
 await import('./successFeel.js');

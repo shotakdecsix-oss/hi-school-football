@@ -188,10 +188,10 @@ function App() {
   // 親善の対戦紹介は公式戦ではないので、曲を変えない
   useMusicScene(screen==='versus'&&nextGame(state)?.label==='friendly'?'national':screenScene('national',screen));
   const onPlayers = () => setScreen('players'), onTactics = () => setScreen('tactics');
-  const tacticDraft = useRef(false);
+  const tacticDraft = useRef(null); // いま編集中の枠と下書き（戦術画面を出ると消す）
   const navigate = (action) => {
-    if (screen === 'tactics' && tacticDraft.current && !globalThis.confirm('保存していない戦術を破棄しますか？')) return;
-    tacticDraft.current = false; action();
+    if (screen === 'tactics' && tacticDraft.current?.setup && !globalThis.confirm('保存していない戦術を破棄しますか？')) return;
+    tacticDraft.current = null; action();
   };
   return html`<main class=${`sx pro nat screen-${screen}`+(screen==='cycle'&&themeMode!=='pop'?' ds-dark':'')}>
     ${state && !['cycle', 'schedule', 'players', 'tactics', 'prep', 'result-save', 'versus', 'quick-run'].includes(screen) ? html`<${HeadRow} right=${html`<small class="bar-state" role="status">${notice}</small><${GearMenu}><button type="button" onClick=${() => setSaves(true)}><${LineIcon} name="save"/> セーブ</button><button type="button" onClick=${title}><${LineIcon} name="flag"/> タイトル</button></${GearMenu}>`}><strong>${label(state)}</strong></${HeadRow}>` : null}
@@ -212,7 +212,7 @@ function App() {
       screen === 'schedule' ? html`<${NationalSchedule} state=${state} busy=${busy} onHome=${() => setScreen('cycle')} notice=${notice} onSaves=${() => setSaves(true)} onTitle=${title} onPlay=${play} onTactics=${onTactics} onPlayers=${onPlayers}/>` :
       ['players', 'tactics'].includes(screen) ? html`<div class="nat-home nat-edit">
         <${NationalNav} page=${screen} busy=${busy} matchReady=${!!nextGame(state)} onHome=${() => navigate(() => setScreen('cycle'))} onPlayers=${() => { if (screen !== 'players') navigate(onPlayers); }} onTactics=${() => { if (screen !== 'tactics') navigate(onTactics); }} onPlay=${() => navigate(play)} onSchedule=${() => navigate(() => setScreen('schedule'))}/>
-        ${screen === 'players' ? html`<${PlayersView} mode=${state.pool.mode} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))}/>` : html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} onDraft=${(d) => { tacticDraft.current = !!d; }}/>`}
+        ${screen === 'players' ? html`<${PlayersView} mode=${state.pool.mode} players=${squadPool(state)} roster=${rosterIds(state)} captain=${state.captain ?? null} onCaptain=${guard((id) => commit(setCaptain(state, id)).catch(() => {}))}/>` : html`<${BaseTactics} state=${state} busy=${busy} onSave=${saveBase} draft=${tacticDraft.current} onDraft=${(d) => { tacticDraft.current = d; }}/>`}
       </div>` :
       screen === 'prep' ? html`<${MatchTactics} state=${state} opponent=${nextGame(state).name} opponentId=${nextGame(state).opp} competition=${stepName(currentStep(state))} busy=${busy} onStart=${kickoff} onBack=${() => setScreen(playOrigin)}/>` :
       html`<${CallScreen} state=${state} players=${squadPool(state)} kind=${state.phase === 'start' ? 'friendly' : callKind(state)}

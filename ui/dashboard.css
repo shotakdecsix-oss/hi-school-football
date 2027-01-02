@@ -225,3 +225,11 @@
 .home-stair-pips i {font-style:normal;width:12px;text-align:center;color:var(--text-muted);}
 .home-stair-pips i.done {color:var(--soft-mint);}
 .home-stair-pips i.cur {color:var(--text);}
+/* 高校ホーム: 視察・勧誘の期間の声かけ（ui/scoutReminder.js）。横向きは「次の公式戦」の隣に置いて段を増やさない */
+.home-screen .home-scout {display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0;padding:5px 6px;background:#ffe3ec;color:#3a1726;border:2px solid #f06292;border-radius:14px;box-sizing:border-box;}
+.home-screen .home-scout .guide-message {padding:0;gap:4px;border:0;background:none;}
+.home-screen .home-scout .guide-message img {width:36px;height:40px;}
+.home-screen .home-scout .guide-message p {font-size:12px;line-height:1.3;}
+.home-scout-actions {display:flex;flex-wrap:wrap;gap:4px;}
+.home-screen .home-scout-actions .home-act {flex:1;min-width:0;min-height:32px;padding:3px 6px;}
+@media(orientation:landscape) {.home-screen .home-top:has(>.home-scout) {grid-template-columns:minmax(0,1.65fr) minmax(0,1.05fr) minmax(0,.85fr) minmax(0,.9fr);}.home-screen .home-top:has(>.home-scout) .home-opp {font-size:15px;}}

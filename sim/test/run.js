@@ -163,6 +163,7 @@ await import('./yearGoals.js');
 await import('./rivals.js');
 await import('./benchPos.js');
 await import('./competitions.js');
+await import('./competitionColors.js');
 await import('./venue.js');
 await import('./matchSky.js');
 await import('./standing.js');

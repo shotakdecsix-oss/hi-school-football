@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='5f384b537939b4ce';
+const VERSION='bc4be31918f0a490';
 const ASSETS=[
   "assets/audio/cheer.mp3",
   "assets/audio/crowd-bed.mp3",
@@ -427,6 +427,7 @@ const ASSETS=[
   "ui/compEndPopup.js",
   "ui/compactTop.css",
   "ui/compactTop.js",
+  "ui/competitionColors.js",
   "ui/competitionTitle.js",
   "ui/conversion.js",
   "ui/crowdSound.js",
@@ -570,6 +571,7 @@ const ASSETS=[
   "ui/safeSide.js",
   "ui/schedule.js",
   "ui/schoolPortraitKit.js",
+  "ui/scoutReminder.js",
   "ui/seasonReview.js",
   "ui/shapeEditor.js",
   "ui/shirtNumbers.js",

@@ -176,7 +176,7 @@ try{
         await clickText('選手');await shots(n+'-players');await clickText('キャンプ');
         await contains('今週を使ってスタイルを変える');await shots(n+'-camp');await clickText('やめる');
         for(let week=0;week<3;week++){
-          await click('.sx-training-scenes button');await clickText(week===2?'練習して練習試合へ':'今週を練習する');
+          await click('.wk-practice .wk-card');await clickText(week===2?'練習して練習試合へ':'今週を練習する');
           if(week<2){await wait('document.body.innerText.includes("次の週へ")');await clickText('次の週へ');}
         }
         await wait('!!document.querySelector(".sx-pre-teams")');await shots(n+'-tactics');

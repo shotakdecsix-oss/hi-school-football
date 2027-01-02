@@ -58,7 +58,7 @@ export function PlayerList({players, selected, onSelect, number, position, level
   const quick=usePlayerPreview(), listRef=useRef(null);
   useEffect(()=>{if(scrollTo != null) listRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});},[scrollTo]);
   const form = players.some(p => formPercent(p) !== null), hasFatigue = fatigueShown.on && players.some(p => Number.isFinite(p.play?.cond?.fatigue));
-  const grid = `2.5em minmax(18em,1fr) 2.4em 2.7em${form?' 2.4em':''}${hasFatigue?' 3em':''}${columns.map(()=> ' minmax(3.5em,auto)').join('')}`;
+  const grid = `2.5em 18em 2.4em 2.7em${form?' 2.4em':''}${hasFatigue?' 3em':''}${columns.map(c=>` ${c.width ?? '5em'}`).join('')}`;
   const heading=(label,key)=>onSort&&key?html`<button type="button" aria-label=${`${label}で並べ替え`} onClick=${()=>onSort(key)}>${label}${sortKey===key?(sortDirection===1?' ↑':' ↓'):''}</button>`:html`<span>${label}</span>`;
   return html`<div class=${`player-list-layout ${className}`} style=${{'--player-columns':grid}}><div class="player-list-side">${controls}
     <div class="player-list-rows" ref=${listRef}><div class="player-list-head">${heading('番号',null)}${heading('名前','name')}${heading('位置','position')}${heading('総合',null)}${form?heading('調子','form'):null}${hasFatigue?heading('疲労','fatigue'):null}${columns.map(c=>heading(c.label,c.key))}</div>${players.map(p => {

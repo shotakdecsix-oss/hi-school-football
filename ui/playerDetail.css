@@ -1,9 +1,9 @@
-/* 選手の詳細（代表・J 共通）。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。
+/* 選手の詳細。色と部品の見た目は各モードのスキンに任せ、ここは配置と密度。 */
 /* 高校の画面（game.html）は pro.css・national.css を読まないので、重ね表示の土台をここでも置く（弱い指定） */
 :where(.pro-overlay) { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 12px; background: #000a; }
 :where(.pd) .nat-radar { display: flex; justify-content: center; align-items: center; gap: 8px; }
 :where(.pd) .candidate-radar { max-width: 100%; }
-   :where() はスキンが無い画面（J）向けの下地で、スキンがあればそちらが勝つ。 */
+/* :where() はスキンが無い画面向けの下地。 */
 :where(.pd) .nat-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 :where(.pd) .ability-bar { display: grid; grid-template-columns: 44px minmax(24px, 1fr) 24px; align-items: center; gap: 3px; min-height: 23px; font-size: var(--font-small); }
 :where(.pd) .bar-track { display: block; height: 6px; background: var(--game-line, #e8f2e21f); border-radius: 3px; overflow: hidden; }
@@ -61,3 +61,21 @@
 .player-list-row meter { width:100%; }
 .player-list-row[aria-pressed="true"] { outline:2px solid var(--accent, #ffd23f); outline-offset:-2px; }
 @media (orientation:portrait) { .player-list-layout { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(180px, 40%) minmax(0,1fr); } }
+
+/* 狭い詳細では列数を内容幅に合わせ、一覧の追加列は枠内でスクロールする。 */
+.pd-abil { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+.pd-abil > * { min-width:0; }
+.player-list-layout, .player-list-side, .player-list-detail { min-width:0; }
+.player-list-rows { overflow:auto; }
+.player-list-head, .player-list-side .player-list-row { width:max-content; min-width:100%; box-sizing:border-box; }
+.player-list-name b { min-width:0; }
+.player-list-controls { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
+.player-list-controls input[type=search] { min-width:0; width:9em; }
+.player-list-controls details { position:relative; }
+.player-list-controls details[open] > div { position:absolute; z-index:5; top:100%; left:0; min-width:240px; max-height:50vh; overflow:auto; background:var(--surface-raised, #26332b); padding:8px; }
+.nat .player-list-layout { padding:4px 6px; flex:1; }
+
+.sx .player-list-side .player-list-row { grid-template-columns:var(--player-columns); }
+.pd .pd-col .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; }
+.player-list-name > :not(b) { flex-shrink:0; }
+.player-list-name b { flex:1 0 7em; }

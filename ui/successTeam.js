@@ -27,7 +27,7 @@ export function TeamInfo({ state }) {
   const order = (p) => POSITIONS.indexOf(p.play.mainPosition);
   const players = squad(state).sort((a, b) => order(a) - order(b) || overall(b) - overall(a));
   const player = players.find(p => p.id === picked) ?? players.find(p => p.id === hero.id) ?? players[0];
-  const information = html`<details><summary>チーム・監督情報</summary><div>
+  const information = html`<div class="sx-two">
       <section class="card">
         <header class="sx-card-head"><span class="sx-card-icon"><${SuccessIcon} name="team"/></span><h2><${ClubMark} name=${club.name}/>${club.name}</h2></header>
         <p>${LEVEL_NAMES[club.level]} ・ あなたの立場：${ROLES[club.role].name}</p>
@@ -41,8 +41,7 @@ export function TeamInfo({ state }) {
         <p class="sx-team-request">今季の要求：<strong>${SCENES[manager.seasonRequest].name}</strong><br/><small class="muted">${REQUEST_TEXT[manager.seasonRequest]}</small></p>
         <p>あなたのスタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}
           <br/><small class="muted">${fit === 0 ? '標準は評価に効きません。' : `監督との${fit > 0 ? '一致' : '不一致'}で評価の初期値 ${signed(fit)}（一致 +${STYLE_FIT.same}・不一致 ${STYLE_FIT.diff}）。`}</small></p></section></div>
-    </details>`;
-  return html`<div class="sx-body sx-team"><${PlayerList} players=${players} selected=${player?.id} onSelect=${setPicked} level=${p=>ability(overall(p))}
-    extra=${p=>p.id===hero.id ? html`<span title="主人公">★</span>` : null} controls=${information}
-    detail=${player ? html`<${PlayerDetail} player=${player} meta=${`${player.play.mainPosition} ・ ${heroAge(player,state.clock.day)}歳${player.id===hero.id?' ・ 主人公':''}`}/>` : null}/></div>`;
+    `;
+  return html`<div class="sx-body sx-team"><${PlayerList} players=${players} selected=${player?.id} onSelect=${setPicked} level=${p=>ability(overall(p))} columns=${[{label:'年齢',value:p=>heroAge(p,state.clock.day)}]} scrollTo=${hero.id}
+    extra=${p=>p.id===hero.id ? html`<span title="主人公">★</span>` : null} detail=${html`${information}${player ? html`<${PlayerDetail} player=${player} meta=${`${player.play.mainPosition} ・ ${heroAge(player,state.clock.day)}歳${player.id===hero.id?' ・ 主人公':''}`}/>` : null}`}/></div>`;
 }

@@ -33,16 +33,17 @@ function Abilities({ player, gk, growth }) {
 }
 
 // meta = 名前の右に並べる短い説明。tools = 大会の年・主将などの操作。vs = 重ねて比べる相手
-export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf = null, onClose = null, extraTabs = [], renderExtra = null, aptitudeExtra = null, abilityExtra = null, traitState = null, traitSource = false, ovr = null, aptitudeText = null, abilityGrowth = null }) {
-  const [tab, setTab] = useState('能力');
+export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf = null, onClose = null, extraTabs = [], renderExtra = null, aptitudeExtra = null, abilityExtra = null, traitState = null, traitSource = false, ovr = null, aptitudeText = null, abilityGrowth = null, profileExtra = null, tabHelp = null, tabRequest = null }) {
+  const [tab, setTab] = useState(tabRequest?.tab ?? '能力');
+  useEffect(()=>{if(tabRequest) setTab(tabRequest.tab);},[tabRequest]);
   const gk = (player.play.mainPosition ?? primaryPosition(player)) === 'GK', values = abilityValues(player, gk);
   return html`<div class="nat-detail pd">
     <header><${Portrait} player=${player} size=${32}/><div class="pd-profile"><strong>${no ?? player.play.no} ${player.name.join(' ').trim()}</strong>
-      <small>${meta}</small>
+      <small>${meta}</small>${profileExtra}
       <span class="nat-marks">${traitIcons(player).map((t) => html`<span key=${t.id} title=${`${t.name}：${t.desc}`} aria-label=${t.name}>${t.icon}</span>`)}</span></div>
       <${Gauge} ovr=${ovr ?? overall(player)}/>${onClose ? html`<button class="nat-close" onClick=${onClose}>閉じる</button>` : null}</header>
     <div class="pd-bar">${tools ? html`<div class="pd-tools">${tools(() => setTab('能力'))}</div>` : null}
-      <${TabRow} label="詳細の表示" current=${tab} onSelect=${setTab} items=${[...TABS, ...extraTabs].map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}/></div>
+      <${TabRow} label="詳細の表示" current=${tab} onSelect=${setTab} items=${[...TABS, ...extraTabs].map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}>${tabHelp?.(tab)}</${TabRow}></div>
     ${tab === '能力' ? html`<div class="pd-abil"><div class="nat-radar"><${Radar} player=${player} values=${values} comparison=${vs ? abilityValues(vs, gk) : null} compact=${true}
           label=${values.map((v) => `${v.label}${Math.round(v.value)}`).join('、')}/>${vs ? html`<p class="nat-legend"><span>— ${yearOf(player)}</span><span>┅ ${yearOf(vs)}</span><${Gauge} ovr=${overall(vs)}/></p>` : null}</div>
         <${Abilities} player=${player} gk=${gk} growth=${abilityGrowth}/></div>${abilityExtra}` :

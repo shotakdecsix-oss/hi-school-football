@@ -42,6 +42,6 @@ export function TeamInfo({ state }) {
         <p>あなたのスタイル：${STYLE_TEXT[hero.style] ?? STYLE_TEXT.std}
           <br/><small class="muted">${fit === 0 ? '標準は評価に効きません。' : `監督との${fit > 0 ? '一致' : '不一致'}で評価の初期値 ${signed(fit)}（一致 +${STYLE_FIT.same}・不一致 ${STYLE_FIT.diff}）。`}</small></p></section></div>
     `;
-  return html`<div class="sx-body sx-team"><${PlayerList} players=${players} selected=${player?.id} onSelect=${setPicked} level=${p=>ability(overall(p))} columns=${[{label:'年齢',value:p=>heroAge(p,state.clock.day)}]} scrollTo=${hero.id}
+  return html`<div class="sx-body sx-team"><${PlayerList} players=${players} selected=${player?.id} onSelect=${setPicked} level=${p=>ability(overall(p))} columns=${[{label:'年齢',value:p=>heroAge(p,state.clock.day)}]} scrollTo=${hero.id} rowClass=${p=>p.id===hero.id?'player-list-own':''} previewProps=${p=>({level:ability(overall(p))})}
     extra=${p=>p.id===hero.id ? html`<span title="主人公">★</span>` : null} detail=${html`${information}${player ? html`<${PlayerDetail} player=${player} meta=${`${player.play.mainPosition} ・ ${heroAge(player,state.clock.day)}歳${player.id===hero.id?' ・ 主人公':''}`}/>` : null}`}/></div>`;
 }

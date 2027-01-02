@@ -57,13 +57,12 @@
 .player-list-head { font-size:11px; padding:0 4px; }
 .player-list-side .player-list-row { width:100%; min-height:40px; padding:2px 4px; margin:0; text-align:left; }
 .player-list-name { display:flex; align-items:center; min-width:0; gap:3px; }
-.player-list-name b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.player-list-name b { white-space:normal; overflow-wrap:anywhere; line-height:1.2; }
 .player-list-row meter { width:100%; }
 .player-list-row[aria-pressed="true"] { outline:2px solid var(--accent, #ffd23f); outline-offset:-2px; }
 @media (orientation:portrait) { .player-list-layout { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(180px, 40%) minmax(0,1fr); } }
 
-/* 狭い詳細では列数を内容幅に合わせ、一覧の追加列は枠内でスクロールする。 */
-.pd-abil { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+/* 一覧の追加列は枠内でスクロールする。 */
 .pd-abil > * { min-width:0; }
 .player-list-layout, .player-list-side, .player-list-detail { min-width:0; }
 .player-list-rows { overflow:auto; }
@@ -71,14 +70,17 @@
 .player-list-name b { min-width:0; }
 .player-list-controls { display:flex; flex-wrap:wrap; gap:4px; align-items:center; }
 .player-list-controls input[type=search] { min-width:0; width:9em; }
-.player-list-controls details { position:relative; }
-.player-list-controls details[open] > div { position:absolute; z-index:5; top:100%; left:0; min-width:240px; max-height:50vh; overflow:auto; background:var(--surface-raised, #26332b); padding:8px; }
+.player-list-side { position:relative; z-index:6; }
+.player-list-controls { position:relative; }
+.player-list-controls details[open] > div { position:absolute; z-index:10; top:100%; right:0; min-width:240px; max-height:50vh; overflow:auto; background:var(--surface-raised, #26332b); padding:8px; }
 .nat .player-list-layout { padding:4px 6px; flex:1; }
 
-.sx .player-list-side .player-list-row { grid-template-columns:var(--player-columns); }
+.sx .player-list-side .player-list-row { grid-template-columns:var(--player-columns); gap:3px; }
 .pd .pd-col .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; }
-.player-list-name > :not(b) { flex-shrink:0; }
-.player-list-name b { flex:1 0 7em; }
+.player-list-name > :not(.player-list-text) { flex-shrink:0; }
+.player-list-text { display:flex; flex:1; flex-direction:column; min-width:0; }
+.player-list-meta { display:flex; flex-wrap:wrap; align-items:center; column-gap:3px; font-size:10px; line-height:1.2; }
+.player-list-meta:empty { display:none; }
 
 /* 選手詳細の操作は行ごとに横へ流し、ボタンを折り返さない。 */
 .pd-bar { display:block; min-width:0; }
@@ -86,7 +88,10 @@
 .pd-tools > * { flex:none; }
 .pd-tools .nat-years, .pd-tools .nat-captain { flex:none; flex-wrap:nowrap; }
 .pd-tools form { display:flex; align-items:center; flex-wrap:nowrap; white-space:nowrap; }
-.pd .pd-abil { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); }
+/* 一覧の横の詳細は欄の幅で列数を決める（重ね表示と縦画面は元の指定のまま）。 */
+.player-list-detail { container-type:inline-size; }
+@media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:repeat(auto-fit,minmax(138px,1fr)); } }
+@container (min-width:480px) { @media (orientation:landscape) { .player-list-detail .pd .pd-abil { grid-template-columns:148px repeat(3,minmax(0,1fr)); } } }
 .pd .pd-col .ability-bar { height:auto; min-height:18px; }
 .pd, .pd > header { box-sizing:border-box; min-width:0; }
 /* 列幅の em は見出しと行で同じ物差しにし、固定部分の下は不透明にする。 */
@@ -111,3 +116,11 @@
 
 .player-list-head button { box-sizing:border-box; width:100%; min-width:0; padding-inline:0; white-space:nowrap; }
 .player-list-controls summary { white-space:nowrap; }
+
+/* 高校以外の一覧は情報が少ないので幅を固定し、詳細に回す。 */
+@media (orientation:landscape) { .player-list-layout:not(.school-list) { grid-template-columns:minmax(0,270px) minmax(0,1fr); } }
+/* 見出しの並べ替えは行と同じ左寄せ（面の大きいボタンにしない）。 */
+.player-list-side .player-list-head button { min-height:28px; margin:0; padding:0; border:0; border-radius:0; box-shadow:none; background:transparent; color:inherit; font:inherit; text-align:left; justify-content:flex-start; }
+.player-list-side .player-list-head button.player-list-fixed { background:var(--game-paper,var(--surface,#26372e)); }
+/* サクセスの主人公の行。選択中は選択の色を優先する。 */
+.sx .player-list-side .player-list-row.player-list-own[aria-pressed="false"] { background:#dce8ff; color:#173e82; font-weight:800; }

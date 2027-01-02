@@ -869,7 +869,7 @@ function cornerTargets(m, tk, rx, ry) {
 }
 // v73: コーナーの浮き球が飛んでいて、まだ誰も触っていない間は、ゴール前の選手は位置を保ち（v72 は蹴った瞬間に通常の持ち場へ戻り、受け手以外がゴール前を離れた）、
 // 攻撃側の、着地点に近い CK_RUSH 人（受け手以外）が着地点へ詰める。追う・受ける役の選手と、ゴール前にいない選手は通常どおり。CK_HOLD=0 で v72
-const CK_HOLD = 60, CK_RUSH = 2, CK_BX = 20, CK_BY = 16; // 保つ最長の tick・詰める人数・対象（ゴールラインから CK_BX m・中央から CK_BY m 以内）
+const CK_HOLD = 0, CK_RUSH = 2, CK_BX = 20, CK_BY = 16; // 保つ最長の tick・詰める人数・対象（ゴールラインから CK_BX m・中央から CK_BY m 以内）
 const CK_TX = new Float64Array(NP), CK_TY = new Float64Array(NP), CK_PC0 = new Float64Array(NP); // 作業用
 function ckHold(m) {
   const { F, N, px, py, tx, ty, pc, act, team, slot } = m, tk = N[I.TAKER], rx = F[F_R], ry = F[F_R + 1], sx = rx > 0 ? 1 : -1;

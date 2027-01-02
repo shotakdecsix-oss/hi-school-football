@@ -1,6 +1,7 @@
 // タイトル画面の「データの引っ越し」。中身は sim/backup.js。
 import {html,useEffect,useRef,useState} from './vendor/preact-htm.js';
 import {createBackup,readBackupFile,planImport,applyBackup,recover} from '../sim/backup.js';
+import {LIBRARY_LIMIT} from '../sim/tacticsLibrary.js';
 
 const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const env=()=>({idb:globalThis.indexedDB,storage:globalThis.localStorage,locks:globalThis.navigator?.locks});
@@ -60,7 +61,7 @@ export function DataMove({busy}) {
       setPending({body,items:await planImport(env(),body)});setMessage('');
     });
   }
-  const apply=()=>run(async()=>{setMessage('読み込み中…');await applyBackup(env(),pending.body);setPending(null);setDone(true);setMessage('読み込みました');});
+  const apply=()=>run(async()=>{setMessage('読み込み中…');const {skipped}=await applyBackup(env(),pending.body);setPending(null);setDone(true);setMessage(skipped?`読み込みました。戦術${skipped}件は入りませんでした`:'読み込みました');});
   const close=()=>{if(done){location.reload();return;}dialog.current.close();};
   return html`<style>${CSS}</style>
     <button class="data-move-open" disabled=${busy} aria-haspopup="dialog" onClick=${()=>{setMessage('');setError('');setPending(null);setFile(null);dialog.current.showModal();}}>データの引っ越し</button>
@@ -68,6 +69,7 @@ export function DataMove({busy}) {
       <div class="dialog-heading"><h2>データの引っ越し</h2><button disabled=${work} onClick=${close}>${done?'開き直す':'閉じる'}</button></div>
       ${pending?html`<table><tbody>${pending.items.filter(i=>i.count).map(i=>html`<tr key=${i.label}><td>${i.label}</td><td>${i.count}${i.unit}${i.replaced?html` <small>（${i.replaced}${i.unit}置換）</small>`:null}</td></tr>`)}</tbody></table>
         <p>同じ保存枠は置き換わります。ほかは残ります。</p>
+        ${pending.items.filter(i=>i.skipped).map(i=>html`<p key="skip" class="error">戦術${i.skipped}件は入りません（上限${LIBRARY_LIMIT}件）</p>`)}
         <div class="data-move-actions"><button disabled=${work} onClick=${()=>{setPending(null);setMessage('');}}>やめる</button><button class="primary" disabled=${work} onClick=${apply}>置き換える</button></div>`
       :done?null:html`<div class="data-move-actions">${file?html`<button class="primary" disabled=${work} onClick=${()=>run(()=>hand(file))}>保存する</button>`:html`<button class="primary" disabled=${work} onClick=${exportAll}>全部書き出す</button>`}<button disabled=${work} onClick=${()=>input.current.click()}>全部読み込む</button></div>`}
       ${error?html`<p role="alert" class="error">${error}</p>`:message?html`<p role="status">${message}</p>`:null}

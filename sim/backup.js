@@ -241,13 +241,16 @@ function renumber(incoming, kept) {
   const top = Math.max(...kept.map((r) => r.revision)), low = Math.min(...incoming.map((r) => r.revision));
   return low > top ? incoming : incoming.map((r) => ({ ...r, revision: r.revision + top - low + 1 }));
 }
-// 戻り値: { put: {store: 行[]}, drop: {store: 鍵[]}, replaced: 置き換わる件数 }。書けない組み合わせは例外。
+// 戻り値: { put: {store: 行[]}, drop: {store: 鍵[]}, replaced: 置き換わる件数, skipped: 上限で入らない戦術の件数 }。書けない組み合わせは例外。
 export function mergePlan(db, device, file) {
   const drop = {};
   if (db.name === 'hsf-shared') {
-    const ids = new Set(file.tactics.map((t) => t.id)), kept = device.tactics.filter((t) => !ids.has(t.id));
-    if (kept.length + file.tactics.length > LIBRARY_LIMIT) throw new Error(`戦術ライブラリが${LIBRARY_LIMIT}件を超えます。この端末の戦術を減らしてから読み込んでください`);
-    return { put: { tactics: file.tactics }, drop, replaced: device.tactics.length - kept.length };
+    // 端末にある戦術は残す。同じ ID は置き換え、新しい ID は空きの分だけ新しい順に入れる
+    const had = new Set(device.tactics.map((t) => t.id));
+    const same = file.tactics.filter((t) => had.has(t.id));
+    const added = file.tactics.filter((t) => !had.has(t.id)).sort((a, b) => b.savedAt - a.savedAt);
+    const fit = added.slice(0, Math.max(0, LIBRARY_LIMIT - had.size));
+    return { put: { tactics: [...same, ...fit] }, drop, replaced: same.length, skipped: added.length - fit.length };
   }
   const ids = new Set(file.slots.map((r) => r.id));
   if (db.name === 'hsf-hall') {
@@ -285,7 +288,8 @@ export async function planImport(env, body) {
   }
   const items = DATABASES.map((db) => {
     const file = body.dbs[db.name];
-    return { label: db.label, unit: db.unit, count: countOf(db, file), replaced: file ? mergePlan(db, now.dbs[db.name], file).replaced : 0 };
+    const { replaced = 0, skipped = 0 } = file ? mergePlan(db, now.dbs[db.name], file) : {};
+    return { label: db.label, unit: db.unit, count: countOf(db, file), replaced, skipped };
   });
   const keys = Object.keys(body.local);
   items.push({ label: '設定', unit: '件', count: keys.length, replaced: keys.filter((k) => k in now.local && now.local[k] !== body.local[k]).length });
@@ -335,12 +339,14 @@ export function applyBackup(env, body) {
     const before = { id: 'pending', dbs: Object.fromEntries(targets.map((db) => [db.name, now.dbs[db.name]])),
       local: Object.fromEntries(Object.keys(body.local).map((k) => [k, now.local[k] ?? null])) };
     await journal(env, 'readwrite', (tx) => { tx.objectStore('journal').put(before); });
+    let skipped = 0; // 上限で入らなかった戦術
     try {
       for (const db of targets) {
         const names = Object.keys(db.stores);
         await transact(env, db.name, names, 'readwrite', (tx, set, fail) => readInTx(tx, names, (device) => {
           try {
-            const { put, drop } = mergePlan(db, device, body.dbs[db.name]);
+            const { put, drop, skipped: over = 0 } = mergePlan(db, device, body.dbs[db.name]);
+            skipped += over;
             for (const [name, keys] of Object.entries(drop)) for (const key of keys) tx.objectStore(name).delete(key);
             for (const [name, rows] of Object.entries(put)) for (const row of rows) tx.objectStore(name).put(row);
           } catch (error) { fail(error); }
@@ -353,5 +359,6 @@ export function applyBackup(env, body) {
       catch { throw new Error('読み込みが途中で止まりました。画面を開き直すと元に戻します'); }
       throw new Error(`読み込めませんでした。元のままです（${error?.message || '保存の失敗'}）`);
     }
+    return { skipped };
   });
 }

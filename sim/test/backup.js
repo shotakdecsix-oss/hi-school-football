@@ -145,13 +145,31 @@ await test('壊れた・古い・新しい版のファイルは弾き、1文字�
     assert.equal(env.idb.dbs.has(CHECK_DB), false, name);
   }
 });
-await test('置き換えられない組み合わせは、確認の前に弾く（戦術が30件を超える）', async () => {
-  const env = makeEnv(), library = createTacticsLibrary(env.idb);
-  for (let i = 0; i < LIBRARY_LIMIT; i++) await library.save(`端末${i}`, 'school', setup);
-  const before = dump(env), body = await readBackupFile(env, blob);
-  await assert.rejects(planImport(env, body), /30件/);
-  await assert.rejects(applyBackup(env, body), /30件/);
-  assert.equal(dump(env), before);
+await test('戦術が上限を超える分だけ飛ばし、ほかは読み込む（端末の戦術は残る）', async () => {
+  const from = makeEnv(), source2 = createTacticsLibrary(from.idb);
+  await fill(from);
+  for (const name of ['追加A', '追加B']) await source2.save(name, 'school', setup);
+  const rows = from.idb.dbs.get('hsf-shared').get('tactics').rows;
+  let at = 0;
+  for (const row of rows.values()) row.savedAt = { 戦術1: 1, 追加A: 2, 追加B: 3 }[row.name] ?? ++at;
+  const file = await fileOf(from);
+  for (const have of [LIBRARY_LIMIT - 2, LIBRARY_LIMIT]) {
+    const env = makeEnv(), library = createTacticsLibrary(env.idb);
+    for (let i = 0; i < have; i++) await library.save(`端末${i}`, 'school', setup);
+    const body = await readBackupFile(env, file);
+    const skipped = 3 - (LIBRARY_LIMIT - have);
+    assert.equal((await planImport(env, body)).find((i) => i.label === '戦術').skipped, skipped);
+    assert.deepEqual(await applyBackup(env, body), { skipped });
+    const names = (await library.list()).map((t) => t.name);
+    assert.equal(names.length, LIBRARY_LIMIT);
+    assert.equal(names.filter((n) => n.startsWith('端末')).length, have);
+    // 空きには新しい順に入る
+    assert.deepEqual(names.filter((n) => !n.startsWith('端末')).sort(), have === LIBRARY_LIMIT ? [] : ['追加A', '追加B']);
+    assert.ok((await createStore(env.idb).list()).length, '高校は読み込まれる');
+    assert.equal(pending(env), 0);
+    // 同じファイルをもう一度: 入っているものは置き換え扱いで、飛ばす数は変わらない
+    assert.deepEqual(await applyBackup(env, body), { skipped });
+  }
 });
 await test('書き込みの途中で失敗したら元に戻る（保存領域・設定）', async () => {
   for (const fail of ['hsf-national', 'local']) {

@@ -1185,3 +1185,11 @@ button,select {font-size:var(--font-caption);}
 .schedule-screen .comp-select option {background:#fff;color:#111;}
 .schedule-screen .cup-bracket h3 {border-bottom:3px solid var(--comp);padding-bottom:2px;}
 .schedule-screen .compact-fixture > .comp-tag {flex:none;min-width:64px;text-align:center;}
+
+/* 縦画面の試合行: 日付・大会札・結果・操作が幅に収まるよう折り返す。 */
+@media (max-width: 500px) {
+  .schedule-screen .fixture-pages {min-width:0;grid-template-columns:minmax(0,1fr);}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row {min-width:0;flex-wrap:wrap;}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row time {min-width:0;flex:0 0 auto;}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row strong {flex:1 1 40%;}
+}

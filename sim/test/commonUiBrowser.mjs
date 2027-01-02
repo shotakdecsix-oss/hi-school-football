@@ -82,8 +82,8 @@ try{
         await clickText('選手層');await wait('!!document.querySelector(".depth-screen")');await clickText('左WB');
         await clickText('背番号');await wait('!!document.querySelector(".shirt-grid")');await clickText('状態');
         await contains('戦術');await wait('!!document.querySelector(".tactics-screen")');
-        await contains('プリセット');await clickText('保存');await wait('!!document.querySelector(".slot-panel .formation-preview")');
-        await contains('設定を保存');await wait('document.body.innerText.includes("保存しました")');
+        await contains('スタイル');await contains('ゲーゲンプレス');await contains('枠1に保存');await wait('document.body.innerText.includes("保存しました")');
+        await contains('プリセット');await wait('!!document.querySelector(".slot-panel .formation-preview")');
         await navigate('/game.html');await clickText('モード選択へ');await clickText('続きから');
         await wait('!!document.querySelector(".home-screen")');await contains('戦術');await contains('プリセット');
         await wait('!!document.querySelector(".slot-panel .formation-preview")');

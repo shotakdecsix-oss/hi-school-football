@@ -1187,3 +1187,12 @@ button,select {font-size:var(--font-caption);}
 @media(max-width:500px){.tactic-presets {grid-template-columns:minmax(0,1fr);grid-template-rows:none;}.tactic-presets>.slot-panel,.tactic-presets.dest>.slot-panel {grid-column:1;grid-row:auto;order:2;}.tactic-presets .book-main {order:3;}.tactic-presets.dest .book-main {order:1;}.tactic-presets .book-shelves {order:1;}}
 /* 戦術帳の元の棚: 右の欄のボタンが横画面で切れないように図を低く */
 .tactic-presets .slot-panel[aria-label="選んだ元"] .formation-preview {height:54px;}
+/* 大会タブの色分け。色は ui/competitionColors.js が --comp で渡す（一覧の帯・名札・切り替え・大会表の見出し） */
+.schedule-screen .comp-tag {display:inline-block;padding:2px 7px;border:0;border-radius:6px;background:var(--comp);color:#fff;font-style:normal;font-weight:800;}
+.schedule-screen .home-competition-progress > span[style] {border-left:6px solid var(--comp);}
+.schedule-screen .compact-fixture.soft-card.comp-row {border-left:6px solid var(--comp);}
+.schedule-screen .competition-controls {border-bottom:3px solid var(--comp);}
+.shell .schedule-screen.soft-ui .competition-controls select.comp-select {background:var(--comp);border-color:var(--comp);color:#fff;font-weight:800;}
+.schedule-screen .comp-select option {background:#fff;color:#111;}
+.schedule-screen .cup-bracket h3 {border-bottom:3px solid var(--comp);padding-bottom:2px;}
+.schedule-screen .compact-fixture > .comp-tag {flex:none;min-width:64px;text-align:center;}

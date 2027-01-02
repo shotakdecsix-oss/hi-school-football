@@ -180,17 +180,6 @@ button,select {font-size:var(--font-caption);}
 .compact-fixture>button {flex:none;padding:4px 8px;}
 .league-matrix td span {display:block;white-space:nowrap;}
 .league-matrix th {min-width:7em;}
-.cup-bracket {display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;}
-.cup-bracket section {flex:0 0 190px;}
-.cup-bracket .compact-fixture {justify-content:space-between;margin-bottom:5px;}
-/* B168: 1試合は2行（1校1行）。校名は省いて1行、得点は右端 */
-.cup-bracket .compact-fixture.cup-match {display:block;min-height:0;padding:3px 4px;}
-.cup-side {display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:20px;padding:0 4px;border-radius:5px;font-size:var(--font-caption);}
-.cup-side>span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
-.cup-side>b {flex:none;white-space:nowrap;}
-.cup-side.cup-win {font-weight:800;}
-.cup-view {width:max-content;max-width:100%;}
-.cup-view button {flex:0 0 auto;min-width:96px;min-height:40px;}
 .cup-note {margin:0;font-size:var(--font-caption);}
 .competition-controls {display:flex;align-items:center;gap:8px;height:44px;}
 .compact-standings {width:100%;border-collapse:collapse;font-size:10px;}
@@ -1196,3 +1185,11 @@ button,select {font-size:var(--font-caption);}
 .schedule-screen .comp-select option {background:#fff;color:#111;}
 .schedule-screen .cup-bracket h3 {border-bottom:3px solid var(--comp);padding-bottom:2px;}
 .schedule-screen .compact-fixture > .comp-tag {flex:none;min-width:64px;text-align:center;}
+
+/* 縦画面の試合行: 日付・大会札・結果・操作が幅に収まるよう折り返す。 */
+@media (max-width: 500px) {
+  .schedule-screen .fixture-pages {min-width:0;grid-template-columns:minmax(0,1fr);}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row {min-width:0;flex-wrap:wrap;}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row time {min-width:0;flex:0 0 auto;}
+  .schedule-screen .fixture-pages > .compact-fixture.comp-row strong {flex:1 1 40%;}
+}

@@ -598,3 +598,15 @@ select, .match-screen input { min-height: 44px; max-width: 100%; padding: 6px 8p
 @media (max-width:440px) {.match-next-idea {align-items:stretch; flex-direction:column;}}
 
 .match-cards .yellow-card,.match-cards .red-card {width:14px;height:19px;padding:0;text-align:center;line-height:19px;vertical-align:middle;}
+
+.cup-bracket {display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;}
+.cup-bracket section {flex:0 0 190px;}
+.cup-bracket .compact-fixture {justify-content:space-between;margin-bottom:5px;}
+/* B168: 1試合は2行（1校1行）。校名は省いて1行、得点は右端 */
+.cup-bracket .compact-fixture.cup-match {display:block;min-height:0;padding:3px 4px;}
+.cup-side {display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:20px;padding:0 4px;border-radius:5px;font-size:var(--font-caption);}
+.cup-side>span {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.cup-side>b {flex:none;white-space:nowrap;}
+.cup-side.cup-win {font-weight:800;}
+.cup-view {width:max-content;max-width:100%;}
+.cup-view button {flex:0 0 auto;min-width:96px;min-height:40px;}

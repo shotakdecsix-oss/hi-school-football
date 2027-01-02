@@ -73,8 +73,8 @@ export function Roster({ state }) {
   const money = moneyOf(state);
   return html`<div class="sx-body pro-home">
     <div class="pro-strip"><${Budget} used=${payroll(state) + money.fees} budget=${money.budget}/>
-      <${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　残＝契約の残り季<//></div>
-    <${PlayerList} players=${state.players} selected=${player?.id} onSelect=${setPicked} level=${p => (overall(p)/10).toFixed(1)} columns=${[{label:'年齢',value:p=>ageOn(p.born,0)},{label:'年俸',width:'8em',value:p=>yen(salaryOf(state,p))},{label:'契約残',value:p=>Math.max(1,contractUntil(state,p)-state.season+1)},{label:'得点',value:p=>p.play.season.g}]}
+      <${Help}>🎓 卒業生（色の丸＝出身校${schoolsOf(state.players).map((x) => ` ${x.school}${x.count}人`)}）　💤 ブランク（卒業時の能力のまま）　ゲージ＝総合力（20が最高）　残＝契約の残り季<//></div>
+    <${PlayerList} players=${state.players} selected=${player?.id} onSelect=${setPicked} nameWidth="10em" levelWidth="5.5em" level=${p => html`<${Ovr} p=${p}/>`} columns=${[{label:'年齢',value:p=>ageOn(p.born,0)},{label:'年俸',width:'8em',value:p=>yen(salaryOf(state,p))},{label:'契約残',value:p=>Math.max(1,contractUntil(state,p)-state.season+1)},{label:'得点',value:p=>p.play.season.g}]}
       extra=${p => p.origin ? html`<span title=${`${p.origin.school} ${p.origin.year}年度卒`}><${Dot} kit=${originKit(p)}/>🎓${p.origin.blank ? '💤' : ''}</span>` : null}
       detail=${player ? html`<${ProDetail} state=${state} id=${player.id} inline=${true}/>` : null}/></div>`;
 }

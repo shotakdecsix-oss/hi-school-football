@@ -33,7 +33,7 @@ function Abilities({ player, gk, growth }) {
 }
 
 // meta = 名前の右に並べる短い説明。tools = 大会の年・主将などの操作。vs = 重ねて比べる相手
-export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf = null, onClose = null, extraTabs = [], renderExtra = null, aptitudeExtra = null, abilityExtra = null, traitState = null, traitSource = false, ovr = null, aptitudeText = null, abilityGrowth = null, profileExtra = null, tabHelp = null, tabRequest = null }) {
+export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf = null, onClose = null, extraTabs = [], renderExtra = null, aptitudeExtra = null, abilityExtra = null, traitState = null, traitSource = false, ovr = null, aptitudeText = null, abilityGrowth = null, radarExtra = null, profileExtra = null, tabHelp = null, tabRequest = null }) {
   const [tab, setTab] = useState(tabRequest?.tab ?? '能力');
   useEffect(()=>{if(tabRequest) setTab(tabRequest.tab);},[tabRequest]);
   const gk = (player.play.mainPosition ?? primaryPosition(player)) === 'GK', values = abilityValues(player, gk);
@@ -45,7 +45,7 @@ export function PlayerDetail({ player, no, meta, tools = null, vs = null, yearOf
     <div class="pd-bar">${tools ? html`<div class="pd-tools">${tools(() => setTab('能力'))}</div>` : null}
       <${TabRow} label="詳細の表示" current=${tab} onSelect=${setTab} items=${[...TABS, ...extraTabs].map(([t, icon]) => ({ id: t, label: html`<${LineIcon} name=${icon}/> ${t}` }))}>${tabHelp?.(tab)}</${TabRow}></div>
     ${tab === '能力' ? html`<div class="pd-abil"><div class="nat-radar"><${Radar} player=${player} values=${values} comparison=${vs ? abilityValues(vs, gk) : null} compact=${true}
-          label=${values.map((v) => `${v.label}${Math.round(v.value)}`).join('、')}/>${vs ? html`<p class="nat-legend"><span>— ${yearOf(player)}</span><span>┅ ${yearOf(vs)}</span><${Gauge} ovr=${overall(vs)}/></p>` : null}</div>
+          label=${values.map((v) => `${v.label}${Math.round(v.value)}`).join('、')}/>${vs ? html`<p class="nat-legend"><span>— ${yearOf(player)}</span><span>┅ ${yearOf(vs)}</span><${Gauge} ovr=${overall(vs)}/></p>` : null}${radarExtra}</div>
         <${Abilities} player=${player} gk=${gk} growth=${abilityGrowth}/></div>${abilityExtra}` :
       tab === '適性' ? html`<div class="nat-bars">${POSITIONS.map((pos) => html`<${Bar} key=${pos} label=${pos} n=${player.play.pos[pos]} text=${aptitudeText ? aptitudeText(pos) : player.play.pos[pos]}/>`)}</div>${aptitudeExtra}` :
       tab === 'スキル' ? (player.play.traits.length || traitSource ? html`<${TraitDetails} player=${player} state=${traitState} source=${traitSource}/>` : html`<p class="nat-why">スキルはありません。</p>`) : renderExtra?.(tab, setTab)}</div>`;

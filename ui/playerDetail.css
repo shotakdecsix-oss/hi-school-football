@@ -125,3 +125,9 @@
 .player-list-side .player-list-head button.player-list-fixed { background:var(--game-paper,var(--surface,#26372e)); }
 /* サクセスの主人公の行。選択中は選択の色を優先する。 */
 .sx .player-list-side .player-list-row.player-list-own[aria-pressed="false"] { background:#dce8ff; color:#173e82; font-weight:800; }
+/* 選択中の行でもレベル枠は枠の文字色のまま（暗い配色は各テーマの指定が勝つ）。一覧の中のゲージは棒を短くする。 */
+:is(.shell,.sx) button.player-list-row[aria-pressed=true]:not(.mode-card):not(.player-pin) span.player-card-rank { color:#18489b; }
+.player-list-row .pro-gauge > i { width:36px; }
+/* レーダーの下の軸ごとの数値と伸び。 */
+.pd .pd-axis { align-self:stretch; min-width:0; }
+.pd .pd-axis .ability-bar { grid-template-columns:max-content minmax(8px,1fr) max-content; gap:3px; min-height:0; font-size:11px; line-height:15px; white-space:nowrap; }

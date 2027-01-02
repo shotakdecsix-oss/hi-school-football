@@ -5,6 +5,7 @@ import { checkSuccess } from '../success/check.js';
 import { serialize, deserialize } from '../success/save.js';
 import { exportSuccess, readSuccessFile } from '../success/file.js';
 import { growthSeries } from '../../ui/successGrowth.js';
+import { connectedSegments } from '../../ui/growthChart.js';
 import { NAB } from '../../engine/abil.js';
 
 // 3週のキャンプを進める。strip: 毎週、記録を消してから進める
@@ -45,4 +46,6 @@ const view = { hero: kept.hero, season: 3, club: { name: 'B' }, growth: [[3, 2, 
 const g = growthSeries(view);
 assert.deepEqual([g.past.map((p) => p.v), g.months.map((p) => p.v), g.moves], [[9, 9.5], [10], [{ season: 3, from: 'A', to: 'B' }]]);
 assert.equal(growthSeries(view, 0).past.length, 0);
+assert.deepEqual(connectedSegments([{x:1},{x:2},{x:4},{x:5}], (a,b)=>b.x-a.x===1).map(s=>s.map(p=>p.x)), [[1,2],[4,5]]);
+assert.deepEqual(connectedSegments([], (a,b)=>true), []);
 console.log(`OK successGrowth: 月の記録・旧セーブ・書き出し・結果不変（最長の増え方 ${Math.round(bytes / 1000)}KB）`);

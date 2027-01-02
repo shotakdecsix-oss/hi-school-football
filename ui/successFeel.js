@@ -18,6 +18,10 @@ const SHOWN = 5;
 const KEYS = Object.keys(AB);
 const nameOf = (k) => ABILITY_LABELS[KEYS[k]];
 
+// 週の画面で選んだ能力（結果で先に並べるためだけ。保存しない）
+let lastPick = null;
+export const rememberPick = (pick) => { lastPick = pick; };
+
 // 週の前後の主人公と、週の成長（[能力, 前, 後]）から、能力ごとの進みとスキルゲージの進みを作る。
 // 週の後の能力は gains から取る（キャンプ最終週は、このあとの飛躍の抽選で能力がさらに上がるため）。
 export function weekFeel(before, after, gains, day, seed, scene) {
@@ -48,7 +52,10 @@ export function weekFeel(before, after, gains, day, seed, scene) {
   const spark = drilled && sparkHit(seed, after.traitDrills) ? scene : null;
   const hurt = injured(after, day) ? INJURIES[after.play.cond.injury.kind].name : null;
   const miss = drilled && !spark ? scene : null;
-  return { rows, traits, hurt, spark, miss };
+  // 選んだ能力 → 練習した能力（重みの順）
+  const picked = lastPick && lastPick.scene === scene ? lastPick.ability : null;
+  const focus = [...new Set([picked, ...Object.entries(SCENES[scene]?.weights ?? {}).sort((a, b) => b[1] - a[1]).map(([k]) => k)].filter(Boolean))].map((k) => AB[k]);
+  return { rows, traits, hurt, spark, miss, focus, fatigue: [before.play.cond.fatigue, after.play.cond.fatigue] };
 }
 // 次の 0.1 までの残り（%）。表示は 1〜100
 export const remain = (frac) => Math.max(1, 100 - Math.floor(frac * 100));
@@ -58,7 +65,9 @@ const Bar = ({ from, to, label }) => html`<i class="sx-fbar" role="meter" aria-l
 
 export function Feel({ feel }) {
   useEffect(()=>{if(feel.rows.some(r=>r.step))playEffect('level');},[feel]);
-  const steps = feel.rows.filter((r) => r.step), rows = feel.rows.slice(0, SHOWN), rest = feel.rows.length - rows.length;
+  const steps = feel.rows.filter((r) => r.step);
+  const first = feel.focus.map((k) => feel.rows.find((r) => r.k === k)).filter(Boolean), rows = first.length ? first : feel.rows.slice(0, SHOWN);
+  const rest = feel.rows.filter((r) => !rows.includes(r));
   return html`<div class="sx-feel">
     ${feel.spark ? html`<p class="sx-step sx-spark"><span>ひらめき！</span> ${SCENES[feel.spark].name}の感覚を大きくつかんだ</p>` : null}
     ${feel.miss ? html`<p class="muted">今週はひらめきなし（${SCENES[feel.miss].name}のスキル練習）</p>` : null}
@@ -68,8 +77,10 @@ export function Feel({ feel }) {
         <span>${r.name}</span><b class=${abilityValueClass(r.value / 10)}>${ability(r.value)}</b>
         <${Bar} from=${r.from} to=${r.to} label=${`${r.name}の次の数値まで`}/>
         <small>${r.value > r.before ? `↑ ${ability(r.before)}から` : `次の数値まで あと${remain(r.to)}%`}</small></li>`)}</ul>
-      ${rest > 0 ? html`<p class="muted">ほか${rest}項目も前進しました。</p>` : null}` :
+      ` :
       html`<p class="muted">${feel.hurt ? `${feel.hurt}で離脱中のため、能力の前進はありません。` : '今週は能力の前進がありませんでした。'}</p>`}
+    ${rest.length ? html`<p class="muted sx-feel-rest">ほか${rest.length}項目も前進${rest.some((r) => r.value > r.before) ? `（${rest.filter((r) => r.value > r.before).map((r) => `${r.name}↑`).join('・')}）` : ''}</p>` : null}
+    <p class="sx-feel-fatigue">疲労 ${feel.fatigue[0]} → ${feel.fatigue[1]}</p>
     ${feel.traits.length ? html`<ul>${feel.traits.map((t) => html`<li key=${t.id} class="trait">
         <span>${SCENES[t.id].name}</span><b>${t.lv ? `Lv${t.lv}` : 'スキル'}</b>
         <${Bar} from=${t.from / (t.max ?? GAUGE_MAX)} to=${t.to / (t.max ?? GAUGE_MAX)} label=${`${SCENES[t.id].name}の${t.lv ? 'レベル' : '習得'}ゲージ`}/>

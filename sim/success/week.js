@@ -48,7 +48,7 @@ function trainingInjury(state, p, day, effort) {
   hurt(p, kind, day + 1 + type.min + roll(2, type.max - type.min), day);
 }
 // 主人公の1日の練習で貯まる成長の点（training.js の式。学年の代わりに年齢）
-function practiceDay(hero, scene, intensity, day, boost) {
+export function practiceDay(hero, scene, intensity, day, boost) {
   const age = heroAge(hero, day), ageRate = AGE_RATE.find(([max]) => age <= max)[1];
   const quality = trainingFatigueFactor(Math.max(0, hero.play.cond.fatigue - FATIGUE_FREE)) * moodTrainingFactor(hero, day), work = 0.5 + hero.pers.work / 100;
   // 高卒直後は youthAbility.js の高校3年の成長の型を使う
@@ -60,6 +60,16 @@ function practiceDay(hero, scene, intensity, day, boost) {
     hero.points[k] += Math.round(weight * 100 * quality * work * developmentRate(youth, k) * ageRate * room * GROWTH.mult * (boost?.[k] ?? 1) * styleGrowth(hero, scene.id));
   }
 }
+// 週の offset 日目に練習するか、その日の後の疲労（load は場面の負荷、level は強度、mult はキャンプの重点の係数）。practiced と画面の見込み（practiceGuide.js）が同じ式を使う。
+export const practiceDayOn = (p, offset, day) => TRAIN_DAYS.includes(offset) && !injured(p, day);
+export const dayFatigue = (fatigue, train, load, level, mult = 1) =>
+  clamp(train ? fatigue + Math.round(load * INTENSITIES[level].load * 2 * mult) - PRACTICE_RELIEF : fatigue - REST_RECOVERY, 0, 100);
+// キャンプの重点の効きと、この週の能力ごとの成長の倍率
+export function weekBoost(state) {
+  const camp = CAMP_EFFECT[state.camp?.focus] ?? null, boost0 = camp?.growth ? Array.from({ length: NAB }, (_, k) => (campGroup(state.camp.focus).includes(k) ? camp.growth : 1)) : null;
+  const ntBoost = ntWeek(state) && !injured(state.hero, state.clock.day) ? NT_EXP.camp : 1; // 代表の窓の週は合宿の重点継続（B65 N-4）
+  return { camp, boost: ntBoost === 1 ? boost0 : Array.from({ length: NAB }, (_, k) => (boost0?.[k] ?? 1) * ntBoost) };
+}
 // 試合の前まで（練習4日と休み1日）を進めた写し。同じ状態からは必ず同じ結果になる。
 // plan が無い（まだ決めていない）ときは、場面なし・通常の強度で体を動かす。
 export function practiced(state) {
@@ -67,19 +77,18 @@ export function practiced(state) {
   const intensity = next.plan?.intensity ?? 'normal';
   const scene = next.plan ? SCENES[next.plan.scene] : { weights: {}, load: MENUS.tactics.load };
   next.hero.points = Array(NAB).fill(0);
-  const camp = CAMP_EFFECT[next.camp?.focus] ?? null, boost0 = camp?.growth ? Array.from({ length: NAB }, (_, k) => (campGroup(next.camp.focus).includes(k) ? camp.growth : 1)) : null;
-  const ntBoost = ntWeek(state) && !injured(next.hero, next.clock.day) ? NT_EXP.camp : 1, boost = ntBoost === 1 ? boost0 : Array.from({ length: NAB }, (_, k) => (boost0?.[k] ?? 1) * ntBoost); // 代表の窓の週は合宿の重点継続（B65 N-4）
+  const { camp, boost } = weekBoost(next);
   let trained = false;
   for (let offset = 0; offset < MATCH_OFFSET; offset++) {
     const day = next.clock.day + offset;
     for (const p of players) {
       const cond = p.play.cond, hero = p.id === HERO_ID;
       recover(p, day);
-      if (!TRAIN_DAYS.includes(offset) || injured(p, day)) cond.fatigue = clamp(cond.fatigue - REST_RECOVERY, 0, 100);
+      if (!practiceDayOn(p, offset, day)) cond.fatigue = dayFatigue(cond.fatigue, false);
       else {
         const level = hero ? intensity : 'normal', load = hero ? scene.load : TEAM_LOAD;
         if (hero) { practiceDay(p, scene, level, day, boost); trained = true; }
-        cond.fatigue = clamp(cond.fatigue + Math.round(load * INTENSITIES[level].load * 2 * (hero ? camp?.fatigue ?? 1 : 1)) - PRACTICE_RELIEF, 0, 100);
+        cond.fatigue = dayFatigue(cond.fatigue, true, load, level, hero ? camp?.fatigue ?? 1 : 1);
         const healthy = players.filter((q) => !injured(q, day));
         const keepers = healthy.filter((q) => q.play.mainPosition === 'GK').length;
         if (hero || healthy.length > MIN_HEALTHY && (p.play.mainPosition !== 'GK' || keepers > 1))

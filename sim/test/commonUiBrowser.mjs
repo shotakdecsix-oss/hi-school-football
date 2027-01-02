@@ -133,7 +133,7 @@ try{
     await navigate('/success.html?go=new');await click('.sx-form button:not([type])');await click('.sx-offer');await clickText('このクラブに入団する');
     await wait('!!document.querySelector(".sx-focus-cards button")');await click('.sx-focus-cards button');
     for(let week=0;week<3;week++){
-      await click('.sx-training-scenes button');await clickText(week===2?'練習して練習試合へ':'今週を練習する');
+      await click('.wk-practice .wk-card');await clickText(week===2?'練習して練習試合へ':'今週を練習する');
       if(week<2){await wait('document.body.innerText.includes("次の週へ")');await clickText('次の週へ');}
     }
     await clickText('フル');await clickText('試合開始');await wait('!!document.querySelector(".match-hud")');await sleep(3000);await capture('success-match-after');

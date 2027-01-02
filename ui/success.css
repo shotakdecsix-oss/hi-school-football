@@ -449,7 +449,7 @@
 .wk-step { display: flex; align-items: center; gap: 5px; flex: none; min-height: 24px; }
 .wk-step > span[aria-hidden] { display: grid; place-content: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--game-blue, var(--accent)); color: #fff; font-weight: 800; }
 .wk-step h3 { margin: 0; font-size: 14px; white-space: nowrap; }
-.wk-pill { flex: 1; min-width: 0; padding: 2px 6px; border: 1px solid var(--game-blue, var(--accent)); border-radius: 999px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; color: var(--text-muted); }
+.wk-pill { flex: 1; min-width: 0; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 11px; color: var(--text-muted); }
 .wk-more { flex: none; }
 .wk-more summary { display: grid; place-content: center; width: 26px; height: 24px; list-style: none; cursor: pointer; }
 .wk-more summary::-webkit-details-marker { display: none; }

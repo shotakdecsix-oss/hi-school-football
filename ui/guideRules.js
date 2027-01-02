@@ -18,6 +18,7 @@ export const TIPS={
   big:{face:'surprise',text:'監督、部員に変化の兆しがあります！どう関わるか決めてあげてください。'},
   succession:{face:'worry',text:'引き継ぎがまだ決まっていません。次の主将と背番号を確認しましょう。'},
   setup:{face:'normal',text:'今季の戦術がまだ保存されていません。先発を確認して保存しましょう。'},
+  trainingSeason:{face:'cheer',text:'鍛錬期の重点を決めましょう！練習画面で選べます。'},
   goal:{face:'cheer',text:'今年の目標を決めましょう！みんなの励みになりますよ。'},
   achieved:{face:'smile',text:'やりました、目標達成です！部の画面で確認しましょう。'},
   talk:{face:'worry',text:'部員が話したいことがあるみたいです。聞いてあげてください。'},

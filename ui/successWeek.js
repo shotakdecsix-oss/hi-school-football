@@ -106,10 +106,10 @@ function Picker({ state, pick, setPick, intensity, setIntensity }) {
       })}</div>
     </section>
     <section class="card wk-col wk-power"><${Step} n="3" title="強さ"/>
-      <div class="wk-list">${strength.map((x, i) => html`<button key=${x.id} class="wk-card" aria-pressed=${intensity === x.id} onClick=${() => { setPick({ ...pick, scene }); setIntensity(x.id); }}>
+      <div class="wk-list">${strength.map((x) => html`<button key=${x.id} class="wk-card" aria-pressed=${intensity === x.id} onClick=${() => { setPick({ ...pick, scene }); setIntensity(x.id); }}>
         <span class="wk-card-head"><b>${x.name}</b></span>
-        <span class="wk-gain"><span>${i ? '' : '伸び'}</span><${Track} value=${x.gain / best} label=${`伸び ${Math.round(x.gain / best * 100)}%`}/></span>
-        <span class=${x.fatigue > REST_FROM ? 'wk-gain wk-tired' : 'wk-gain'}><span>${i ? '' : '疲労'}</span><${Track} value=${x.fatigue / 100} tone="tired" label=${`試合前の疲労 ${x.fatigue}`}/><strong>${now}→${x.fatigue}</strong></span></button>`)}</div>
+        <span class="wk-gain"><span>伸び</span><${Track} value=${x.gain / best} label=${`伸び ${Math.round(x.gain / best * 100)}%`}/></span>
+        <span class=${x.fatigue > REST_FROM ? 'wk-gain wk-tired' : 'wk-gain'}><span>疲労</span><${Track} value=${x.fatigue / 100} tone="tired" label=${`試合前の疲労 ${x.fatigue}`}/><strong>${now}→${x.fatigue}</strong></span></button>`)}</div>
     </section></div>`;
 }
 // いま選んでいる能力（スキルの欄ならスキル）

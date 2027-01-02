@@ -1,7 +1,7 @@
 import {ScreenHelp} from './coachHelp.js';
 import {LineIcon} from './lineIcon.js';
 import {PlayerLabel,playerLabelText,usePlayerTypeReference} from './playerLabel.js';
-import {html,useState} from './vendor/preact-htm.js';
+import {html,useState,useRef,useEffect} from './vendor/preact-htm.js';
 import {campReason,coachAction,isCampDay,playerVoice,campName,campWindow} from '../sim/clubActivities.js';
 import {actionUsed,recruitingOpen,discoverRecruit,RECRUIT_LIMIT} from '../sim/recruiting.js';
 import {ownPlayers,isActivePlayer,primaryPosition} from '../sim/players.js';
@@ -38,7 +38,9 @@ function shortDate(day) {
   const d=calendar(day);
   return `${d.month}/${d.date}（${'日月火水木金土'[d.weekday]}）`;
 }
-export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
+export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId,initialSearch=false}) {
+  const searchRef=useRef(null);
+  useEffect(()=>{if(initialSearch)searchRef.current?.scrollIntoView({block:'start'});},[initialSearch]);
   const typeReference = usePlayerTypeReference();
   const [selected,setSelected]=useState(initialPlayerId||''),[notice,setNotice]=useState('');
   const day=state.clock.day;
@@ -76,7 +78,7 @@ export function ActionsScreen({state,busy,onChange,onRecruit,initialPlayerId}) {
       <p>開始日 ${campPeriods(day)}</p>
       <button aria-label=${`${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める（行動を1回使う）`} disabled=${busy||used||!!reason} onClick=${async()=>{if(await onChange(s=>coachAction(s,'camp')))setNotice(`${campName(state.clock.day)}を手配しました。`);}}>${campWindow(state.clock.day)?campName(state.clock.day):'合宿'}を始める ●</button>
       <p>${isCampDay(state,state.clock.day)?`${dateLabel(camp.start)}から合宿中`:campWindow(day)?reason:null}</p>
-    </section>`}${day<dayFromDate(2026,10,1)?null:html`<section><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
+    </section>`}${day<dayFromDate(2026,10,1)?null:html`<section ref=${searchRef}><h3><${LineIcon} name="player"/> 視察・勧誘</h3>
       <button disabled=${!recruitingOpen(state)} onClick=${onRecruit}>視察・勧誘へ</button>
       <button aria-label="候補を探す（行動を1回使う）" disabled=${busy||used||!recruitingOpen(state)||state.recruit.pool.length>=RECRUIT_LIMIT} onClick=${search}>候補を探す ●</button>
       <p>10/1〜1/31</p>

@@ -1192,7 +1192,7 @@ button,select {font-size:var(--font-caption);}
 .schedule-screen .home-competition-progress > span[style] {border-left:6px solid var(--comp);}
 .schedule-screen .compact-fixture.soft-card.comp-row {border-left:6px solid var(--comp);}
 .schedule-screen .competition-controls {border-bottom:3px solid var(--comp);}
-.schedule-screen .competition-controls .comp-select {background:var(--comp);border-color:var(--comp);color:#fff;font-weight:800;}
+.shell .schedule-screen .competition-controls select.comp-select {background:var(--comp);border-color:var(--comp);color:#fff;font-weight:800;}
 .schedule-screen .comp-select option {background:#fff;color:#111;}
 .schedule-screen .cup-bracket h3 {border-bottom:3px solid var(--comp);padding-bottom:2px;}
 .schedule-screen .compact-fixture > .comp-tag {flex:none;min-width:64px;text-align:center;}

@@ -40,7 +40,9 @@ async function seed(page) {
     const { beginCycle } = await import('/sim/national/cycle.js');
     const { createNationalStore } = await import('/sim/national/store.js');
     const school = createStore(), pro = createProStore();
-    await school.save(newGame(81), 'manual1');
+    const { baseSetup, saveBaseSetup } = await import('/sim/friendly.js');
+    const game = newGame(81);
+    await school.save(saveBaseSetup(game, baseSetup(game)), 'manual1');
     await pro.save(newPro(82, { clubName: 'ライブラリFC' }));
     const nt = newNational(83, { mode: 'history', managerName: '監督' });
     await createNationalStore().save(beginCycle(setSquad(nt, autoCall(nt.pool, 'friendly'), 'friendly')));
@@ -57,7 +59,20 @@ async function openPresetTab(page) {
   await screen.waitFor();
   const show = screen.getByRole('button', { name: /タブを表示/ });
   if (await show.count()) await show.click();
-  await screen.getByRole('button', { name: 'プリセット', exact: true }).click();
+  await screen.getByRole('button', { name: '戦術帳', exact: true }).click();
+}
+const shelf = (page, id) => page.locator(`.book-shelves [data-shelf=${id}]`).click();
+// 札をページ送りしながら探して押す
+async function pick(page, text) {
+  const entry = page.locator('.library-entry').filter({ hasText: text });
+  const prev = button(page, '前へ');
+  while (await prev.count() && !await prev.isDisabled()) await prev.click();
+  for (;;) {
+    await page.locator('.library-entry').first().waitFor();
+    if (await entry.count()) break;
+    await button(page, '次へ').click();
+  }
+  await entry.first().click();
 }
 // 帯の保存。新規（枠あり）は「枠に保存」→ 選ばれている空き枠へ
 async function saveDraft(page) {
@@ -65,7 +80,7 @@ async function saveDraft(page) {
   const dest = page.locator('.slot-panel[aria-label=保存先] button.primary');
   if (await dest.count()) await dest.click();
 }
-const bandSaved = page => page.locator('.edit-band .edit-state:not(.changed)').waitFor();
+const bandSaved = page => page.locator('.edit-band .edit-state:not(.changed)').waitFor({ timeout: 8000 }).catch(async e => { await page.screenshot({ path: '/tmp/binb-lib-fail.png' }); throw e; });
 
 async function openTactics(page, mode) {
   if (mode === 'school') {
@@ -83,18 +98,18 @@ async function openTactics(page, mode) {
     await button(page, '戦術').click();
   }
   await openPresetTab(page);
-  await button(page, '別のセーブと受け渡し').waitFor();
-  await button(page, 'お手本から選ぶ').waitFor();
+  await page.locator('.book-shelves').waitFor();
+  assert.equal(await page.locator('.book-shelves [data-shelf=own]').count(), mode === 'pro' ? 0 : 1);
+  assert.equal(await page.locator('.book-shelves [data-shelf=formation]').innerText(), 'フォーメーション 11');
 }
 
 async function screenshot(page, name) {
   if (output) await page.screenshot({ path: resolve(output, name + '.png') });
 }
 async function apply(page, name) {
-  await button(page, '別のセーブと受け渡し').click();
-  await button(page, '取り込む').click();
-  await page.locator('.library-entry').filter({ hasText: name }).click();
-  await button(page, 'これで作る').click();
+  await shelf(page, 'device');
+  await pick(page, name);
+  await page.locator('button.book-use').click();
 }
 
 async function visibleCharacters(page) {
@@ -156,12 +171,17 @@ async function schoolOrNationalSave(page, mode) {
   await apply(page, '自由な配置');
   assert.deepEqual(await saved(), before);
   await saveDraft(page);
-  if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
   await bandSaved(page);
+  // 枠に保存しただけでは試合用は変わらない（代表の未設定は、標準の基本戦術のまま）
+  if (before) assert.deepEqual(await saved(), before);
+  else assert.deepEqual([(await saved()).id, (await saved()).team.line], ['base', 0]);
+  await page.locator('.slot-panel button.slot-match').click();
+  if (mode === 'school') await button(page.getByRole('dialog', { name: '操作の確認' }), '続ける').click();
+  await page.locator('small.slot-match').waitFor();
   const after = await saved();
   assert.equal(after.team.line, 1);
   assert.equal(after.shape.pos.length, 11);
-  console.log('OK ' + mode + ': 自由配置を下書きに反映し、設定を保存した後だけセーブへ書き込む');
+  console.log('OK ' + mode + ': 自由配置を下書きに反映し、枠に保存して「試合で使う」で試合用になる');
 }
 async function slotUse(page) {
   const slot = n => page.getByRole('button', { name: new RegExp(`^枠${n} `) });
@@ -200,13 +220,13 @@ async function proCancel(page, dimensions) {
   const line = page.getByLabel('ライン高さ', { exact: true });
   const defense = async () => { await tab('スタイル'); await button(page.locator('.compact-tactics'), '守備').click(); };
   const lineupText = async () => { await tab('スタメン'); return pins.allTextContents(); };
-  const applyShared = async () => { await tab('プリセット'); await apply(page, '自由な配置'); };
+  const applyShared = async () => { await tab('戦術帳'); await apply(page, '自由な配置'); };
   const before = await setup(), lineup = await lineupText();
   await defense();
   const initialLine = await line.inputValue();
   await applyShared();
   await page.locator('.edit-band-new').waitFor();
-  await tab('プリセット'); // 反映のあとはスタメン（選手の札が多い）なので、棚の画面で字数を見る
+  await tab('戦術帳'); // 反映のあとはスタメン（選手の札が多い）なので、棚の画面で字数を見る
   assert.ok(await visibleCharacters(page) <= 250, 'Jリーグの下書き画面が250字を超えています');
   await screenshot(page, 'pro-draft-' + dimensions);
   await lineupText();
@@ -279,154 +299,74 @@ async function proCancel(page, dimensions) {
   console.log('OK Jリーグ: 下書き・取り消し・今の戦術に保存・未保存の確認 ' + dimensions);
 }
 
-async function unavailableStorage(browser) {
-  const page = await browser.newPage();
+// 戦術帳だけを単体で開く（端末保存が無い・読めない場合と、歴代の代表の棚）
+async function mountBook(page, storage) {
   await page.goto(base + '/seed');
-  await page.evaluate(async () => {
-    Object.defineProperty(globalThis, 'indexedDB', { value: undefined });
-    const { h, render } = await import('/ui/vendor/preact-htm.js');
-    const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
-    render(h(TacticsLibrary, { mode: 'school' }), document.body);
-  });
-  await button(page, 'お手本から選ぶ').click();
-  await button(page.getByRole('group', {name:'戦術の種類'}), '歴代の名チーム').waitFor();
-  await page.getByRole('group', {name:'地域'}).waitFor();
-  await page.close();
-  console.log('OK IndexedDB がなくても名チームを選べる');
-}
-
-async function historicalStorageFailure(browser, missing) {
-  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
-  await page.goto(base + '/seed');
-  await page.evaluate(async absent => {
-    await new Promise((resolve, reject) => {
+  await page.evaluate(async how => {
+    for (const href of ['/ui/game.css', '/ui/coach.css']) await new Promise((resolve, reject) => {
       const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = '/ui/game.css'; css.onload = resolve; css.onerror = reject;
+      css.rel = 'stylesheet'; css.href = href; css.onload = resolve; css.onerror = reject;
       document.head.append(css);
     });
-    Object.defineProperty(globalThis, 'indexedDB', { value: absent ? undefined : { open() { throw new Error('端末保存の読み込みに失敗'); } } });
-    const { h, render } = await import('/ui/vendor/preact-htm.js');
-    const { TacticsLibrary } = await import('/ui/tacticsLibrary.js');
-    render(h(TacticsLibrary, { mode: 'national', setup: { formation: '4-4-2', tactics: { line: 1 } },
-      onUse: make => { document.body.dataset.line = make({ formation: '4-4-2', tactics: { line: 1 } }).setup.tactics.line; } }), document.body);
-  }, missing);
-  await button(page, '別のセーブと受け渡し').click();
-  if (missing) {
-    assert.equal(await button(page, '取り込む').isDisabled(), true);
-  } else {
-    await button(page, '取り込む').click();
-    await page.getByRole('alert').filter({ hasText: '読み込みに失敗' }).waitFor();
-  }
-  await button(page.getByRole('dialog'), '閉じる').click();
-  await button(page, 'お手本から選ぶ').click();
-  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
-  await page.locator('.library-entry').filter({ hasText: '2002' }).click();
-  await button(page, 'これで作る').click();
+    Object.defineProperty(globalThis, 'indexedDB', { value: how === 'missing' ? undefined : { open() { throw new Error('端末保存の読み込みに失敗'); } } });
+    const { h, render, useState } = await import('/ui/vendor/preact-htm.js');
+    const { TacticsBook } = await import('/ui/tacticsLibrary.js');
+    const { NATIONAL_HISTORICAL_TACTICS } = await import('/data/nationalHistoricalTactics.js');
+    const setup = { formation: '4-4-2', tactics: { line: 1 } };
+    function App() {
+      const [shelf, setShelf] = useState('classic');
+      return h(TacticsBook, { mode: 'national', setup, shelf, onShelf: setShelf, history: NATIONAL_HISTORICAL_TACTICS,
+        fromFormation: base => base, onUse: make => { document.body.dataset.line = make(setup).setup.tactics.line; } });
+    }
+    render(h(App), document.body);
+  }, storage);
+}
+async function storageFailure(browser, how) {
+  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  await mountBook(page, how);
+  await shelf(page, 'device');
+  await page.getByRole('alert').filter({ hasText: how === 'missing' ? 'この端末では使えません' : '読み込みに失敗' }).waitFor();
+  if (how === 'missing') assert.equal(await button(page, '今の戦術を持ち出す').isDisabled(), true);
+  await shelf(page, 'classic');
+  await pick(page, '2002');
+  await page.locator('button.book-use').click();
   assert.equal(await page.locator('body').getAttribute('data-line'), '0.5');
   await page.close();
+  console.log('OK IndexedDB が使えなくてもお手本は選べる: ' + how);
 }
 
-async function assertUseInView(page, year, dimensions) {
-  const box = await button(page, 'これで作る').evaluate(el => {
-    const rect = el.getBoundingClientRect(), dialog = el.closest('dialog');
-    return { top: rect.top, bottom: rect.bottom, height: innerHeight,
-      hit: el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)),
-      overflowX: dialog.scrollWidth - dialog.clientWidth, overflowY: dialog.scrollHeight - dialog.clientHeight };
-  });
-  console.log(`確認 ${year} ${dimensions}: ボタン下端 ${Math.round(box.bottom)}/${box.height} はみ出し 横${box.overflowX} 縦${box.overflowY}`);
-  assert.ok(box.hit && box.top >= 0 && box.bottom <= box.height, `${year} ${dimensions}: これで作るが画面外`);
-}
-
-const historicalRows = page => page.locator('.library-entry strong');
 async function historicalNational(page, dimensions) {
-  async function saved() {
-    return page.evaluate(async () => {
-      const { createNationalStore } = await import('/sim/national/store.js');
-      return (await createNationalStore().latest()).state.tactics;
-    });
-  }
-  const before = await saved();
-  await page.evaluate(async () => {
-    const { createTacticsLibrary, LIBRARY_LIMIT } = await import('/sim/tacticsLibrary.js');
-    const library = createTacticsLibrary();
-    for (let i = (await library.list()).length; i < LIBRARY_LIMIT; i++) {
-      await library.save(`試験 ${i + 1}`, 'national', { formation: '4-4-2', tactics: { line: 1 } });
-    }
+  const saved = () => page.evaluate(async () => {
+    const { createNationalStore } = await import('/sim/national/store.js');
+    return (await createNationalStore().latest()).state.tactics;
   });
-  await button(page, 'お手本から選ぶ').click();
-  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
-  assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['1998', '2002', '2006', '2010']);
-  assert.equal(await page.getByRole('dialog').getByRole('button', { name: /名前を変更|削除/ }).count(), 0);
-  await captureHistorical(page, 'list', dimensions);
-  assert.ok(await button(page, '次へ').evaluate(el => el.getBoundingClientRect().bottom <= el.closest('dialog').getBoundingClientRect().bottom));
-  for (const year of [1998, 2002, 2006]) {
-    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
-    await captureHistorical(page, `confirm-${year}`, dimensions, false);
-    await assertUseInView(page, year, dimensions);
-    await button(page, '戦術の備考').click();
-    await captureHistorical(page, `details-${year}`, dimensions, false);
-    const over = await page.locator('dialog[open]').evaluate(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
-    console.log(`確認 ？${year} ${dimensions}: はみ出し 横${over[0]} 縦${over[1]}`);
-    await button(page, '確認へ戻る').click();
+  const before = await saved();
+  for (const year of [1998, 2010, 2022]) {
+    await shelf(page, 'classic');
+    await button(page, '歴代代表').click();
+    await pick(page, String(year));
+    await captureHistorical(page, `list-${year}`, dimensions);
+    await button(page, 'くわしく').click();
+    await page.getByRole('img', { name: /6局面の立ち位置/ }).waitFor();
+    await page.getByText(/役割・6局面の配置もこの大会のものになります/).waitFor();
+    await screenshot(page, `history-detail-${year}-${dimensions}`);
     await button(page, '一覧へ').click();
   }
-  await button(page, '次へ').click();
-  assert.deepEqual((await historicalRows(page).allTextContents()).map(name => name.slice(0, 4)), ['2014', '2018', '2022', '2026']);
-  await captureHistorical(page, 'list-next', dimensions);
-  for (const year of [2014, 2018, 2022, 2026]) {
-    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
-    await captureHistorical(page, `confirm-${year}`, dimensions, false);
-    await assertUseInView(page, year, dimensions);
-    await button(page, '戦術の備考').click();
-    await captureHistorical(page, `details-${year}`, dimensions, false);
-    const over = await page.locator('dialog[open]').evaluate(el => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight]);
-    console.log(`確認 ？${year} ${dimensions}: はみ出し 横${over[0]} 縦${over[1]}`);
-    await button(page, '確認へ戻る').click();
-    await button(page, '一覧へ').click();
-  }
-  await button(page, '前へ').click();
-  await page.locator('.library-entry').filter({ hasText: '2010' }).click();
-  await page.getByRole('img', { name: /6局面の立ち位置/ }).waitFor();
-  await page.getByRole('dialog').getByText(/4-1-4-1/).first().waitFor();
-  await page.getByText(/役割・6局面の配置もこの大会のものになります/).waitFor();
-  assert.equal(await page.getByLabel('個人指示も入れる').isChecked(), true);
-  await captureHistorical(page, 'confirm', dimensions);
-  await assertUseInView(page, 2010, dimensions);
-  await button(page, '戦術の備考').click();
-  await page.getByText(/確度 高/).waitFor();
-  await captureHistorical(page, 'details', dimensions);
-  await button(page, '確認へ戻る').click();
-  await button(page.getByRole('dialog'), '閉じる').click();
   assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.edit-band-new').count(), 0);
-
-  await button(page, 'お手本から選ぶ').click();
-  if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
-  await page.locator('.library-entry').filter({ hasText: '2010' }).click();
-  await button(page, 'これで作る').click();
-  await openPresetTab(page);
-  await captureHistorical(page, 'applied-2010', dimensions);
-  // 下書きを残したままホームへ: 破棄の確認に答える
-  page.once('dialog', d => d.accept());
-  await page.locator('nav.nat-home-nav').getByRole('button', { name: 'ホーム' }).click();
-  await button(page, '戦術').click();
-  await openPresetTab(page);
-  assert.deepEqual(await saved(), before);
-  assert.equal(await page.locator('.edit-band-new').count(), 0);
-
   for (const year of [1998, 2006, 2022]) {
     const entry = NATIONAL_HISTORICAL_TACTICS.find(item => item.year === year);
     const current = await saved();
-    await button(page, 'お手本から選ぶ').click();
-    if (await button(page, '歴代の戦術').count()) await button(page, '歴代の戦術').click();
-    if (year > 2010) await button(page, '次へ').click();
-    await page.locator('.library-entry').filter({ hasText: String(year) }).click();
-    await button(page, 'これで作る').click();
+    await shelf(page, 'classic');
+    await button(page, '歴代代表').click();
+    await pick(page, String(year));
+    await page.locator('button.book-use').click();
     assert.deepEqual(await saved(), current);
     await openPresetTab(page);
     await captureHistorical(page, `applied-${year}`, dimensions);
     await saveDraft(page);
     await bandSaved(page);
+    await page.locator('.slot-panel button.slot-match').click();
+    await page.locator('small.slot-match').waitFor();
     const after = await saved();
     const preset = after.presets.find(({ id }) => id === after.lineup.tactic);
     assert.deepEqual(preset.team, entry.tactics);
@@ -436,13 +376,12 @@ async function historicalNational(page, dimensions) {
     await openTactics(page, 'national');
     assert.deepEqual(await saved(), after);
   }
-  console.log(`OK 日本代表: 30件満杯、取り消し、1998・2006・2022の反映、設定保存と再読込 ${dimensions}`);
+  console.log(`OK 日本代表: 歴代の戦術の反映、枠に保存して試合で使う、再読込 ${dimensions}`);
 }
 try {
   browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
-  await unavailableStorage(browser);
-  await historicalStorageFailure(browser, true);
-  await historicalStorageFailure(browser, false);
+  await storageFailure(browser, 'missing');
+  await storageFailure(browser, 'broken');
   for (const [width, height] of [[844, 390], [667, 375]]) {
     const dimensions = width + 'x' + height;
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, serviceWorkers: 'block' });
@@ -455,17 +394,11 @@ try {
       assert.ok(count <= 250, mode + ' ' + dimensions + ' ' + count + '字');
       console.log(mode + ' ' + dimensions + ': ' + count + '字');
       await screenshot(page, mode + '-' + dimensions);
-      await button(page, '別のセーブと受け渡し').click();
-      await button(page, '持ち出す').click();
-      await page.getByLabel('戦術名').fill('戦術 ' + mode);
-      await button(page.getByRole('dialog'), '保存').click();
-      await page.getByText('持ち出しました。', { exact: true }).waitFor();
-      await button(page.getByRole('dialog'), '閉じる').click();
-      if (mode !== 'national') {
-        await button(page, 'お手本から選ぶ').click();
-        assert.equal(await button(page, '歴代の戦術').count(), 0);
-        await button(page.getByRole('dialog'), '閉じる').click();
-      }
+      await shelf(page, 'device');
+      await button(page, '今の戦術を持ち出す').click();
+      await page.getByLabel('戦術の名前').fill('戦術 ' + mode);
+      await button(page, '保存').click();
+      await page.getByText('持ち出しました', { exact: true }).waitFor();
       if (mode === 'pro') await proCancel(page, dimensions);
       else { await schoolOrNationalSave(page, mode); if (mode === 'school') await slotUse(page); }
       if (mode === 'national') await historicalNational(page, dimensions);

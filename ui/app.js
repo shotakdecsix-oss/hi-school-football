@@ -37,7 +37,7 @@ import {beginGuide,guideVisit,GuideSetting} from './guide.js';
 import {chooseGoal} from '../sim/coach.js';
 import {Dashboard} from './dashboard.js';
 import {HomeBarInfo} from './homeBarInfo.js';
-import {TacticsScreen,UnsavedMark} from './tactics.js';
+import {TacticsScreen,UnsavedMark,lineupChanged} from './tactics.js';
 import {TrainingAnimation} from './trainingPicture.js';
 import { html, render, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { needsResponse } from '../sim/advance.js';
@@ -56,7 +56,7 @@ import { MatchesHub, MatchScreen, MatchSummary } from './matches.js';
 import {prepareWorldMatch} from '../sim/worldMatch.js';
 import {WORLD_MATCHES} from '../data/worldmatches.js';
 import { resultInfo } from './resultOverlay.js';
-import {tacticSlotId, replayInput, officialPlayerStats, deleteTacticPreset, selectionSize } from '../sim/friendly.js';
+import {tacticSlotId, replayInput, officialPlayerStats, deleteTacticPreset, selectionSize, saveTacticSlot } from '../sim/friendly.js';
 import { dueMatch, opponentId } from '../sim/competitions.js';
 import { TrainingScreen } from './training.js';
 import {pendingReports,acknowledgeReport,seasonEnded} from '../sim/seasonReview.js';
@@ -144,16 +144,28 @@ function App() {
   async function draftGate() {
     const draft=tacticDraft;if(!draft?.setup)return true;
     const g=current.current,complete=draft.setup.selection.length>=selectionSize(g)&&draft.setup.selection.every(Boolean),n=draft.edit.slot;
-    const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${complete?'':html`<br/>スタメン11人・控え${selectionSize(g)-11}人がそろわないため保存できません。`}`,
-      [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:n?`枠${n}に保存して進む`:'枠に保存',primary:true,disabled:!complete}]);
+    const short=complete?'':html`<br/>スタメン11人・控え${selectionSize(g)-11}人がそろわないため保存できません。`;
     const kept=n?{edit:draft.edit}:null; // 直していた枠はそのまま
-    if(v==='discard'){setTacticDraft(kept);setDraftEpoch(n=>n+1);return true;}
-    if(v!=='save')return false;
-    // 新規は保存先を選ぶ画面を開く
-    if(!n){setTacticDraft({...draft,saving:true});setDraftEpoch(n=>n+1);setPage('戦術');return false;}
-    const name=draft.name?.trim(),id=tacticSlotId(n);
-    if(!await saveSetup({...draft.setup,preset:{id,...(name&&name!==g.club.tactics.find(t=>t.id===id)?.name?{name}:{})}}))return false;
-    setTacticDraft(kept);setDraftEpoch(n=>n+1);return true;
+    const done=()=>{setTacticDraft(kept);setDraftEpoch(n=>n+1);return true;};
+    if(!draft.lineup){
+      const v=await askChoice(html`<${UnsavedMark}/> 戦術に未保存の変更があります。${short}`,
+        [{value:false,label:'戻る'},{value:'discard',label:'破棄して進む'},{value:'save',label:n?`枠${n}に保存して進む`:'枠に保存',primary:true,disabled:!complete}]);
+      if(v==='discard')return done();
+      if(v!=='save')return false;
+      // 新規は保存先を選ぶ画面を開く
+      if(!n){setTacticDraft({...draft,saving:true});setDraftEpoch(n=>n+1);setPage('戦術');return false;}
+      const payload={...draft.setup,preset:{id:tacticSlotId(n)}};
+      if(tacticSlotId(n)===(g.club.lineup.tactic??'base'))return await saveSetup(payload)?done():false;
+      // 試合用でない枠は形と指示だけを書く。並びを変えていれば、続けて「試合で使う」かを聞く
+      if(!await changeTraining(s=>saveTacticSlot(s,payload)))return false;
+      if(!lineupChanged(current.current,draft.setup))return done();
+      setTacticDraft({...draft,touched:false,lineup:true});setDraftEpoch(n=>n+1);
+    }
+    const v=await askChoice(html`<${UnsavedMark}/> 枠${n}の並びはまだ試合に反映されていません。${short}`,
+      [{value:false,label:'戻る'},{value:'discard',label:'捨てる'},{value:'use',label:'試合で使う',primary:true,disabled:!complete}]);
+    if(v==='discard')return done();
+    if(v!=='use')return false;
+    return await saveSetup({...draft.setup,preset:{id:tacticSlotId(n)}})?done():false;
   }
   function answer(value) {
     question?.resolve(value); setQuestion(null); confirmDialog.current.close();
@@ -623,7 +635,7 @@ function App() {
         ${matchTop||homeMerged?null:html`<${HeadRow} right=${settingTools} main=${advanceButton}>${homeVisible?html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`:html`<${Emblem} emblem=${emblem} size=${30}/><div class="bar-date"><small>${TRIAL?'動作確認用 · ':''}${season}年度</small><strong>${dateLabel(day).slice(5).replace('月','/').replace('日','')}</strong></div><span class="bar-next" aria-label=${`次の公式戦 ${nextOfficialLabel}`} title=${`次の公式戦 ${nextOfficialLabel}`}><${LineIcon} name="cups"/> ${nextOfficialLabel}</span>`}</${HeadRow}>`}
         <${ModeNav} current=${page} onSelect=${async n=>{if(n==='試合'&&!await draftGate())return;setNewsId(null);if(n==='戦術')setNextTacticTab('スタメン');setPage(n);}} items=${NAV.map((n,i)=>({id:n,label:n,icon:html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d=${ICONS[i]}/></svg>`,mark:n==='戦術'&&tacticDraft?.setup?html`<${UnsavedMark}/>`:null}))}/>
         ${error?html`<div class="app-error" role="alert">${error}<button aria-label="エラーを閉じる" onClick=${()=>setError('')}>閉じる</button></div>`:null}
-        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onChange=${changeTraining} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} initialTab=${nextTacticTab} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} guide=${guideOn} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
+        ${pending&&!(succYear&&succession)?html`<${ReportScreen} key=${pending.id} state=${game} report=${pending} busy=${busy} onChange=${changeTraining} onAcknowledge=${id=>changeTraining(s=>acknowledgeReport(s,id))}/>`:newsId?html`<${ReportScreen} key=${newsId} state=${game} report=${game.inbox.find(n=>n.id===newsId)} readOnly=${true} onAct=${openPlayerAction} onPage=${p=>{setNewsId(null);setPage(p);}} onSuccess=${TRIAL?null:openSuccess} busy=${busy} onAcknowledge=${()=>setNewsId(null)}/>`:ended&&reviewOpen?html`<${SeasonReviewScreen} state=${game} onClose=${()=>setReviewOpen(false)} onExport=${download} onNext=${nextSeason} busy=${busy}/>`:page==='行動'?html`<${ActionsScreen} key=${actionPlayer||'default'} initialPlayerId=${actionPlayer} state=${game} busy=${busy} onChange=${changeTraining} onRecruit=${()=>setPage('勧誘')}/>`:page==='勧誘'?html`<${RecruitingScreen} state=${game} busy=${busy} onChange=${changeTraining} onTrialEnd=${TRIAL==='recruiting'?trialYearEnd:null}/>`:page==='部'?html`<${ClubScreen} onChange=${changeTraining} state=${game} onExport=${download} busy=${busy} onRecruit=${()=>setPage('勧誘')}/>`:page==='大会'?html`<${SchedulePanel} state=${game} busy=${busy} onPrepare=${m=>openOfficial(m.id)} onReplay=${replayMatch} onSummary=${m=>setSummaryId(m.id)} onChange=${changeTraining}/>`:page==='選手'?html`<${PlayersScreen} onConfirm=${ask} busy=${busy} onChange=${changeTraining} state=${game}/>`:page==='戦術'?html`<${TacticsScreen} compact=${topInline} initialTab=${nextTacticTab} key=${draftEpoch} draft=${tacticDraft} onDraft=${setTacticDraft} state=${game} busy=${busy} onSave=${saveSetup} onEdit=${changeTraining} onDelete=${id=>changeTraining(s=>deleteTacticPreset(s,id))}/>`:page==='試合'?html`<${MatchesHub} compact=${topInline} tools=${settingTools} advance=${today?null:advanceButton} key=${day+":"+matchEntry} state=${game} busy=${busy} fixtureId=${chosenFixture} onStart=${startMatch} onSchedule=${()=>setPage('大会')}/>`:page==='練習'?html`<${TrainingScreen} state=${game} busy=${busy} onChange=${changeTraining}/>`:html`<${Dashboard} state=${game} onNavigate=${setPage} onNews=${setNewsId} talk=${talkHome} guide=${guideOn} head=${homeMerged?{info:html`<${HomeBarInfo} state=${game} trial=${!!TRIAL}/>`,right:settingTools,main:advanceButton}:null}/>`}
       </div>`}
     ${breakthrough?html`<${BreakthroughPopup} key=${breakthrough.id} state=${game} report=${breakthrough} busy=${busy} error=${error} onClose=${()=>changeTraining(s=>acknowledgeBreakthrough(s,breakthrough.id))}/>`:null}
     ${succession?html`<${SuccessionPopup} key="succ" state=${game} busy=${busy} error=${error} onClose=${closeSuccession} onCaptain=${id=>succAct(s=>setCaptain(s,id))} onInherit=${(no,to)=>succAct(s=>inheritAceNumber(s,no,to))}/>`:null}

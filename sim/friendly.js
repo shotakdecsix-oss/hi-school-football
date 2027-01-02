@@ -349,6 +349,22 @@ export function saveBaseSetup(state, setup) {
   if (changed !== undefined) next.club.lineup.formationChangedDay = changed;
   return next;
 }
+// 枠だけを書く（便B）。試合用の枠・スタメン・控えは変えない。書く形は saveBaseSetup の club.tactics と同じ
+export function saveTacticSlot(state, setup) {
+  const next = saveBaseSetup(state, setup);
+  next.club.lineup = structuredClone(state.club.lineup);
+  return next;
+}
+// 枠の名前だけを変える（中身は変えない）
+export function renameTacticSlot(state, id, value) {
+  const name = String(value).trim();
+  if (!name || name.length > 24) throw new Error('戦術名は1〜24文字で入力してください');
+  if (state.club.tactics.some(t => t.id !== id && t.name === name)) throw new Error('同じ名前の戦術があります');
+  const next = copyState(state), tactic = next.club.tactics.find(t => t.id === id);
+  if (!tactic) throw new Error('その枠は空です');
+  tactic.name = name;
+  return next;
+}
 // プリセットの削除。使用中を消すときは、残りの先頭の戦術に切り替える（先発・控えはそのまま）。最後の1つは消せない
 export function deleteTacticPreset(state, id) {
   const presets = state.club.tactics;

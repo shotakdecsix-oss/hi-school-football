@@ -55,7 +55,7 @@ try {
     page.on('pageerror', e => errs.push(e.message)); page.on('console', m => m.type() === 'error' && errs.push(m.text()));
     await page.goto(`${base}/__h.html`); await page.waitForFunction(() => window.__ready, null, { timeout: 8000 }).catch(() => { console.error(errs.join(' | ')); process.exit(1); }); await page.waitForTimeout(300);
     const fold = page.locator('.fold-toggle'); if (await fold.count()) await fold.click();
-    await page.getByRole('button', { name: /プリセット/ }).first().click(); await page.waitForTimeout(200);
+    await page.getByRole('button', { name: /戦術帳/ }).first().click(); await page.waitForTimeout(200);
     await page.screenshot({ path: `${out}/${prefix}_${w}x${h}.png` });
     const overflow = await page.evaluate(() => { const bad = []; for (const e of document.querySelectorAll('.tactic-presets *')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1)) bad.push(e.tagName + ':' + (e.textContent || '').slice(0, 12)); } return bad; });
     result[`${w}x${h}`] = { chars: await page.evaluate(count), docOverflowX: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), overflow, errs };

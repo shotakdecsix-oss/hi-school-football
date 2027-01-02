@@ -131,7 +131,7 @@ for (const [w, h] of [[844, 390], [844, 600]]) {
   await page.keyboard.press('Escape');
   await step('30_tactics', async () => { await nav(/先発|戦術/); });
   if (await page.locator('.tactics-screen').count()) {
-    for (const [i, tab] of ['スタイル', 'ポジショニング', '個人指示', 'プリセット'].entries()) {
+    for (const [i, tab] of ['スタイル', 'ポジショニング', '個人指示', '戦術帳'].entries()) {
       await step(`3${i + 1}_tactics-${tab}`, async () => {
         const show = page.getByRole('button', { name: /タブを表示/ });
         if (await show.count()) await show.first().click();

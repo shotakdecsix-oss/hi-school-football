@@ -20,6 +20,7 @@ export function fakeIdb() {
               get: (key) => request(() => structuredClone(s.rows.get(JSON.stringify(key)))),
               put: (v) => { s.rows.set(JSON.stringify(v[s.keyPath]), structuredClone(v)); },
               delete: (key) => { s.rows.delete(JSON.stringify(key)); },
+              clear: () => { s.rows.clear(); },
             };
           };
           setTimeout(() => (tx.aborted ? tx.onabort?.() : tx.oncomplete?.()), 0);
@@ -31,5 +32,6 @@ export function fakeIdb() {
     });
     return req;
   };
-  return { open, dbs };
+  const deleteDatabase = (name) => { const req = {}; queueMicrotask(() => { dbs.delete(name); req.onsuccess?.(); }); return req; };
+  return { open, deleteDatabase, dbs };
 }

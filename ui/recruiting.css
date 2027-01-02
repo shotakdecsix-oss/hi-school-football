@@ -50,3 +50,10 @@
   .recruit-list .recruit-filters {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr);}
   .recruit-list .recruit-filters > * {width:100%;min-width:0;padding-inline:4px;}
 }
+
+/* 横向きでは検索と絞り込みを一行に保つ。 */
+@media (orientation:landscape) {
+  .recruit-list .recruit-filters {display:flex;flex-wrap:nowrap;overflow-x:auto;}
+  .recruit-list .recruit-filters input {flex:1 0 130px;min-width:130px;}
+  .recruit-list .recruit-filters select {flex:0 0 auto;min-width:68px;width:auto;}
+}

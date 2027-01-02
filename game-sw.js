@@ -1,6 +1,6 @@
 // オフライン資産を変更したら node sim/test/refreshPwa.js を実行する。
 // BEGIN ASSETS
-const VERSION='ec8b66ad0ec25f24';
+const VERSION='901b5d90729e9928';
 const ASSETS=[
   "assets/audio/cheer.mp3",
   "assets/audio/crowd-bed.mp3",
@@ -471,8 +471,11 @@ const ASSETS=[
   "ui/homePanels.js",
   "ui/honors.js",
   "ui/hsReveal.js",
+  "ui/icons/apple-touch-icon.png",
   "ui/icons/game-192.png",
   "ui/icons/game-512.png",
+  "ui/icons/icon-maskable-192.png",
+  "ui/icons/icon-maskable-512.png",
   "ui/importantMatch.js",
   "ui/interactionHistory.js",
   "ui/intro.css",
@@ -482,6 +485,7 @@ const ASSETS=[
   "ui/leagueLines.js",
   "ui/libraryPhasePreview.js",
   "ui/lineIcon.js",
+  "ui/lineShape.js",
   "ui/lineupCohesion.js",
   "ui/liveLineup.js",
   "ui/liveZones.js",

@@ -366,9 +366,8 @@
 .sx-growth .grid { stroke: currentColor; opacity: .15; }
 .sx-growth line.move { stroke: var(--t0,#ffcf33); stroke-dasharray: 3 3; }
 .sx-growth text.move { fill: var(--t0,#ffcf33); opacity: 1; }
-.sx-growth path { fill: none; stroke-width: 2; }
-.sx-growth path.line { stroke: var(--accent); }
-.sx-growth path.past { stroke: currentColor; stroke-dasharray: 5 4; opacity: .6; }
+.sx-growth polyline { fill: none; stroke-width: 2; }
+.sx-growth polyline.line { stroke: var(--accent); }
 .sx-growth circle.month { fill: var(--accent); }
 .sx-growth circle.past { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .sx-growth circle.picked { fill: none; stroke: currentColor; stroke-width: 2; }

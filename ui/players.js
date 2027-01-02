@@ -18,7 +18,7 @@ import { html, useState, useRef, useLayoutEffect, useEffect } from './vendor/pre
 import {calendar,dateLabel} from '../sim/clock.js';
 import {birthdayLabel} from '../sim/birthdays.js';
 import {FocusPicker} from './focusPicker.js';
-import {GrowthChart,abilityGroupValue} from './growthChart.js';
+import {GrowthHistoryChart,abilityGroupValue} from './growthChart.js';
 import {growthArrows} from './coachParts.js';
 import {playerGrowthReadout,prefectureAbilityReadout} from '../sim/growthReadout.js';
 import {EXPERIENCE_LABELS} from '../sim/youthAbility.js';
@@ -93,7 +93,7 @@ function GrowthHistory({state,player}) {
   points.reverse();
   const chartOptions=options.map(([name,keys])=>[name,p=>abilityGroupValue(p,keys)]);
   return html`<section class="player-growth"><div class="match-tabs">${['カテゴリ','個別能力'].map((name,i)=>html`<button aria-pressed=${individual===!!i} onClick=${()=>setIndividual(!!i)}>${name}</button>`)}</div>
-    <${GrowthChart} key=${individual?'abilities':'categories'} points=${points} options=${chartOptions}/>
+    <${GrowthHistoryChart} key=${individual?'abilities':'categories'} points=${points} options=${chartOptions}/>
   </section>`;
 }
 const ROSTER_ICONS={状態:'pulse',能力:'target',スタッツ:'table',気持ち:'talk',選手層:'team',背番号:'kit'};

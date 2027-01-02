@@ -1,3 +1,4 @@
+import { StandingsTable } from './standingsTable.js';
 // 週の画面: 今週の練習（1 何を伸ばす → 2 効く練習 → 3 強さ）。上の行に節・相手・疲労・練習で使えるスキル。評価・要求の条件は「選手」タブ。
 import { html, useState, useEffect, useRef } from './vendor/preact-htm.js';
 import { matchRequest } from '../sim/success/request.js';
@@ -197,8 +198,7 @@ export function Player({ state }) {
       ${state.matches.slice().reverse().map((m) => html`<tr><td>${m.round + 1}</td><td>${STATUS_NAMES[m.hero.status]}</td><td>${Math.round(m.hero.min)}</td><td>${m.hero.stats?.goals ?? 0}</td><td>${m.report?.rating?.toFixed(1) ?? '−'}</td><td>${m.report ? `${m.report.eval.after}（${signed(m.report.eval.after - m.report.eval.before)}）` : '−'}</td></tr>`)}</table>` : null}</section>`;
 }
 export function Table({ state }) {
-  return html`<section class="card"><h2>順位表</h2><table class="sx-table"><tr><th>順位</th><th>クラブ</th><th>試合</th><th>勝</th><th>分</th><th>敗</th><th>得失</th><th>勝点</th></tr>
-    ${standings(state.league, state.seed).map((t) => html`<tr class=${t.name === state.club.name ? 'own-row' : ''}><td>${t.rank}</td><td><${ClubMark} name=${t.name}/>${t.name}</td><td>${t.played}</td><td>${t.win}</td><td>${t.draw}</td><td>${t.loss}</td><td>${signed(t.gf - t.ga)}</td><td>${t.points}</td></tr>`)}</table></section>`;
+  return html`<section class="card"><h2>順位表</h2><${StandingsTable} class="sx-table" label="順位表" rows=${standings(state.league, state.seed).map(t => ({ key: t.name, class: t.name === state.club.name ? 'own-row' : '', cells: [t.rank, html`<${ClubMark} name=${t.name}/>${t.name}`, t.played, t.win, t.draw, t.loss, signed(t.gf - t.ga), t.points] }))}/></section>`;
 }
 // カップ戦（ルヴァン杯・天皇杯）: 自クラブの日程と結果。試合は節の週の3日目（リーグ戦は5日目）
 export function Cups({ state }) {

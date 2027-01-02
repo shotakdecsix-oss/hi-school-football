@@ -108,11 +108,11 @@ function ScheduleResults({ state, run, games }) {
 }
 
 function Standings({ rows, label, pass }) {
-  return html`<${StandingsTable} class="nat-table" label=${label} head=${['位', '国', '試', '点', '勝分負', '差']} cut=${pass ? { after: 1, label: pass } : null}
+  return html`<${StandingsTable} class="nat-table" label=${label} cuts=${pass ? [{ after: 1, label: '▲ ' + pass }] : []}
     rows=${rows.map((row, index) => {
       const diff = row.gf - row.ga;
       return { key: row.id, class: (row.id === 'jpn' ? 'me' : '') + (pass && index === 1 ? ' cut' : ''),
-        cells: [index + 1, html`<${NationFlag} id=${row.id} name=${NAMES[row.id]}/> ${NAMES[row.id]}`, row.p, row.pts, `${row.w}-${row.d}-${row.l}`, `${diff > 0 ? '+' : ''}${diff}`] };
+        cells: [index + 1, html`<${NationFlag} id=${row.id} name=${NAMES[row.id]}/> ${NAMES[row.id]}`, row.p, row.w, row.d, row.l, `${diff > 0 ? '+' : ''}${diff}`, row.pts] };
     })}/>`;
 }
 

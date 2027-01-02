@@ -45,17 +45,28 @@ export function Home({ state, onPlay, onTactics, onSeasonEnd }) {
     ${last ? html`<div class="pro-last"><h3>直近の結果</h3><p><span class=${`pro-mark m${Math.sign(last.score[0] - last.score[1])}`}>${scoreWord(last.score)}</span> <strong>${last.score.join(' - ')}</strong> <${Dot} name=${last.opponent}/>${last.opponent}
       ${scorers.length ? html`<small>⚽ ${scorers.map(([m, , name]) => `${name} ${m}'`).join('・')}</small>` : null}
       ${grad ? html`<small class="pro-gradgoal" title=${grad.school}><${Dot} kit=${grad.kit}/>🎓 ${grad.name} 今季${grad.season}点目</small>` : null}</p></div>` : null}</section>
-    <section class="card pro-standings"><h3>順位表（${divisionName(state.club.level)}）</h3><${Table} rows=${table.slice(at, at + 5)} club=${state.club}/></section></div></div>`;
+    <section class="card pro-standings"><h3>順位表（${divisionName(state.club.level)}）</h3><${Table} rows=${table.slice(at, at + 5)} club=${state.club} level=${state.club.level} total=${table.length}/></section></div></div>`;
 }
-function Table({ rows, club }) {
-  return html`<${StandingsTable} class="pro-table" label="順位表" head=${['順', 'クラブ', '試', '差', '点']} rows=${rows.map((t) => ({ key: t.name, class: t.name === club.name ? 'own-row' : '',
-    cells: [t.rank, html`<${Dot} name=${t.name} kit=${t.name === club.name ? club.kit : null}/>${t.name}`, t.played, t.gf - t.ga, html`<b>${t.points}</b>`] }))}/>`;
+export function standingsCuts(rows, level, total) {
+  const up = PROMOTION.find(x => x.lower === level)?.count ?? 0;
+  const down = PROMOTION.find(x => x.upper === level)?.count ?? 0;
+  const cuts = [];
+  rows.forEach((t, i) => {
+    if (up && t.rank === up) cuts.push({ after: i, label: '▲ 昇格' });
+    if (down && t.rank === total - down) cuts.push({ after: i, label: '▼ 降格' });
+  });
+  return cuts;
+}
+function Table({ rows, club, level, total }) {
+  const cuts = standingsCuts(rows, level, total);
+  return html`<${StandingsTable} class="pro-table" label="順位表" cuts=${cuts} rows=${rows.map((t) => ({ key: t.name, class: t.name === club.name ? 'own-row' : '',
+    cells: [t.rank, html`<${Dot} name=${t.name} kit=${t.name === club.name ? club.kit : null}/>${t.name}`, t.played, t.win, t.draw, t.loss, t.gf - t.ga, html`<b>${t.points}</b>`] }))}/>`;
 }
 export function Standings({ state }) {
   const [level, setLevel] = useState(state.club.level);
   return html`<div class="sx-body pro-home">
     <${TabRow} label="部" current=${level} onSelect=${setLevel} items=${[3, 2, 1].map((l) => ({ id: l, label: `J${divisionOf(l)}` }))}><${Help}>試＝試合数、差＝得失点差、点＝勝ち点（勝ち3・分け1）。クラブの所属は${tableNote(state.table)}。<//></${TabRow}>
-    <section class="card pro-standings pro-scroll"><${Table} rows=${tableOf(state, level)} club=${state.club}/></section></div>`;
+    <section class="card pro-standings pro-scroll"><${Table} rows=${tableOf(state, level)} club=${state.club} level=${level} total=${tableOf(state, level).length}/></section></div>`;
 }
 export function Roster({ state }) {
   const quick=usePlayerPreview(), [detail, setDetail] = useState(null);

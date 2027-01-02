@@ -236,3 +236,13 @@ dialog .player-label-legend h3{margin:0 0 6px;font-size:.95rem}
 .library-use .library-feature { max-height: 3em; overflow-y: auto; }
 .update-banner { position: fixed; z-index: 70; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; padding: 4px 6px 4px 14px; border-radius: 999px; background: #10221af2; color: #f2f7f4; font-size: 13px; white-space: nowrap; box-shadow: 0 2px 8px #0008; }
 .update-banner button { margin: 0; }
+
+/* 順位表の密度・列は全画面で共通 */
+table.standings-table { width:100%; border-collapse:collapse; font-size:11px; font-variant-numeric:tabular-nums; }
+table.standings-table.standings-table :is(th,td) { box-sizing:border-box; height:27px; padding:3px 4px; text-align:right; }
+table.standings-table.standings-table :is(th,td):nth-child(2) { text-align:left; }
+table.standings-table .standings-cut td { height:auto; padding:2px 4px; border-top:2px solid currentColor; text-align:left; font-size:11px; }
+@media (max-width:340px) { table.standings-table .standings-detail { display:none; } }
+
+.invitation-standings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+@media (max-width:700px) { .invitation-standings { grid-template-columns:1fr; } }

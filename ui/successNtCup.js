@@ -1,3 +1,4 @@
+import { StandingsTable } from './standingsTable.js';
 // 代表の大会（B65 N-3）の画面: オフの「代表の大会」カード・試合前の画面・成績の履歴。state を変えない（操作は successApp.js）。
 import { html } from './vendor/preact-htm.js';
 import { NATIONS } from '../data/nations.js';
@@ -12,8 +13,7 @@ const res = (g) => `${g.score[0]} - ${g.score[1]}${g.pk ? `（PK ${g.pk[0]}-${g.
 const verdict = (g) => (g.won ? '勝ち' : g.score[0] === g.score[1] && !g.pk ? '引き分け' : '負け');
 // 日本の組の順位表
 function GroupTable({ group }) {
-  return html`<table class="sx-table"><tr><th>順位</th><th>国</th><th>試合</th><th>勝-分-敗</th><th>得失</th><th>勝点</th></tr>
-    ${group.table.map((t, i) => html`<tr key=${t.id} class=${t.id === 'jpn' ? 'own-row' : ''}><td>${i + 1}</td><td>${name(t.id)}</td><td>${t.p}</td><td>${t.w}-${t.d}-${t.l}</td><td>${t.gf}-${t.ga}</td><td>${t.pts}</td></tr>`)}</table>`;
+  return html`<${StandingsTable} class="sx-table" label="日本の組の順位表" rows=${group.table.map((t, i) => ({ key: t.id, class: t.id === 'jpn' ? 'own-row' : '', cells: [i + 1, name(t.id), t.p, t.w, t.d, t.l, t.gf - t.ga, t.pts] }))}/>`;
 }
 function CupView({ v, onPlay, onSkip }) {
   const b = v.bracket, final = b.stages.at(-1)?.ties[0], champ = b.done && final ? final.winner : null;

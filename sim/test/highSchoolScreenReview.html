@@ -93,7 +93,7 @@ try {
     id===13?html`<${BaseTactics} ...${props} state=${national} onBack=${noop}/>`:id===14?html`<${PlayersView} players=${nationalPlayers} roster=${national.roster??national.squad??[]} mode="history" onBack=${noop}/>`:
     id===15?html`<${ProTactics} state=${newPro(7,{clubName:'試験FC'})} onSetup=${noop}/>`:
     html`<${MatchLineupTest} state=${state}/>`;
-  render(html`<div class="shell"><header class="bar"><${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${state.clock.day===0?2026:2027}年度</small><strong>${dateLabel(state.clock.day)}</strong></div><span class="bar-next">次の公式戦</span><button class="primary advance-button">1日進める →</button></header>
+  render(html`<div class="shell"><header class="bar"><${Emblem} emblem=${emblemOf(state.schools[state.ownSchool],state.ownSchool)} size=${30}/><div class="bar-date"><small>${state.clock.day===0?2026:2027}年度</small><strong>${dateLabel(state.clock.day).slice(5).replace('月','/').replace('日','')}</strong></div><span class="bar-next" aria-label="次の公式戦"><${LineIcon} name="cups"/></span><button class="primary advance-button">1日進める →</button></header>
     <nav class="nav">${[['ホーム','home'],['選手','player'],['戦術','team'],['試合','tech'],['大会','cups'],['練習','train'],['行動','target'],['部','report']].map(([t,icon])=>html`<button class=${(id<=2&&t==='選手'||id>=3&&id<=5&&t==='戦術'||id<=7&&id>=6&&t==='部'||id<=9&&id>=8&&t==='大会'||id===10&&t==='練習'||id===11&&t==='行動')?'active':''}><${LineIcon} name=${icon}/>${t}</button>`)}</nav>${screen}</div>`,one('#app'));
   await wait();
   if(id===1){

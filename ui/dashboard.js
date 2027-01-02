@@ -32,7 +32,8 @@ import {baseSetup} from '../sim/friendly.js';
 import {TrainingScene} from './trainingScene.js';
 import {FatigueTop,RecentResults,LeagueStanding} from './homePanels.js';
 import { HeadRow } from './bars.js';
-import {HomeGuide} from './guide.js';
+import {HomeGuide,useGuideLevel} from './guide.js';
+import {clubTab} from './club.js';
 const newsTitles={sponsor:'スポンサーの打診',vendor:'業者の売り込み',yearEvent:'次の代づくり・年度のしめくくり',growth:'週次の練習・成長報告',monthly:'月次の活動報告',retirement:'3年生の引退',generation:'卒業・新入生の入部',recruiting:'視察・勧誘の開始',injury:'怪我・復帰',camp:'合宿の報告',trainingSeason:'鍛錬期の成長報告',birthday:'選手の誕生日',alumni:'卒業生のキャリア',league:'県リーグの昇降格',suspension:'出場停止',compEnd:'大会の優勝・準優勝',cupSeed:'次の大会のシード',arc:'続きもの 結末'};
 
 // ---- 高校ホーム（B112-a）: 疲労は1か所・1語、7日は1行の帯、下馬評は1行。説明は「？」へ。作りはサクセス「今週」（ゲージ・？・▼続き）にそろえる ----
@@ -40,14 +41,6 @@ const FATIGUE_WORDS=[[70,'疲労大'],[50,'疲れ気味'],[25,'やや疲れ'],[0
 export const fatigueWord=n=>FATIGUE_WORDS.find(([min])=>n>=min)[1];
 const MENU_SHORT={basic:'基礎',pass:'パス',shoot:'シュート',defense:'守備',physical:'フィジカル',running:'走り込み',setplay:'セット',tactics:'戦術',scrimmage:'紅白',camp:'合宿',rest:'休養',manager:'おすすめ',match:'試合'};
 const MENU_ICON={basic:'target',pass:'transfer',shoot:'ball',defense:'team',physical:'body',running:'speed',setplay:'flag',tactics:'table',scrimmage:'ball',camp:'camp',rest:'rest',manager:'mind',match:'cups'};
-const GUIDE_TEXT={
-  '戦術を保存':'戦術とスタメンを確認して、今季の設定を保存します。',
-  '目標を決める':'部の目標から、今年度の目標を選べます。',
-  '目標を確認':'達成した目標を部の画面で確認できます。',
-  '引き継ぎ':'次の主将と特別な背番号の引き継ぎを確認します。',
-  '部員の話':'届いている部員の話や誕生日を確認します。',
-  '兆し':'部員に変化の兆しがあります。関わり方を選びます。',
-};
 const LEVEL={light:1,normal:2,hard:3},LEVEL_NAME={light:'軽め',normal:'通常',hard:'強め'};
 const WEEKDAY='日月火水木金土';
 const menuWord=e=>MENU_SHORT[e.menu]||sessionLabel(e);
@@ -92,19 +85,10 @@ function ScrollBody({children,dep}) {
 }
 // 「今日やること」: 戦術の保存・目標の促しを先頭の1行に集める（ボタンは44px、絵＋短い語）
 function TodayRow({todo,onNavigate,onNews}) {
-  const [selected,setSelected]=useState(null),dialog=useRef(null);
-  useEffect(()=>{if(selected&&!dialog.current.open)dialog.current.showModal();},[selected]);
-  function proceed(){
-    const item=selected;dialog.current.close();setSelected(null);
-    if(item?.act)item.act();else if(item?.to)onNavigate(item.to);
-  }
   return html`<section class="home-today" aria-label="今日やること"><span class="home-eyebrow"><${LineIcon} name="check"/>今日やること</span>
-    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" aria-haspopup="dialog" onClick=${()=>setSelected(t)}><${LineIcon} name=${t.icon}/>${t.word}${t.badge?html`<b class="talk-unread">${t.badge}</b>`:null}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
+    <div class="home-todo">${todo.length?todo.map(t=>html`<button class="home-chip" onClick=${()=>{if(t.act)t.act();else if(t.to)onNavigate(t.to);}}><${LineIcon} name=${t.icon}/>${t.word}${t.badge?html`<b class="talk-unread">${t.badge}</b>`:null}</button>`):html`<span class="home-chip done" role="status"><i aria-hidden="true">✓</i>急ぎはなし</span>`}</div>
     <button class="home-news-button" onClick=${onNews}><${LineIcon} name="report"/>ニュース</button>
-    <dialog ref=${dialog} class="home-guide" aria-label="今日やることの案内" onClose=${()=>setSelected(null)}>
-      ${selected?html`<h2><${LineIcon} name=${selected.icon}/> ${selected.word}</h2><p>${GUIDE_TEXT[selected.word]}</p>
-        <div><button onClick=${()=>dialog.current.close()}>戻る</button><button class="home-guide-go" onClick=${proceed}>${selected.act?'確認する':`${selected.to}へ`} →</button></div>`:null}
-    </dialog></section>`;
+    </section>`;
 }
 // 「次の目標」: 今年度の目標を印と短い語で。詳しい判定は「？」へ（sim/yearGoals.js は読むだけ）
 const GOAL_MARK={achieved:['✓','達成'],onTrack:['▲','順調'],pending:['●','これから'],missed:['×','届かず'],void:['－','対象外']};
@@ -121,18 +105,18 @@ function GoalCard({state,onNavigate}) {
   const team=newTeamGoalOf(state),pick=retired&&!team&&newTeamOptions(state).length>0,title=team||pick?'新チームの目標':'部目標';
   const list=homeGoalTargets(state),has=list.length&&!pick;
   if(!has)return html`<section class="home-card home-goal" aria-label=${title}><header><span class="home-eyebrow"><${LineIcon} name="target"/>${title}</span></header>
-    <p class="home-none">未設定（任意）</p>${retired&&!pick?null:html`<button class="home-goal-button" onClick=${()=>onNavigate('部')}>目標を決める</button>`}${(()=>{const xs=g&&g.year===season?g.extras||[]:[],d=xs.filter(x=>judgeExtra(state,x).status==='achieved').length;return xs.length?html`<p class="home-extra" aria-label=${`物語の目標 ${d}／${xs.length}`}><${LineIcon} name="talk"/>物語 ${d}/${xs.length}</p>`:null;})()}<${Q} title="目標"><p>${pick?'引退後の最初の公式戦の結果が出るまで、部の画面で新チームの目標を1つ選べます。決めなくても進められます。':retired?'今年度の目標を選ぶ期間は終わりました。':'今年度の目標は4〜6月に部の画面で決められます。決めなくても進められます。'}</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//></section>`;
+    <p class="home-none">未設定</p>${retired&&!pick?null:html`<button class="home-goal-button" onClick=${()=>onNavigate('部')}>目標を決める</button>`}${(()=>{const xs=g&&g.year===season?g.extras||[]:[],d=xs.filter(x=>judgeExtra(state,x).status==='achieved').length;return xs.length?html`<p class="home-extra" aria-label=${`物語の目標 ${d}／${xs.length}`}><${LineIcon} name="talk"/>物語 ${d}/${xs.length}</p>`:null;})()}<${Q} title="目標"><p>${pick?'引退後の最初の公式戦の結果が出るまで、部の画面で新チームの目標を1つ選べます。決めなくても進められます。':retired?'今年度の目標を選ぶ期間は終わりました。':'今年度の目標は4〜6月に部の画面で決められます。決めなくても進められます。'}</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//></section>`;
   const rows=list.map(t=>({t,r:judgeTarget(state,t)})).sort((a,b)=>!!b.t.newTeam-!!a.t.newTeam||(a.r.status==='achieved')-(b.r.status==='achieved')).slice(0,2);
   const ex=(g.extras||[]).map(x=>judgeExtra(state,x).status),exDone=ex.filter(x=>x==='achieved').length;
   return html`<section class="home-card home-goal" aria-label=${title}><header><span class="home-eyebrow"><${LineIcon} name="target"/>${title}</span></header>
     <ul class="home-goals">${rows.map(({t,r})=>html`<li class=${`goal-${r.status}`} aria-label=${`${targetWord(state,t)} ${(GOAL_MARK[r.status]||GOAL_MARK.pending)[1]}`}><i aria-hidden="true">${(GOAL_MARK[r.status]||GOAL_MARK.pending)[0]}</i><span class="home-word">${t.newTeam?'新・':''}${targetWord(state,t)}${t.newTeam&&r.status==='missed'?' 届かず':''}</span></li>`)}</ul>
     ${ex.length?html`<p class="home-extra" aria-label=${`物語の目標 ${exDone}／${ex.length}`}><${LineIcon} name="talk"/>物語 ${exDone}/${ex.length}</p>`:null}
     <${Q} title="目標"><p>${g.year}年度の目標です。✓達成 ▲順調 ●これから ×届かず。</p>${list.map(t=>html`<p>${t.newTeam?'新チーム ':''}${targetWord(state,t)}: ${judgeTarget(state,t).text}</p>`)}<p>詳しくは 部 → 目標。</p><${StairsLine} state=${state}/><p>${STAIR_NOTE}</p><//>
-    <button class="home-link" onClick=${()=>onNavigate('部')}>部で見る</button></section>`;
+    <button class="home-link" aria-label="部で目標を見る" onClick=${()=>onNavigate('部')}>›</button></section>`;
 }
 // head があるとき（横向きの高校ホーム）は、上の帯と「今日やること」を1段にして自分で描く。head={info,tools}
 export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
-  const [tab,setTab]=useState('今後7日');
+  const [tab,setTab]=useState('今後7日'),[guideLevel]=useGuideLevel();
   const day=state.clock.day,next=nextOfficial(state),fixtures=ownFixtures(state),condition=firstTeamCondition(state),impact=teamFatigueImpact(state);
   const news=state.inbox.filter(e=>newsTitles[e.kind]&&(e.kind!=='arc'||arcEnding(state,e))).slice().sort((a,b)=>b.day-a.day||b.id.localeCompare(a.id));
 
@@ -161,7 +145,7 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
   return html`<main class="coach-screen home-screen" aria-label="高校ホーム">${head?html`<${HeadRow} class="home-head" right=${head.right} main=${head.main}>${head.info}${todayRow}</${HeadRow}>`:null}<${ScrollBody} dep=${tab}>
     ${guide?html`<${HomeGuide} state=${state} todo=${todo} onNavigate=${onNavigate}/>`:null}
     ${tab==='今後7日'?html`<div class="home-week">
-      ${day===dayFromDate(2026,4,1)?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
+      ${day===dayFromDate(2026,4,1)&&guideLevel==='off'?html`<p class="home-first" role="note"><b>次にすること</b>${setupPrompt?'「戦術を保存」して、':''}右上の「${next&&next.day===day?'公式戦へ':'1日進める'}」を押そう</p>`:null}
       ${head?null:todayRow}
       <${AutumnCard} state=${state}/>
       <div class="home-top">
@@ -193,10 +177,10 @@ export function Dashboard({state,onNavigate,onNews,talk,head,guide=false}) {
       ${talk?html`<${TalkHomeCard} state=${state} busy=${talk.busy} seen=${talk.seen} onJoin=${talk.onJoin} onSeen=${talk.onSeen} onOpen=${talk.onOpen} onBirthday=${talk.onBirthday} onArc=${talk.onArc} onBig=${talk.onBig}/>`:null}</div>
       <div class="home-week-notes"><${CampCallout} state=${state} onNavigate=${onNavigate}/>
         ${practice?html`<p class="home-practice-note">練習試合 ${calendar(practice.day).month}/${calendar(practice.day).date} ${schoolDisplayName(state,opponentId(state,practice))}</p>`:null}
-        ${sponsorOf(state)?.status==='offer'?html`<small class="equip-home-note">スポンサーの打診が届いています（部 → 運営）。</small>`:null}
-        ${equipSubOf(state).stopped?html`<small class="equip-home-note">用具の月額が払えず、今月は効果が止まっています（部 → 運営）。</small>`:null}
+        ${sponsorOf(state)?.status==='offer'?html`<button class="equip-home-note" onClick=${()=>{clubTab.next='運営';onNavigate('部');}}>スポンサーの打診 ›</button>`:null}
+        ${equipSubOf(state).stopped?html`<button class="equip-home-note" onClick=${()=>{clubTab.next='運営';onNavigate('部');}}>⚠ 用具が停止中 ›</button>`:null}
       </div></div>`:tab==='ニュース'?html`<div class="home-news"><button class="home-news-button" onClick=${()=>setTab('今後7日')}><${LineIcon} name="week"/>今後7日へ</button><div class="news-pages">${news.map(n=>{
         const player=n.kind==='birthday'?state.persons[n.params.players[0]]:n.kind==='injury'?state.persons[n.params.id]:n.kind==='arc'?state.persons[n.params.a]:null;
-        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${n.done?'確認済み':n.need?'要確認':''} →</span></button>`;
-      })}${!news.length?html`<p>ニュースはまだありません。</p>`:null}</div></div>`:null}  <//></main>`;
+        return html`<button onClick=${()=>onNews(n.id)}><time>${dateLabel(n.day).slice(5)}</time><strong class="news-person">${player?html`<${Portrait} player=${player} size=${28}/><span><${PlayerLabel} player=${player} grade=${true}/> · ${newsTitles[n.kind]}</span>`:html`<${LineIcon} name="report"/> ${newsTitles[n.kind]}`}${successTargets(state,n).length?html` <b class="success-mark">サクセス対象</b>`:null}</strong><span>${!n.done&&n.need?'要確認 ':''}›</span></button>`;
+      })}${!news.length?html`<p>まだなし</p>`:null}</div></div>`:null}  <//></main>`;
 }

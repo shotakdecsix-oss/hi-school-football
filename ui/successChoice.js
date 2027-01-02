@@ -223,6 +223,6 @@ export function ChoicePanel({ hold, half, frame, players = [], busy, error, onPi
   return html`${layer}<div class="sx-choice sx-choice2" role="dialog" aria-label=${title} style=${DRAW_PANEL}>
     ${error ? html`<p class="sx-error" role="alert">${error}</p>` : null}
     ${step ? html`<p class="sx-who"><b>${NAME[step]}</b>：${HINT[step]}</p><div class="sx-aim-actions"><button disabled=${busy} onClick=${reselect}>選び直す</button></div>` :
-      html`<p class="sx-who"><b>${title}</b><br/><small>${AUTO_HINT[defense ? 'defense' : 'attack']}<br/>${is3d ? '丸の外は視点・' : ''}${defense ? '守備は成否のみ' : '選択の採点あり'}</small></p>
+      html`<p class="sx-who"><b>${title}</b><br/><small style="font-size:11px">${AUTO_HINT[defense ? 'defense' : 'attack']}<br/>${is3d ? '丸の外は視点・' : ''}${defense ? '守備は成否のみ' : '選択の採点あり'}</small></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">${acts.map((a) => html`<button class="primary" style="min-height:40px" disabled=${busy || a === 'dribble' && cool > 0} onClick=${() => choose(a)}>${NAME[a]}${a === 'dribble' && cool > 0 ? `（あと${cool}秒）` : ''}</button>`)}<button style="min-height:40px" disabled=${busy} onClick=${() => onPick('auto')}>おまかせ</button></div>`}</div>`;
 }

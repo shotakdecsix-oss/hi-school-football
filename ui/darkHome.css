@@ -82,6 +82,7 @@
 :where(.shell.ds-dark) .home-screen .home-goals{margin:6px 0 2px;gap:2px;}
 :where(.shell.ds-dark) .home-screen .home-goals li{font-size:12px;}
 :where(.shell.ds-dark) .home-screen .home-link{position:static;min-height:25px;color:var(--text-main);text-decoration:underline;font-size:12px;font-weight:750;padding:0;}
+:where(.shell.ds-dark) .home-screen .home-goal .home-link{min-width:40px;min-height:40px;font-size:22px;text-decoration:none;}
 :where(.shell.ds-dark) .home-screen .home-band{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,31%);gap:8px;align-items:center;min-height:145px;}
 :where(.shell.ds-dark) .home-band-plan{position:relative;min-width:0;}
 :where(.shell.ds-dark) .home-band-plan>header{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:25px;margin-bottom:5px;}

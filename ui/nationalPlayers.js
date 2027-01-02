@@ -1,4 +1,4 @@
-import {PlayerCard,usePlayerPreview,PlayerPreviewDialog} from './playerCard.js';
+import {PlayerList} from './playerCard.js';
 // 日本代表監督モードの選手の画面（B23）: 一覧と、顔・能力・適性・スキル。高校の部品（顔・レーダー・能力の棒・スキル）を使い回す。
 // 歴代カードは大会ごとに1枚。同じ人の別の大会は、年の札で切り替え・重ねて比べる。
 import { html, useState } from './vendor/preact-htm.js';
@@ -51,7 +51,6 @@ export function PlayerOverlay({ players, id, numbers, onPick, onClose, actions, 
 export const captainEffect = (player) => `判断・冷静など+${(boostOf(player) / 10).toFixed(1)}%`;
 
 export function PlayersView({ players, roster, captain = null, onCaptain, mode }) {
-  const quick=usePlayerPreview();
   const [all, setAll] = useState(false), [tab, setTab] = useState(0), [picked, setPicked] = useState(null), [other, setOther] = useState(null);
   const inRoster = new Set(roster), numbers = shirtNumbers(players.filter((p) => inRoster.has(p.id)));
   const rows = players.filter((p) => (all || inRoster.has(p.id)) && POS_TABS[tab][1].includes(p.play.mainPosition))
@@ -64,11 +63,10 @@ export function PlayersView({ players, roster, captain = null, onCaptain, mode }
       <small title="戦う試合だけ。簡易の結果は変わりません">${captainEffect(p)}（戦う試合）</small></div>`;
   };
   return html`<${HeadRow}><${NationalCrest} size=${30}/><strong>代表選手</strong></${HeadRow}>
-  <div class="nat-players">
-    <div class="nat-list-side">
-      <${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]}/>
+  <${PlayerList} players=${rows} selected=${player?.id} onSelect=${setPicked} number=${p=>numbers.get(p.id)??p.play.no} level=${p=>(overall(p)/10).toFixed(1)}
+    extra=${p=>html`${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small>`}
+    controls=${html`<${TabRow} label="名簿の範囲" current=${all} onSelect=${setAll} items=${[{ id: false, label: '名簿' }, { id: true, label: '全員' }]}/>
       <${TabRow} label="ポジション" current=${tab} onSelect=${(i) => { setTab(i); setPicked(null); }} items=${POS_TABS.map(([label], i) => ({ id: i, label }))}/>
-      <small class="nat-why" role="status">🚩 ${leader ? `主将 ${fullName(leader)}` : named ? `主将なし（${fullName(named)}は招集外）` : '主将なし'}</small>
-      <div class="nat-list">${rows.map((p) => html`<button key=${p.id} class="nat-prow" ...${quick.bind(p,{number:numbers.get(p.id)??p.play.no,level:(overall(p)/10).toFixed(1)})} aria-pressed=${p.id === player.id} onClick=${() => setPicked(p.id)}><${PlayerCard} player=${p} number=${numbers.get(p.id)??p.play.no} level=${(overall(p)/10).toFixed(1)} compact=${true} formGauge=${true}/>${p.id===captain?html`<span>🚩</span>`:null}<small title=${originName(p, mode)}>${originMark(p, mode)}</small></button>`)}</div></div>
-    <div class="nat-detail-side"><${PlayerDetail} no=${numbers.get(player.id)} ...${cardProps({ players, player, onPick: setPicked, actions: captainBar(player), mode }, other, setOther)}/></div><${PlayerPreviewDialog} preview=${quick.preview} onClose=${quick.close}/></div>`;
+      <small class="nat-why" role="status">🚩 ${leader ? `主将 ${fullName(leader)}` : named ? `主将なし（${fullName(named)}は招集外）` : '主将なし'}</small>`}
+    detail=${player ? html`<${PlayerDetail} no=${numbers.get(player.id)} ...${cardProps({ players, player, onPick: setPicked, actions: captainBar(player), mode }, other, setOther)}/>` : null}/>`;
 }

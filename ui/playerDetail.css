@@ -47,3 +47,17 @@
 .pro-roster tbody tr { cursor: pointer; }
 .sx .pro-roster tbody td { height: 40px; padding-top: 0; padding-bottom: 0; }
 .sx .pro-roster .pd-name { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; }
+
+/* 一覧と詳細の共通配置 */
+.player-list-layout { display:grid; grid-template-columns:minmax(240px, 42%) minmax(0, 1fr); gap:8px; min-height:0; height:100%; }
+.player-list-side { display:flex; flex-direction:column; min-height:0; }
+.player-list-rows, .player-list-detail { overflow:auto; min-height:0; }
+.player-list-rows { flex:1; }
+.player-list-head, .player-list-row { display:grid; grid-template-columns:var(--player-columns); align-items:center; gap:3px; }
+.player-list-head { font-size:11px; padding:0 4px; }
+.player-list-side .player-list-row { width:100%; min-height:40px; padding:2px 4px; margin:0; text-align:left; }
+.player-list-name { display:flex; align-items:center; min-width:0; gap:3px; }
+.player-list-name b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.player-list-row meter { width:100%; }
+.player-list-row[aria-pressed="true"] { outline:2px solid var(--accent, #ffd23f); outline-offset:-2px; }
+@media (orientation:portrait) { .player-list-layout { grid-template-columns:minmax(0, 1fr); grid-template-rows:minmax(180px, 40%) minmax(0,1fr); } }

@@ -54,14 +54,6 @@
 :where(.shell.ds-dark) .home-screen .home-news-button .line-icon{width:16px;height:16px;flex:none;}
 :where(.shell.ds-dark) .home-screen .home-chip.done{border-color:transparent;background:transparent;}
 :where(.shell.ds-dark) .home-news-button{margin-left:auto;}
-:where(.shell.ds-dark) .home-guide{position:fixed;inset:0;margin:auto;width:min(360px,85vw);padding:16px;border:2px solid var(--home-line);
-  border-radius:15px;background:var(--home-paper);color:var(--home-ink);box-shadow:var(--shadow-modal);}
-:where(.shell.ds-dark) .home-guide::backdrop{background:#090c0bb3;}
-:where(.shell.ds-dark) .home-guide h2{display:flex;align-items:center;gap:6px;font-size:17px;margin:0 0 8px;}
-:where(.shell.ds-dark) .home-guide p{font-size:14px;margin:0 0 12px;line-height:1.45;}
-:where(.shell.ds-dark) .home-guide>div{display:flex;justify-content:flex-end;gap:8px;}
-:where(.shell.ds-dark) .home-guide button{min-height:36px;padding:4px 12px;border:1px solid var(--home-line);border-radius:14px;background:var(--bg-tile);color:var(--home-ink);}
-:where(.shell.ds-dark) .home-guide .home-guide-go{background:var(--home-accent);color:var(--on-accent);}
 :where(.shell.ds-dark) .home-screen .home-top{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,.95fr) minmax(0,1fr);gap:8px;align-items:stretch;}
 :where(.shell.ds-dark) .home-screen .home-bottom{display:grid;grid-template-columns:minmax(0,3.1fr) minmax(0,1fr);gap:8px;align-items:stretch;}
 :where(.shell.ds-dark) .home-screen .home-card{position:relative;padding:7px 10px;min-height:104px;overflow:visible;line-height:1.15;}
@@ -90,6 +82,7 @@
 :where(.shell.ds-dark) .home-screen .home-goals{margin:6px 0 2px;gap:2px;}
 :where(.shell.ds-dark) .home-screen .home-goals li{font-size:12px;}
 :where(.shell.ds-dark) .home-screen .home-link{position:static;min-height:25px;color:var(--text-main);text-decoration:underline;font-size:12px;font-weight:750;padding:0;}
+:where(.shell.ds-dark) .home-screen .home-goal .home-link{min-width:40px;min-height:40px;font-size:22px;text-decoration:none;}
 :where(.shell.ds-dark) .home-screen .home-band{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,31%);gap:8px;align-items:center;min-height:145px;}
 :where(.shell.ds-dark) .home-band-plan{position:relative;min-width:0;}
 :where(.shell.ds-dark) .home-band-plan>header{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:25px;margin-bottom:5px;}

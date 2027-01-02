@@ -57,14 +57,6 @@
 .home-screen .home-chip .line-icon,.home-screen .home-act .line-icon,.home-screen .home-news-button .line-icon {width:16px;height:16px;flex:none;}
 .home-screen .home-chip.done {border-color:transparent;background:transparent;}
 .home-news-button {margin-left:auto;}
-.home-guide {position:fixed;inset:0;margin:auto;width:min(360px,85vw);padding:16px;border:2px solid var(--home-line);
-  border-radius:15px;background:var(--home-paper);color:var(--home-ink);box-shadow:0 6px 24px #23382d66;}
-.home-guide::backdrop {background:#20382a66;}
-.home-guide h2 {display:flex;align-items:center;gap:6px;font-size:17px;margin:0 0 8px;}
-.home-guide p {font-size:14px;margin:0 0 12px;line-height:1.45;}
-.home-guide>div {display:flex;justify-content:flex-end;gap:8px;}
-.home-guide button {min-height:36px;padding:4px 12px;border:1px solid var(--home-line);border-radius:14px;background:#fff9e9;color:var(--home-ink);}
-.home-guide .home-guide-go {background:var(--home-blue);color:white;}
 
 .home-screen .home-top {display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,.95fr) minmax(0,1fr);gap:8px;align-items:stretch;}
 .home-screen .home-bottom {display:grid;grid-template-columns:minmax(0,3.1fr) minmax(0,1fr);gap:8px;align-items:stretch;}
@@ -93,6 +85,7 @@
 .home-screen .home-goals {margin:6px 0 2px;gap:2px;}
 .home-screen .home-goals li {font-size:12px;}
 .home-screen .home-link {position:static;min-height:25px;color:var(--home-blue);font-size:12px;font-weight:750;padding:0;}
+.home-screen .home-goal .home-link {min-width:40px;min-height:40px;font-size:22px;text-decoration:none;}
 .home-screen .home-band {display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,31%);gap:8px;align-items:center;min-height:145px;}
 .home-band-plan {position:relative;min-width:0;}
 .home-band-plan>header {display:flex;align-items:center;justify-content:space-between;gap:4px;padding-right:25px;margin-bottom:5px;}
